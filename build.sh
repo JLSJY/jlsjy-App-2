@@ -473,6 +473,11 @@ public class MainActivity extends Activity {
         settings.setTextZoom(100);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setUseWideViewPort(false);
+        settings.setLoadWithOverviewMode(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         WebView.setWebContentsDebuggingEnabled(false);
 
         webView.addJavascriptInterface(new Bridge(), "AndroidApp");
