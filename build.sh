@@ -302,6 +302,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Display;
+import android.view.ActionMode;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
@@ -622,6 +623,31 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             super.onBackPressed();
         }
+    }
+
+    @Override
+    public void onActionModeStarted(ActionMode mode) {
+        super.onActionModeStarted(mode);
+        if (mode == null || webView == null) return;
+        final ActionMode actionMode = mode;
+        webView.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (webView == null) { actionMode.finish(); return; }
+                    webView.evaluateJavascript("(function(){function editable(e){if(!e)return false;if(e.isContentEditable)return true;var t=(e.tagName||'').toUpperCase();return t==='INPUT'||t==='TEXTAREA'||t==='SELECT';}var a=document.activeElement;if(editable(a))return true;var s=window.getSelection&&window.getSelection();var n=s&&s.anchorNode;var e=n&&(n.nodeType===1?n:n.parentElement);while(e){if(editable(e))return true;e=e.parentElement;}return false;})()", new ValueCallback<String>() {
+                        @Override
+                        public void onReceiveValue(String value) {
+                            if (!"true".equals(value)) {
+                                try { actionMode.finish(); } catch (Exception ignored) {}
+                            }
+                        }
+                    });
+                } catch (Exception e) {
+                    try { actionMode.finish(); } catch (Exception ignored) {}
+                }
+            }
+        }, 80);
     }
 
     @Override
