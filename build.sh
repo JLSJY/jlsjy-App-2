@@ -221,6 +221,8 @@ cat > app/src/main/AndroidManifest.xml <<'EOF'
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <application
         android:label="千题渡"
         android:icon="@mipmap/ic_launcher"
@@ -238,6 +240,10 @@ cat > app/src/main/AndroidManifest.xml <<'EOF'
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".UpdateService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -266,6 +272,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -419,9 +426,9 @@ public class MainActivity extends Activity {
             .build();
     private static final OkHttpClient UPDATE_CLIENT = new OkHttpClient.Builder()
             .dns(AI_DNS)
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(90, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(18, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
             .build();
 
     @Override
@@ -584,6 +591,12 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_NOTIFY && pendingDownloadAfterPermission) {
             pendingDownloadAfterPermission = false;
+            try {
+                if (Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    Toast.makeText(this, "未开启通知权限：后台下载时通知栏不会显示进度，但下载会继续。", Toast.LENGTH_LONG).show();
+                }
+            } catch (Exception ignored) {}
             startBackgroundUpdateDownload();
         }
     }
@@ -698,6 +711,46 @@ public class MainActivity extends Activity {
         return urls;
     }
 
+    private List<String> updateCheckUrls() {
+        ArrayList<String> urls = new ArrayList<String>();
+        String base = updateBaseUrl();
+        if (base.isEmpty()) return urls;
+        String official = base + "version.json";
+        boolean mirrorFirst = isUpdateMirrorEnabled();
+        if (mirrorFirst) {
+            for (int i = 0; i < UPDATE_MIRROR_PREFIXES.length; i++) {
+                String prefix = UPDATE_MIRROR_PREFIXES[i];
+                if (prefix != null && !prefix.isEmpty()) urls.add(prefix + official);
+            }
+            urls.add(official);
+        } else {
+            urls.add(official);
+            for (int i = 0; i < UPDATE_MIRROR_PREFIXES.length; i++) {
+                String prefix = UPDATE_MIRROR_PREFIXES[i];
+                if (prefix != null && !prefix.isEmpty()) urls.add(prefix + official);
+            }
+        }
+        return urls;
+    }
+
+    private boolean sendUpdateUi(final JSONObject event) {
+        if (event == null || webView == null || !pageLoaded) return false;
+        try {
+            final String script = "window.__onUpdateEvent && window.__onUpdateEvent(" + event.toString() + ")";
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (webView != null) webView.evaluateJavascript(script, null);
+                    } catch (Exception ignored) {}
+                }
+            });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private String updateSourceLabel(List<String> urls, int index) {
         if (urls == null || index < 0 || index >= urls.size()) return "更新线路";
         if (index == urls.size() - 1) return "GitHub 官方线路";
@@ -760,7 +813,16 @@ public class MainActivity extends Activity {
 
     private void checkForUpdate(final boolean manual) {
         if (updateDownloading) {
-            if (manual) Toast.makeText(this, "更新正在后台下载，完成后会提示安装", Toast.LENGTH_SHORT).show();
+            if (manual) {
+                JSONObject ev = new JSONObject();
+                try {
+                    ev.put("kind", "info");
+                    ev.put("title", "正在更新");
+                    ev.put("message", "更新正在后台下载，完成后会提示安装。");
+                    ev.put("retry", false);
+                } catch (Exception ignored) {}
+                if (!sendUpdateUi(ev)) Toast.makeText(this, "更新正在后台下载，完成后会提示安装", Toast.LENGTH_SHORT).show();
+            }
             return;
         }
         if (updateChecking) {
@@ -777,26 +839,34 @@ public class MainActivity extends Activity {
         }
         if (manual) Toast.makeText(this, "正在检查更新…", Toast.LENGTH_SHORT).show();
         updateChecking = true;
+        final List<String> urls = updateCheckUrls();
         new Thread(new Runnable() {
             @Override
             public void run() {
-                String error = "";
                 JSONObject info = null;
-                try {
-                    Request req = new Request.Builder()
-                            .url(base + "version.json")
-                            .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
-                            .header("Cache-Control", "no-cache")
-                            .build();
-                    try (Response resp = UPDATE_CLIENT.newCall(req).execute()) {
-                        if (!resp.isSuccessful() || resp.body() == null) throw new Exception("HTTP " + resp.code());
-                        info = new JSONObject(resp.body().string());
+                boolean sawInvalid = false;
+                for (int i = 0; i < urls.size(); i++) {
+                    try {
+                        Request req = new Request.Builder()
+                                .url(urls.get(i))
+                                .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
+                                .header("Cache-Control", "no-cache")
+                                .build();
+                        try (Response resp = UPDATE_CLIENT.newCall(req).execute()) {
+                            if (!resp.isSuccessful() || resp.body() == null) throw new Exception("HTTP " + resp.code());
+                            JSONObject parsed = new JSONObject(resp.body().string());
+                            if (parsed.optInt("versionCode", 0) <= 0) {
+                                sawInvalid = true;
+                                continue;
+                            }
+                            info = parsed;
+                            break;
+                        }
+                    } catch (Exception ignored) {
                     }
-                } catch (Exception e) {
-                    error = e.getMessage() == null ? "网络请求失败" : e.getMessage();
                 }
                 final JSONObject result = info;
-                final String err = error;
+                final boolean invalid = sawInvalid;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -804,19 +874,25 @@ public class MainActivity extends Activity {
                         final boolean report = manual || manualCheckPending;
                         manualCheckPending = false;
                         if (isFinishing() || isDestroyed()) return;
-                        if (!err.isEmpty() || result == null) {
-                            if (report) showUpdateInfoDialog("检查更新失败", "无法连接更新服务器：" + (err.isEmpty() ? "网络请求失败" : err) + "\n请检查网络后重试。");
+                        if (result == null) {
+                            if (report) {
+                                if (invalid) {
+                                    showUpdateInfoDialog("检查更新失败", "更新服务器返回的版本信息无效，请稍后再试。", true, "error");
+                                } else {
+                                    showUpdateInfoDialog("检查更新失败", "无法连接更新服务器，已自动尝试 GitHub 官方和镜像线路。\n请检查网络后重试。", true, "error");
+                                }
+                            }
                             return;
                         }
                         int latestCode = result.optInt("versionCode", 0);
                         if (latestCode <= 0) {
-                            if (report) showUpdateInfoDialog("检查更新失败", "更新服务器返回的版本信息无效，请稍后再试。");
+                            if (report) showUpdateInfoDialog("检查更新失败", "更新服务器返回的版本信息无效，请稍后再试。", true, "error");
                             return;
                         }
                         String latestName = result.optString("versionName", "").trim();
                         if (latestName.isEmpty()) latestName = "1.0." + latestCode;
                         if (latestCode <= BuildConfig.VERSION_CODE) {
-                            if (report) showUpdateInfoDialog("当前已是最新版本", "当前版本：" + BuildConfig.VERSION_NAME + "\n不需要更新。");
+                            if (report) showUpdateInfoDialog("当前已是最新版本", "当前版本：" + BuildConfig.VERSION_NAME + "\n不需要更新。", false, "latest");
                             return;
                         }
                         SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
@@ -830,13 +906,28 @@ public class MainActivity extends Activity {
 
     private void showUpdateDialog(final int latestCode, final String latestName, String notes) {
         if (isFinishing() || isDestroyed()) return;
+        try {
+            getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
+                    .putString("pending_version_name", latestName == null ? "" : latestName)
+                    .apply();
+        } catch (Exception ignored) {}
+        String n = notes == null ? "" : notes.trim();
+        if (n.length() > 1600) n = n.substring(0, 1600) + "…";
+        JSONObject ev = new JSONObject();
+        try {
+            ev.put("kind", "available");
+            ev.put("versionCode", latestCode);
+            ev.put("versionName", latestName == null ? "" : latestName);
+            ev.put("notes", n);
+            ev.put("currentVersion", BuildConfig.VERSION_NAME);
+            ev.put("mirror", isUpdateMirrorEnabled());
+        } catch (Exception ignored) {}
+        if (sendUpdateUi(ev)) return;
         if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
         if (updateDialog != null) {
             try { updateDialog.dismiss(); } catch (Exception ignored) {}
             updateDialog = null;
         }
-        String n = notes == null ? "" : notes.trim();
-        if (n.length() > 1600) n = n.substring(0, 1600) + "…";
         StringBuilder msg = new StringBuilder();
         msg.append("当前版本：").append(BuildConfig.VERSION_NAME).append("\n");
         msg.append("最新版本：").append(latestName).append("\n\n");
@@ -856,6 +947,19 @@ public class MainActivity extends Activity {
     }
 
     private void showUpdateInfoDialog(String title, String message) {
+        showUpdateInfoDialog(title, message, false, "info");
+    }
+
+    private void showUpdateInfoDialog(String title, String message, boolean retry, String kind) {
+        JSONObject ev = new JSONObject();
+        try {
+            ev.put("kind", kind == null ? "info" : kind);
+            ev.put("title", title == null ? "" : title);
+            ev.put("message", message == null ? "" : message);
+            ev.put("retry", retry);
+            ev.put("currentVersion", BuildConfig.VERSION_NAME);
+        } catch (Exception ignored) {}
+        if (sendUpdateUi(ev)) return;
         if (isFinishing() || isDestroyed()) return;
         if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
         final AlertDialog dialog = new AlertDialog.Builder(this)
@@ -868,6 +972,25 @@ public class MainActivity extends Activity {
         });
         updateInfoDialog = dialog;
         dialog.show();
+    }
+
+    private void startUpdateProgressService(long downloadId) {
+        if (downloadId <= 0L) return;
+        try {
+            Intent intent = new Intent(this, UpdateService.class);
+            intent.putExtra(UpdateService.EXTRA_DOWNLOAD_ID, downloadId);
+            startForegroundService(intent);
+        } catch (Exception ignored) {
+            // The download itself still continues via DownloadManager.
+        }
+    }
+
+    private void stopUpdateProgressService() {
+        try { stopService(new Intent(this, UpdateService.class)); } catch (Exception ignored) {}
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(UpdateService.NOTIFICATION_ID);
+        } catch (Exception ignored) {}
     }
 
     private DownloadManager updateDownloadManager() {
@@ -950,6 +1073,14 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (Build.VERSION.SDK_INT < 33) {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null && !nm.areNotificationsEnabled()) {
+                    Toast.makeText(this, "未开启通知权限：后台下载时通知栏不会显示进度，但下载会继续。", Toast.LENGTH_LONG).show();
+                }
+            } catch (Exception ignored) {}
+        }
         startBackgroundUpdateDownload();
     }
 
@@ -997,13 +1128,14 @@ public class MainActivity extends Activity {
         try {
             if (apk.exists()) apk.delete();
             final boolean official = sourceIndex == urls.size() - 1;
-            // Do not use VISIBLE_NOTIFY_COMPLETED: its system notification would let the
-            // user open the installer without our package/signer/version check.
+            // The progress notification is posted by our own UpdateService. Keep the
+            // DownloadManager notification hidden so there is only one progress bar and
+            // the system cannot offer an unverified install entry on completion.
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(urls.get(sourceIndex)))
                     .setTitle("千题渡更新")
                     .setDescription(official ? "正在后台下载新版本（官方线路）" : "正在后台下载新版本（镜像加速）")
                     .setMimeType("application/vnd.android.package-archive")
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
                     .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "qiantidu.apk")
                     .setAllowedOverMetered(true)
                     .setAllowedOverRoaming(false);
@@ -1017,6 +1149,7 @@ public class MainActivity extends Activity {
                     .putInt("pending_source_index", sourceIndex)
                     .putInt("pending_target_version", targetVersionCode)
                     .commit();
+            startUpdateProgressService(id);
             if (sourceIndex == 0) {
                 Toast.makeText(this, "更新已转入后台下载（" + updateSourceLabel(urls, sourceIndex) + "），完成后会提示安装。", Toast.LENGTH_LONG).show();
             }
@@ -1029,6 +1162,7 @@ public class MainActivity extends Activity {
 
     private void cleanupCompletedUpdate() {
         pendingDownloadTargetVersion = 0;
+        stopUpdateProgressService();
         try {
             File apk = updateApkFile();
             if (apk != null) apk.delete();
@@ -1115,6 +1249,7 @@ public class MainActivity extends Activity {
             long id = getSharedPreferences("qiantidu_update", MODE_PRIVATE).getLong("pending_download_id", -1L);
             if (id <= 0) id = updateDownloadId;
             if (id <= 0) {
+                stopUpdateProgressService();
                 if (!updateDownloading) cleanupOldUpdateApk();
                 return;
             }
@@ -1153,6 +1288,7 @@ public class MainActivity extends Activity {
             updateDownloading = false;
             updateDownloadId = -1L;
             prefs.edit().remove("pending_download_id").apply();
+            stopUpdateProgressService();
             final int target = updateTargetVersion();
             final boolean alreadyInstalled = target > 0 && target <= BuildConfig.VERSION_CODE;
             if (status == DownloadManager.STATUS_SUCCESSFUL) {
@@ -1703,6 +1839,92 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String updateProgress() {
+            try {
+                SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+                long id = prefs.getLong("pending_download_id", -1L);
+                if (id <= 0L) id = updateDownloadId;
+                String versionName = prefs.getString("pending_version_name", "");
+                JSONObject out = new JSONObject();
+                out.put("versionName", versionName == null ? "" : versionName);
+                if (id <= 0L) {
+                    out.put("active", false);
+                    out.put("state", "idle");
+                    out.put("percent", -1);
+                    return out.toString();
+                }
+                DownloadManager dm = updateDownloadManager();
+                if (dm == null) {
+                    out.put("active", false);
+                    out.put("state", "idle");
+                    out.put("percent", -1);
+                    return out.toString();
+                }
+                int status = -1;
+                long downloaded = 0L;
+                long total = -1L;
+                Cursor cursor = null;
+                try {
+                    cursor = dm.query(new DownloadManager.Query().setFilterById(id));
+                    if (cursor != null && cursor.moveToFirst()) {
+                        status = cursor.getInt(cursor.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                        downloaded = cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                        total = cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    }
+                } finally {
+                    if (cursor != null) { try { cursor.close(); } catch (Exception ignored) {} }
+                }
+                String state = "idle";
+                boolean active = false;
+                if (status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PAUSED) {
+                    active = true;
+                    state = "running";
+                } else if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    state = "successful";
+                } else if (status == DownloadManager.STATUS_FAILED) {
+                    state = "failed";
+                }
+                int percent = -1;
+                if (total > 0L) {
+                    percent = (int) Math.max(0L, Math.min(100L, downloaded * 100L / total));
+                }
+                out.put("active", active);
+                out.put("state", state);
+                out.put("percent", percent);
+                out.put("downloaded", downloaded);
+                out.put("total", total);
+                return out.toString();
+            } catch (Exception e) {
+                return "{\"active\":false,\"state\":\"error\",\"percent\":-1}";
+            }
+        }
+
+        @JavascriptInterface
+        public void startUpdate(final int versionCode) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (versionCode <= BuildConfig.VERSION_CODE) return;
+                    downloadUpdate(versionCode);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void skipUpdate(final int versionCode) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
+                                .putInt("skipped_version", versionCode)
+                                .apply();
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
         public String appVersion() {
             return BuildConfig.VERSION_NAME;
         }
@@ -1827,6 +2049,205 @@ public class MainActivity extends Activity {
                 }
             }).start();
         }
+    }
+}
+EOF
+
+cat > app/src/main/java/com/jlsjy/app/UpdateService.java <<'EOF'
+package com.jlsjy.app;
+
+import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.database.Cursor;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+
+public class UpdateService extends Service {
+    public static final String CHANNEL_ID = "qiantidu_update_progress";
+    public static final int NOTIFICATION_ID = 42001;
+    public static final String EXTRA_DOWNLOAD_ID = "download_id";
+
+    private Handler handler;
+    private DownloadManager downloadManager;
+    private long downloadId = -1L;
+    private boolean running = false;
+    private int lastPercent = -2;
+    private String lastContent = "";
+
+    private final Runnable pollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            try {
+                int status = -1;
+                long downloaded = 0L;
+                long total = -1L;
+                Cursor cursor = null;
+                try {
+                    cursor = downloadManager.query(new DownloadManager.Query().setFilterById(downloadId));
+                    if (cursor != null && cursor.moveToFirst()) {
+                        status = cursor.getInt(cursor.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                        downloaded = cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                        total = cursor.getLong(cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    }
+                } finally {
+                    if (cursor != null) { try { cursor.close(); } catch (Exception ignored) {} }
+                }
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    finishWithNotification("下载完成，点击打开千题渡校验并安装", true);
+                    return;
+                }
+                if (status == DownloadManager.STATUS_FAILED) {
+                    finishWithNotification("下载失败，点击打开千题渡重试", false);
+                    return;
+                }
+                if (status == -1) {
+                    running = false;
+                    try { stopForeground(Service.STOP_FOREGROUND_REMOVE); } catch (Exception ignored) {}
+                    stopSelf();
+                    return;
+                }
+                int percent = -1;
+                if (total > 0L) {
+                    percent = (int) Math.max(0L, Math.min(100L, downloaded * 100L / total));
+                }
+                String text;
+                if (percent >= 0) text = "正在下载更新 " + percent + "%";
+                else if (status == DownloadManager.STATUS_PENDING) text = "正在等待下载…";
+                else text = "正在下载更新…";
+                String versionName = "";
+                try {
+                    versionName = getSharedPreferences("qiantidu_update", MODE_PRIVATE).getString("pending_version_name", "");
+                } catch (Exception ignored) {}
+                String content = (versionName == null || versionName.isEmpty() ? "千题渡" : ("千题渡 " + versionName)) + " · " + text;
+                if (percent != lastPercent || !content.equals(lastContent)) {
+                    lastPercent = percent;
+                    lastContent = content;
+                    NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                    if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification(percent, content, true, false));
+                }
+                handler.postDelayed(this, 650L);
+            } catch (Exception e) {
+                handler.postDelayed(this, 1200L);
+            }
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        handler = new Handler(Looper.getMainLooper());
+        downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        createChannel();
+    }
+
+    private void createChannel() {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "千题渡更新下载", NotificationManager.IMPORTANCE_LOW);
+                    channel.setDescription("显示更新包下载进度");
+                    channel.setShowBadge(false);
+                    channel.enableVibration(false);
+                    channel.setSound(null, null);
+                    nm.createNotificationChannel(channel);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null) {
+            long id = intent.getLongExtra(EXTRA_DOWNLOAD_ID, -1L);
+            if (id > 0L) downloadId = id;
+        }
+        if (downloadId <= 0L) {
+            try {
+                downloadId = getSharedPreferences("qiantidu_update", MODE_PRIVATE).getLong("pending_download_id", -1L);
+            } catch (Exception ignored) {}
+        }
+        if (downloadId <= 0L || downloadManager == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        running = true;
+        lastPercent = -2;
+        lastContent = "";
+        Notification notification = buildNotification(-1, "正在准备下载更新…", true, false);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+        } catch (Exception e) {
+            try {
+                startForeground(NOTIFICATION_ID, notification);
+            } catch (Exception e2) {
+                running = false;
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+        }
+        handler.removeCallbacks(pollRunnable);
+        handler.post(pollRunnable);
+        return START_STICKY;
+    }
+
+    private void finishWithNotification(String text, boolean completed) {
+        running = false;
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification(-1, text, false, completed));
+        } catch (Exception ignored) {}
+        try { stopForeground(Service.STOP_FOREGROUND_DETACH); } catch (Exception ignored) {}
+        stopSelf();
+    }
+
+    private PendingIntent openAppIntent() {
+        Intent open = new Intent(this, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private Notification buildNotification(int percent, String text, boolean ongoing, boolean completed) {
+        int icon = completed ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_sys_download;
+        Notification.Builder builder = new Notification.Builder(this, CHANNEL_ID)
+                .setSmallIcon(icon)
+                .setContentTitle("千题渡更新")
+                .setContentText(text)
+                .setContentIntent(openAppIntent())
+                .setAutoCancel(!ongoing)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setOngoing(ongoing);
+        if (percent >= 0) builder.setProgress(100, percent, false);
+        else if (ongoing) builder.setProgress(0, 0, true);
+        return builder.build();
+    }
+
+    @Override
+    public void onDestroy() {
+        running = false;
+        if (handler != null) handler.removeCallbacks(pollRunnable);
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
     }
 }
 EOF
