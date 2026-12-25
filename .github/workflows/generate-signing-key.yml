@@ -1,0 +1,55 @@
+name: 生成新的签名密钥（仅私有仓库，一次性）
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    # 这个工作流会把新私钥放进构件，绝对不能在公开仓库里运行。
+    if: ${{ github.event.repository.private == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 生成全新的发布签名密钥
+        run: |
+          set -euo pipefail
+          PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore new-keystore.p12 -storetype PKCS12 -alias qiantidu -keyalg RSA -keysize 4096 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=JLSJY, OU=JLSJY, O=JLSJY, L=Beijing, ST=Beijing, C=CN"
+          base64 -w 0 new-keystore.p12 > KEYSTORE_BASE64.txt
+          cat > SIGNING_CREDENTIALS.txt <<CRED
+          KEYSTORE_BASE64: 请使用同构件的 KEYSTORE_BASE64.txt 全文，包含末尾的 =
+          KEYSTORE_PASSWORD=$PASS
+          KEY_ALIAS=qiantidu
+          KEY_PASSWORD=$PASS
+          CRED
+          echo "新密钥已生成；密码和 keystore 只在这个私有仓库的构件里。"
+
+      - name: 上传一次性密钥构件
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-signing-key-delete-after-use
+          path: |
+            new-keystore.p12
+            KEYSTORE_BASE64.txt
+            SIGNING_CREDENTIALS.txt
+          retention-days: 1
+
+      - name: 清理提醒
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
+          ## 新签名密钥已生成（一次性构件）
+
+          1. 下载构件 **new-signing-key-delete-after-use**。
+          2. 打开 `KEYSTORE_BASE64.txt`，全文复制到 GitHub Actions Secret `KEYSTORE_BASE64`。
+          3. 在 `SIGNING_CREDENTIALS.txt` 里复制：
+             - `KEYSTORE_PASSWORD`
+             - `KEY_ALIAS`（qiantidu）
+             - `KEY_PASSWORD`
+          4. 把四个 Secret 配好后，**删除这个运行记录/构件**，并删除本工作流文件。
+          5. 在仓库改为 Public 之前，确认构件和运行记录已经删除。
+          6. 新密钥不是旧的发布密钥。装了旧 APK 的设备需要先备份数据、卸载、再装新 APK；之后才能恢复自动更新。
+
+          不要把构件内容提交到仓库、Issue、日志或公开聊天里。
+          SUMMARY
