@@ -222,6 +222,7 @@ cat > app/src/main/AndroidManifest.xml <<'EOF'
         android:label="千题渡"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
+        android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
         <activity
@@ -271,16 +272,21 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.pdf.PdfRenderer;
+import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.Display;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.ValueCallback;
@@ -338,9 +344,15 @@ public class MainActivity extends Activity {
     private Uri lastPickedUri;
     private String pendingName;
     private String pendingText;
+    private DisplayManager displayManager;
+    private DisplayManager.DisplayListener displayListener;
+    private volatile String refreshInfoJson = "";
+    private float lastRequestedRefreshRate = 0f;
     private AlertDialog updateDialog;
+    private AlertDialog updateInfoDialog;
     private ProgressDialog updateProgressDialog;
     private boolean updateChecking = false;
+    private boolean manualCheckPending = false;
     private boolean updateDownloading = false;
     private File pendingInstallApk;
     private static final int REQUEST_FILE = 1001;
@@ -400,6 +412,7 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(splashBg);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(webView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         splashView = new ImageView(this);
         splashView.setImageResource(splashRes(systemDark));
@@ -417,6 +430,8 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(root);
+        applyMaxRefreshRate();
+        registerDisplayListener();
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -525,6 +540,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        applyMaxRefreshRate();
         if (webView != null) { try { webView.onResume(); } catch (Exception ignored) {} }
         if (webView != null) {
             try { webView.evaluateJavascript("window.__resumeUpdateCheck && window.__resumeUpdateCheck()", null); }
@@ -539,6 +555,12 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {}
         }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyMaxRefreshRate();
     }
 
     @Override
@@ -575,12 +597,15 @@ public class MainActivity extends Activity {
             return;
         }
         if (updateChecking) {
-            if (manual) Toast.makeText(this, "正在检查更新，请稍候", Toast.LENGTH_SHORT).show();
+            if (manual) {
+                manualCheckPending = true;
+                Toast.makeText(this, "正在检查更新，请稍候", Toast.LENGTH_SHORT).show();
+            }
             return;
         }
         final String base = updateBaseUrl();
         if (base.isEmpty()) {
-            if (manual) Toast.makeText(this, "当前安装包不是从 GitHub Actions 构建，暂时不能自动更新", Toast.LENGTH_LONG).show();
+            if (manual) showUpdateInfoDialog("检查更新", "当前安装包不是从 GitHub Actions 构建，暂时不能自动更新。");
             return;
         }
         if (manual) Toast.makeText(this, "正在检查更新…", Toast.LENGTH_SHORT).show();
@@ -609,20 +634,26 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         updateChecking = false;
+                        final boolean report = manual || manualCheckPending;
+                        manualCheckPending = false;
                         if (isFinishing() || isDestroyed()) return;
                         if (!err.isEmpty() || result == null) {
-                            if (manual) Toast.makeText(MainActivity.this, "检查更新失败：" + err, Toast.LENGTH_LONG).show();
+                            if (report) showUpdateInfoDialog("检查更新失败", "无法连接更新服务器：" + (err.isEmpty() ? "网络请求失败" : err) + "\n请检查网络后重试。");
                             return;
                         }
                         int latestCode = result.optInt("versionCode", 0);
+                        if (latestCode <= 0) {
+                            if (report) showUpdateInfoDialog("检查更新失败", "更新服务器返回的版本信息无效，请稍后再试。");
+                            return;
+                        }
                         String latestName = result.optString("versionName", "").trim();
                         if (latestName.isEmpty()) latestName = "1.0." + latestCode;
                         if (latestCode <= BuildConfig.VERSION_CODE) {
-                            if (manual) Toast.makeText(MainActivity.this, "当前已是最新版本（" + BuildConfig.VERSION_NAME + "）", Toast.LENGTH_SHORT).show();
+                            if (report) showUpdateInfoDialog("当前已是最新版本", "当前版本：" + BuildConfig.VERSION_NAME + "\n不需要更新。");
                             return;
                         }
                         SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
-                        if (!manual && prefs.getInt("skipped_version", -1) == latestCode) return;
+                        if (!report && prefs.getInt("skipped_version", -1) == latestCode) return;
                         showUpdateDialog(latestCode, latestName, result.optString("notes", ""));
                     }
                 });
@@ -632,6 +663,7 @@ public class MainActivity extends Activity {
 
     private void showUpdateDialog(final int latestCode, final String latestName, String notes) {
         if (isFinishing() || isDestroyed()) return;
+        if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
         if (updateDialog != null) {
             try { updateDialog.dismiss(); } catch (Exception ignored) {}
             updateDialog = null;
@@ -652,6 +684,21 @@ public class MainActivity extends Activity {
                                 .putInt("skipped_version", latestCode).apply())
                 .create();
         updateDialog.show();
+    }
+
+    private void showUpdateInfoDialog(String title, String message) {
+        if (isFinishing() || isDestroyed()) return;
+        if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("知道了", null)
+                .create();
+        dialog.setOnDismissListener(d -> {
+            if (updateInfoDialog == dialog) updateInfoDialog = null;
+        });
+        updateInfoDialog = dialog;
+        dialog.show();
     }
 
     private void downloadUpdate() {
@@ -781,7 +828,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        unregisterDisplayListener();
         if (updateDialog != null) { try { updateDialog.dismiss(); } catch (Exception ignored) {} updateDialog = null; }
+        if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
         if (updateProgressDialog != null) { try { updateProgressDialog.dismiss(); } catch (Exception ignored) {} updateProgressDialog = null; }
         pendingInstallApk = null;
         if (webView != null) {
@@ -861,6 +910,146 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 29) {
             getWindow().setNavigationBarContrastEnforced(false);
         }
+    }
+
+    private Display currentDisplay() {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Display d = getDisplay();
+                if (d != null) return d;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            return getWindowManager().getDefaultDisplay();
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static float modeRefreshRate(Display.Mode mode) {
+        return mode == null ? 0f : mode.getRefreshRate();
+    }
+
+    /**
+     * Ask the system for the highest refresh-rate display mode that matches the
+     * current resolution. WebView renders in step with the window, so this is
+     * what raises the whole app (animations, scrolling and handwriting) above
+     * the default 60Hz that many tablets impose on non-opted-in apps.
+     */
+    private void applyMaxRefreshRate() {
+        try {
+            Display display = currentDisplay();
+            if (display == null) return;
+            Display.Mode[] modes = display.getSupportedModes();
+            if (modes == null || modes.length == 0) return;
+            Display.Mode current = null;
+            try { current = display.getMode(); } catch (Throwable ignored) {}
+            Display.Mode best = null;
+            float bestRate = 0f;
+            if (current != null) {
+                for (Display.Mode m : modes) {
+                    if (m.getPhysicalWidth() != current.getPhysicalWidth() || m.getPhysicalHeight() != current.getPhysicalHeight()) continue;
+                    float rate = modeRefreshRate(m);
+                    if (rate > bestRate + 0.01f) {
+                        bestRate = rate;
+                        best = m;
+                    }
+                }
+            }
+            if (best == null) {
+                for (Display.Mode m : modes) {
+                    float rate = modeRefreshRate(m);
+                    if (rate > bestRate + 0.01f) {
+                        bestRate = rate;
+                        best = m;
+                    }
+                }
+            }
+            lastRequestedRefreshRate = bestRate;
+            if (best != null && bestRate > 60.01f) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                boolean changed = false;
+                if (lp.preferredDisplayModeId != best.getModeId()) {
+                    lp.preferredDisplayModeId = best.getModeId();
+                    changed = true;
+                }
+                if (Math.abs(lp.preferredRefreshRate - bestRate) > 0.01f) {
+                    lp.preferredRefreshRate = bestRate;
+                    changed = true;
+                }
+                if (changed) getWindow().setAttributes(lp);
+            }
+        } catch (Throwable ignored) {}
+        refreshModeInfo();
+        scheduleRefreshInfoRefresh();
+    }
+
+    private void refreshModeInfo() {
+        try {
+            Display display = currentDisplay();
+            if (display == null) return;
+            Display.Mode mode = display.getMode();
+            float currentRate = mode != null ? mode.getRefreshRate() : display.getRefreshRate();
+            float maxRate = currentRate;
+            Display.Mode[] modes = display.getSupportedModes();
+            if (modes != null) {
+                for (Display.Mode m : modes) {
+                    if (mode != null && (m.getPhysicalWidth() != mode.getPhysicalWidth() || m.getPhysicalHeight() != mode.getPhysicalHeight())) continue;
+                    if (m.getRefreshRate() > maxRate) maxRate = m.getRefreshRate();
+                }
+            }
+            JSONObject obj = new JSONObject();
+            obj.put("current", Math.round(currentRate * 10.0) / 10.0);
+            obj.put("max", Math.round(maxRate * 10.0) / 10.0);
+            obj.put("requested", Math.round(lastRequestedRefreshRate * 10.0) / 10.0);
+            refreshInfoJson = obj.toString();
+        } catch (Throwable ignored) {}
+    }
+
+    private void scheduleRefreshInfoRefresh() {
+        try {
+            if (root == null) return;
+            root.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    refreshModeInfo();
+                }
+            }, 700);
+        } catch (Throwable ignored) {}
+    }
+
+    private void registerDisplayListener() {
+        try {
+            if (displayManager == null) displayManager = getSystemService(DisplayManager.class);
+            if (displayManager == null) return;
+            if (displayListener == null) {
+                displayListener = new DisplayManager.DisplayListener() {
+                    @Override
+                    public void onDisplayAdded(int displayId) {}
+
+                    @Override
+                    public void onDisplayRemoved(int displayId) {}
+
+                    @Override
+                    public void onDisplayChanged(int displayId) {
+                        try {
+                            Display d = currentDisplay();
+                            if (d != null && d.getDisplayId() == displayId) applyMaxRefreshRate();
+                        } catch (Throwable ignored) {}
+                    }
+                };
+            }
+            displayManager.registerDisplayListener(displayListener, new Handler(Looper.getMainLooper()));
+        } catch (Throwable ignored) {}
+    }
+
+    private void unregisterDisplayListener() {
+        try {
+            if (displayManager != null && displayListener != null) {
+                displayManager.unregisterDisplayListener(displayListener);
+            }
+        } catch (Throwable ignored) {}
+        displayListener = null;
+        displayManager = null;
     }
 
     private void applyChrome(int bg, boolean dark) {
@@ -1090,6 +1279,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String appVersion() {
             return BuildConfig.VERSION_NAME;
+        }
+
+        @JavascriptInterface
+        public String screenRefreshInfo() {
+            return refreshInfoJson == null ? "" : refreshInfoJson;
         }
 
         @JavascriptInterface

@@ -846,6 +846,13 @@ html.vt-theme::view-transition-new(root){animation:themeReveal .46s cubic-bezier
 .guide-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-bottom:12px}
 .guide-foot .btn{flex:1;min-width:110px;padding:12px 10px;font-size:13.5px}
 .guide-step .record-actions{margin-top:12px}
+.guide-hero{animation:guideRise .44s cubic-bezier(.2,.8,.2,1) both}
+.guide-page .guide-num{animation:guideNumPop .42s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes guideRise{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+@keyframes guideNumPop{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  .guide-hero,.guide-page .guide-num{animation:none!important}
+}
 
 
 @property --ring-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -855,9 +862,7 @@ html.vt-theme::view-transition-new(root){animation:themeReveal .46s cubic-bezier
   -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   mask-composite:exclude;
-  animation:ringSpin 7s linear infinite;
 }
-@keyframes ringSpin{to{--ring-angle:360deg}}
 @supports not ((mask-composite:exclude) or (-webkit-mask-composite:xor)){.hero-ring{display:none}}
 html.vt-shared::view-transition-new(root){animation:vtSharedIn .28s ease both}
 @keyframes vtSharedIn{from{opacity:0}to{opacity:1}}
@@ -879,10 +884,6 @@ body.dark .mode-card:after,body.dark .mode-card.active:after{background:radial-g
 .seg button.active{background:transparent;color:#3f5cff;box-shadow:none}
 .seg-ink{position:absolute;left:0;top:0;width:0;height:0;border-radius:13px;background:#fff;box-shadow:0 6px 16px rgba(20,30,90,.22);pointer-events:none;z-index:0;transition:left .42s cubic-bezier(.22,1,.36,1),top .42s cubic-bezier(.22,1,.36,1),width .46s cubic-bezier(.22,1,.36,1) .01s,height .38s cubic-bezier(.22,1,.36,1)}
 .seg button{position:relative;z-index:1}
-.hero{animation:heroGlow 5.5s ease-in-out infinite}
-@keyframes heroGlow{0%,100%{box-shadow:0 12px 28px rgba(70,95,255,.22),inset 0 1px 0 rgba(255,255,255,.26)}50%{box-shadow:0 14px 42px rgba(70,95,255,.38),0 0 34px rgba(112,84,255,.18),inset 0 1px 0 rgba(255,255,255,.3)}}
-.mode-card.active{animation:modeGlow 3.8s ease-in-out infinite}
-@keyframes modeGlow{0%,100%{box-shadow:0 8px 18px rgba(74,120,255,.14),inset 0 0 0 1px rgba(255,255,255,.8)}50%{box-shadow:0 10px 28px rgba(74,120,255,.28),0 0 24px rgba(74,120,255,.16),inset 0 0 0 1px rgba(255,255,255,.92)}}
 .sheet.opening{animation:drawerSpring .48s cubic-bezier(.2,.9,.2,1) both}
 .overlay.opening{animation:overlayIn .18s ease-out both}
 @keyframes drawerSpring{0%{transform:translateY(46px) scale(.98);opacity:.55}55%{transform:translateY(-6px) scale(1.004);opacity:1}78%{transform:translateY(2px) scale(.999)}100%{transform:none;opacity:1}}
@@ -890,8 +891,7 @@ body.dark .mode-card:after,body.dark .mode-card.active:after{background:radial-g
 .heat-grid .heat-cell{animation:heatPop .52s cubic-bezier(.34,1.56,.64,1) backwards;animation-delay:calc(var(--i,0)*12ms)}
 @keyframes heatPop{from{opacity:0;transform:scale(.45)}to{opacity:1;transform:scale(1)}}
 .heat-cell.focus{transform:scale(1.45);z-index:2;position:relative}
-.heat-cell.focus:after{content:"";position:absolute;inset:-3px;border-radius:6px;pointer-events:none;border:2px solid var(--primary);box-shadow:0 0 0 2px rgba(63,111,255,.18);animation:heatHalo 1.15s ease-in-out infinite}
-@keyframes heatHalo{0%,100%{box-shadow:0 0 0 2px rgba(63,111,255,.18)}50%{box-shadow:0 0 0 7px rgba(63,111,255,.04)}}
+.heat-cell.focus:after{content:"";position:absolute;inset:-3px;border-radius:6px;pointer-events:none;border:2px solid var(--primary);box-shadow:0 0 0 2px rgba(63,111,255,.18)}
 .odo{display:inline-flex;align-items:flex-end;height:1em;line-height:1;vertical-align:-.08em;font-variant-numeric:tabular-nums;overflow:hidden}
 .odo-col{display:inline-block;width:.64em;height:1em;overflow:hidden;text-align:center}
 .odo-strip{display:flex;flex-direction:column;transition:transform .42s cubic-bezier(.34,1.56,.64,1)}
@@ -1051,7 +1051,6 @@ body{
     radial-gradient(70% 70% at 50% 100%, rgba(236,226,255,.72) 0%, transparent 70%);
   background-size:130% 130%;
   background-position:0% 0%,100% 0%,50% 100%;
-  animation:glassAurora 26s ease-in-out infinite alternate;
 }
 body.dark{
   background-color:#0f1420;
@@ -1060,11 +1059,6 @@ body.dark{
     radial-gradient(46% 50% at 86% 16%, rgba(139,92,246,.26) 0%, transparent 68%),
     radial-gradient(56% 58% at 52% 100%, rgba(34,211,238,.16) 0%, transparent 72%);
 }
-@keyframes glassAurora{
-  0%{background-position:0% 0%,100% 0%,50% 100%}
-  100%{background-position:18% 12%,78% 18%,42% 88%}
-}
-
 /* 1. dark floating tab bar + 2. growing capsule selected state */
 .tabbar-inner{
   display:flex;align-items:stretch;gap:0;padding:0 6px;border-radius:999px;
@@ -1258,8 +1252,14 @@ body.dark .picker-foot{border-color:#2b3650}
 .record-warn .record-actions{margin-top:10px}
 .record-warn .record-actions .mini-btn{margin-top:0}
 .record-warn .self-hint{margin-top:8px}
-/* low-memory mode */
-body.low-memory *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* low-memory mode: drop glass blur and looping decoration, keep light interactions */
+body.low-memory .hero,
+body.low-memory .mode-card.active,
+body.low-memory .hero-ring,
+body.low-memory .heat-grid .heat-cell,
+body.low-memory .heat-cell.focus:after,
+body.low-memory .learn-grid .learn-tile{animation:none!important}
+body.low-memory *{scroll-behavior:auto!important}
 body.low-memory .tabbar-inner,
 body.low-memory .stat-row,
 body.low-memory .daily-card,
@@ -1269,28 +1269,128 @@ body.dark.low-memory .tabbar-inner{background:rgba(18,20,26,.94)!important}
 body.low-memory .stat-row,body.low-memory .daily-card{background:#fff!important}
 body.dark.low-memory .stat-row,body.dark.low-memory .daily-card{background:#182132!important}
 body.dark.low-memory .sheet{background:#1a1c22!important}
+/* automatic fallback: only added when the page cannot hold a smooth frame rate */
+body.perf-lite *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.perf-lite .tabbar-inner{background:rgba(255,255,255,.94)!important}
+body.dark.perf-lite .tabbar-inner{background:rgba(18,20,26,.94)!important}
+body.perf-lite .stat-row,body.perf-lite .daily-card{background:#fff!important}
+body.dark.perf-lite .stat-row,body.dark.perf-lite .daily-card{background:#182132!important}
+body.dark.perf-lite .sheet{background:#1a1c22!important}
 /* onboarding */
-.onboard-page{max-width:780px;padding:18px 16px 30px}
+.onboard-page{max-width:780px;padding:18px 16px 30px;overflow-x:hidden}
 .onboard-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);font-weight:800}
 .onboard-progress{display:flex;align-items:center;gap:10px;margin:14px 0 18px;font-size:11px;color:var(--muted);font-weight:800}
 .onboard-dots{display:flex;gap:6px;flex:1}
-.onboard-dots i{height:5px;flex:1;border-radius:999px;background:rgba(90,110,160,.16)}
-.onboard-dots i.on{background:linear-gradient(90deg,#4a78ff,#6a5cff)}
-.onboard-hero{position:relative;overflow:hidden;border-radius:28px;padding:28px 22px;background:linear-gradient(135deg,#4a78ff,#6d5cff 60%,#3a6df0);color:#fff;box-shadow:0 18px 44px rgba(74,120,255,.28);margin-top:4px}
+.onboard-dots i{height:5px;flex:1;border-radius:999px;background:rgba(90,110,160,.16);transition:background .28s ease}
+.onboard-dots i.done{background:linear-gradient(90deg,#a8b8ff,#c3b2ff)}
+.onboard-dots i.on{background:linear-gradient(90deg,#4a78ff,#6a5cff);transform-origin:left center;animation:onboardDotPop .42s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes onboardDotPop{0%{transform:scaleX(.45);opacity:.4}100%{transform:scaleX(1);opacity:1}}
+.onboard-view{position:relative}
+.onboard-view.anim-next{animation:onboardInNext .34s cubic-bezier(.22,.9,.28,1) both}
+.onboard-view.anim-back{animation:onboardInBack .34s cubic-bezier(.22,.9,.28,1) both}
+.onboard-view.anim-next>*,.onboard-view.anim-back>*{animation:onboardChildIn .44s cubic-bezier(.2,.8,.2,1) both}
+.onboard-view.anim-next>*:nth-child(1),.onboard-view.anim-back>*:nth-child(1){animation-delay:.02s}
+.onboard-view.anim-next>*:nth-child(2),.onboard-view.anim-back>*:nth-child(2){animation-delay:.06s}
+.onboard-view.anim-next>*:nth-child(3),.onboard-view.anim-back>*:nth-child(3){animation-delay:.1s}
+.onboard-view.anim-next>*:nth-child(4),.onboard-view.anim-back>*:nth-child(4){animation-delay:.14s}
+.onboard-view.anim-next>*:nth-child(5),.onboard-view.anim-back>*:nth-child(5){animation-delay:.18s}
+@keyframes onboardInNext{from{opacity:0;transform:translate3d(20px,6px,0)}to{opacity:1;transform:none}}
+@keyframes onboardInBack{from{opacity:0;transform:translate3d(-20px,6px,0)}to{opacity:1;transform:none}}
+@keyframes onboardChildIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+.onboard-hero{position:relative;overflow:hidden;isolation:isolate;border-radius:28px;padding:22px 22px 20px;background:radial-gradient(120% 120% at 100% 0%,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 46%),linear-gradient(135deg,#4263ff 0%,#6258ff 52%,#8b5cf6 100%);color:#fff;box-shadow:0 18px 44px rgba(74,120,255,.28);margin-top:4px}
+.onboard-hero:before{content:"";position:absolute;left:-80px;bottom:-120px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(140,220,255,.24) 0%,rgba(140,220,255,0) 70%);z-index:-1;pointer-events:none}
+.onboard-hero:after{content:"";position:absolute;right:-50px;top:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 70%);z-index:-1;pointer-events:none}
+.onboard-hero-top{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .onboard-badge{display:inline-flex;align-items:center;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;font-weight:800;letter-spacing:.08em}
-.onboard-hero h1{font-size:30px;line-height:1.25;margin:18px 0 8px;color:#fff}
+.onboard-mark{position:relative;width:88px;height:88px;flex:none;display:grid;place-items:center;margin:-8px -4px 0 0}
+.onboard-mark-logo{position:relative;z-index:1;width:56px;height:56px;border-radius:18px;background:#fff var(--logo) center/cover no-repeat;box-shadow:0 12px 26px rgba(15,24,90,.32),0 0 0 1px rgba(255,255,255,.55);animation:onboardMarkIn .68s cubic-bezier(.34,1.56,.64,1) .06s both}
+.onboard-orbit{position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.26);pointer-events:none;animation:onboardOrbitIn .7s ease .08s both}
+.onboard-orbit.o1{inset:0}
+.onboard-orbit.o2{inset:12px;border-color:rgba(255,255,255,.14);animation-delay:.16s}
+@keyframes onboardMarkIn{0%{opacity:0;transform:scale(.55) rotate(-12deg)}65%{opacity:1;transform:scale(1.07) rotate(2deg)}100%{opacity:1;transform:none}}
+@keyframes onboardOrbitIn{0%{opacity:0;transform:scale(.65)}100%{opacity:1;transform:none}}
+.onboard-hero h1{font-size:31px;line-height:1.25;margin:16px 0 8px;color:#fff;letter-spacing:-.5px}
 .onboard-hero p{margin:0;color:rgba(255,255,255,.82);font-size:13px;letter-spacing:.06em}
+.onboard-hero-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.onboard-hero-chips span{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.92);font-size:10.5px;font-weight:700}
 .onboard-title{font-size:22px;line-height:1.3;margin:8px 2px 4px;color:var(--ink)}
+.onboard-sub{margin:6px 2px 0;font-size:12.5px;line-height:1.65;color:var(--muted)}
 .onboard-card{margin-top:14px}
-.onboard-list{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.9}
+.onboard-feature-list{display:grid;gap:8px;margin-top:10px}
+.onboard-feature{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:15px;background:rgba(255,255,255,.72);border:1px solid var(--border)}
+.onboard-feature>i{flex:none;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:#eef3ff;font-style:normal;font-size:16px}
+.onboard-feature b{display:block;font-size:13px;color:var(--ink)}
+.onboard-feature span{display:block;margin-top:1px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.onboard-showcase{display:grid;gap:14px;margin-top:14px}
+.onboard-showcase>.mini-card,.onboard-showcase>.onboard-preview{margin-top:0}
+.onboard-preview{--pv-bg:#fff;--pv-ink:#26324d;--pv-muted:#7b869c;--pv-line:#e7ecf6;--pv-soft:#f5f8ff;--pv-accent:#4a78ff;position:relative;overflow:hidden;border-radius:24px;border:1px solid var(--pv-line);background:var(--pv-bg);padding:14px;box-shadow:0 12px 28px rgba(32,52,110,.08);color:var(--pv-ink)}
+.onboard-preview.dark{--pv-bg:#141c2b;--pv-ink:#e7eefb;--pv-muted:#93a1bb;--pv-line:#2b3650;--pv-soft:#1b2537;--pv-accent:#7d97ff;box-shadow:0 12px 28px rgba(0,0,0,.28)}
+.onboard-preview:after{content:"";position:absolute;right:-40px;top:-60px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(74,120,255,.16),rgba(74,120,255,0) 70%);pointer-events:none}
+.onboard-preview>*{position:relative;z-index:1}
+.op-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;color:var(--pv-muted)}
+.op-brand{display:inline-flex;align-items:center;gap:6px;color:var(--pv-ink)}
+.op-brand>i{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#4a78ff,#8b5cf6);box-shadow:0 0 0 3px rgba(74,120,255,.14)}
+.op-tag{padding:3px 8px;border-radius:999px;background:var(--pv-soft);color:var(--pv-muted);font-size:10px}
+.op-hero{margin-top:12px;border-radius:16px;padding:12px 13px;background:linear-gradient(135deg,#4263ff,#6a5cff 55%,#8b5cf6);color:#fff}
+.op-hero b{display:block;font-size:15px;line-height:1.3}
+.op-hero span{display:block;margin-top:3px;font-size:10.5px;opacity:.84}
+.op-goal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:11px;color:var(--pv-muted)}
+.op-goal b{font-size:12px;color:var(--pv-ink);font-variant-numeric:tabular-nums}
+.op-bar{position:relative;height:7px;border-radius:999px;background:var(--pv-soft);margin-top:6px;overflow:hidden}
+.op-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#4a78ff,#8b5cf6);transform-origin:left center;animation:opBarGrow .8s cubic-bezier(.2,.8,.2,1) .18s both}
+@keyframes opBarGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.op-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.op-modes span{padding:8px 6px;border-radius:11px;background:var(--pv-soft);color:var(--pv-muted);font-size:10.5px;font-weight:800;text-align:center}
+.op-modes span.on{background:rgba(74,120,255,.12);color:var(--pv-accent)}
+.onboard-ai-visual{display:grid;gap:8px;margin-bottom:12px;padding:13px;border-radius:20px;background:linear-gradient(135deg,rgba(74,120,255,.12),rgba(139,92,246,.10));border:1px solid rgba(74,120,255,.10)}
+.ai-bubble{max-width:88%;padding:9px 12px;border-radius:16px;font-size:12px;line-height:1.45}
+.ai-bubble.user{justify-self:end;background:linear-gradient(135deg,#4a78ff,#6a5cff);color:#fff;border-bottom-right-radius:5px}
+.ai-bubble.bot{justify-self:start;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.82);color:#3d4a63;border:1px solid rgba(74,120,255,.12);border-bottom-left-radius:5px}
+.ai-spark{color:#7c5cff;font-size:13px}
+.ai-typing{display:inline-flex;align-items:center;gap:3px;height:12px}
+.ai-typing i{width:5px;height:5px;border-radius:50%;background:#7c5cff;opacity:.35;animation:aiTyping 1.05s ease-in-out .2s 2 both}
+.ai-typing i:nth-child(2){animation-delay:.35s}
+.ai-typing i:nth-child(3){animation-delay:.5s}
+@keyframes aiTyping{0%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-3px);opacity:1}}
+.ai-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.ai-tags span{padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid rgba(74,120,255,.12);color:#5b6cff;font-size:10px;font-weight:800}
 .onboard-steps{display:grid;gap:10px;margin-top:14px}
-.onboard-step{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.9);border:1px solid var(--border);border-radius:18px;padding:14px}
+.onboard-step{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.9);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:0 4px 14px rgba(32,52,110,.04)}
 .onboard-step>b{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#4a78ff,#6a5cff);color:#fff;font-size:13px}
 .onboard-step strong{display:block;font-size:14px;margin-bottom:3px;color:var(--ink)}
 .onboard-step span{display:block;font-size:12px;line-height:1.6;color:var(--muted)}
+.onboard-ready{display:block}
+.onboard-ready-badge{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:15px;background:linear-gradient(135deg,rgba(74,120,255,.10),rgba(139,92,246,.08));border:1px solid rgba(74,120,255,.12)}
+.onboard-ready-badge>i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#4a78ff,#6a5cff);color:#fff;font-style:normal;font-weight:900;font-size:14px;box-shadow:0 5px 12px rgba(74,120,255,.25)}
+.onboard-ready-badge b{display:block;font-size:13px;color:var(--ink)}
+.onboard-ready-badge span{display:block;margin-top:1px;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .onboard-foot{display:flex;gap:10px;margin-top:20px;padding-bottom:10px}
 .onboard-foot .btn{flex:1}
+.onboard-next-btn .onboard-arrow{display:inline-block;margin-left:7px;transition:transform .2s ease}
+.onboard-next-btn:active .onboard-arrow{transform:translateX(3px)}
 body.dark .onboard-step{background:rgba(24,33,50,.92)}
+body.dark .onboard-feature{background:rgba(24,33,50,.7)}
+body.dark .onboard-feature>i{background:#223050}
+body.dark .ai-bubble.bot{background:rgba(255,255,255,.08);color:#dfe7f7;border-color:rgba(255,255,255,.1)}
+body.dark .ai-tags span{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.1);color:#b8c7ff}
+@media (min-width:640px){
+  .onboard-showcase{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);align-items:stretch}
+  .onboard-view{min-height:410px}
+}
+@media (max-width:420px){
+  .onboard-hero{padding:18px 16px 16px;border-radius:26px}
+  .onboard-hero h1{font-size:25px}
+  .onboard-mark{width:72px;height:72px}
+  .onboard-mark-logo{width:48px;height:48px;border-radius:15px}
+  .onboard-title{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .onboard-view.anim-next,.onboard-view.anim-back,
+  .onboard-view.anim-next>*,.onboard-view.anim-back>*,
+  .onboard-dots i.on,.onboard-mark-logo,.onboard-orbit,
+  .op-bar>i,.ai-typing i{animation:none!important}
+  .onboard-next-btn .onboard-arrow{transition:none!important}
+}
 /* Keep the home primary action clear of the floating tab bar, and avoid the
    sliding exam-tab highlight covering labels during a switch. */
 #app.has-tab>.app.home{padding-bottom:calc(190px + var(--safe-bottom,0px))}
@@ -2700,6 +2800,24 @@ function applyDisplaySettings(){
   syncNativeChrome();
 }
 function lowMemoryMode(){ return !(store.settings && store.settings.lowMemory === false); }
+function nativeRefreshInfo(){
+  try {
+    var api = window.AndroidApp;
+    if (!api || typeof api.screenRefreshInfo !== 'function') return null;
+    var raw = api.screenRefreshInfo();
+    if (!raw || typeof raw !== 'string') return null;
+    var info = JSON.parse(raw);
+    if (!info || !(Number(info.max) > 0)) return null;
+    info.current = Number(info.current) || 0;
+    info.max = Number(info.max) || 0;
+    return info;
+  } catch(e) { return null; }
+}
+function refreshHzText(v){
+  var n = Number(v) || 0;
+  if (!n) return '--';
+  return (Math.round(n * 10) / 10) + 'Hz';
+}
 function setThemeWithReveal(theme, x, y){
   theme = theme === 'dark' ? 'dark' : (theme === 'light' ? 'light' : 'auto');
   var oldDark = displayThemeDark();
@@ -2829,6 +2947,7 @@ function renderSettings(){
   var due = backupDue();
   var quickSelected = quickEntryIds();
   var lowMem = store.settings.lowMemory !== false;
+  var refreshInfo = nativeRefreshInfo();
   var keepHistoryImages = store.settings.historyImages === true;
   var highImage = store.settings.imageQuality === 'high';
   var autoUpdate = store.settings.autoUpdate !== false;
@@ -2859,8 +2978,10 @@ function renderSettings(){
     '<div class="settings-group">' +
       '<div class="settings-group-title">性能与内存</div>' +
       '<div class="mini-card">' +
+        (refreshInfo ? '<div class="setting-row"><span>屏幕刷新率</span><div class="setting-pills"><span class="toggle-pill on" style="pointer-events:none">' + refreshHzText(refreshInfo.current) + '</span></div></div>' +
+          '<div class="self-hint">App 启动和回到前台时会自动申请当前屏幕支持的最高刷新率（设备最高 ' + refreshHzText(refreshInfo.max) + '）；实际以系统和省电设置为准。持续掉帧时会自动关闭毛玻璃，优先保证流畅。</div>' : '') +
         '<div class="setting-row"><span>省内存模式</span><div class="setting-pills"><button class="toggle-pill ' + (lowMem ? 'on' : '') + '" data-action="toggle-low-memory">' + (lowMem ? '开' : '关') + '</button></div></div>' +
-        '<div class="self-hint">开启后关闭装饰动效和毛玻璃，减少 GPU/内存占用；不影响做题、导入、AI 功能和题目内容。</div>' +
+        '<div class="self-hint">开启后关闭毛玻璃和循环装饰动效，减少 GPU/内存占用；按钮反馈和页面切换保留轻量过渡，不影响做题、导入、AI 功能和题目内容。</div>' +
         '<div class="setting-row"><span>历史记录保留题图</span><div class="setting-pills"><button class="toggle-pill ' + (keepHistoryImages ? 'on' : '') + '" data-action="toggle-history-images">' + (keepHistoryImages ? '开' : '关') + '</button></div></div>' +
         '<div class="self-hint">关闭时历史记录不重复保存题图，回看/重做时会从当前试卷补回；删除试卷后的历史将不再显示题图。默认关闭更省内存。</div>' +
         '<div class="setting-row"><span>新题图质量</span><div class="setting-pills">' +
@@ -2946,7 +3067,7 @@ function renderSettings(){
     '<div class="settings-group">' +
       '<div class="settings-group-title">关于</div>' +
       '<div class="mini-card"><div class="self-hint">千题渡 离线刷题 · 数据只保存在本机 · 断网可用<br>主观题按参考答案自评 · 支持 Word / PDF / 图片 / JSON 导入</div>' +
-        '<div class="record-actions"><button class="btn ghost" data-action="screen" data-screen="guide">使用教程</button></div>' +
+        '<div class="record-actions"><button class="btn ghost" data-action="replay-onboarding">重新查看新手引导</button><button class="btn ghost" data-action="screen" data-screen="guide">使用教程</button></div>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -3128,7 +3249,10 @@ function initDrawCanvas(){
   var dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(rect.width * dpr);
   canvas.height = Math.round(rect.height * dpr);
-  var ctx = canvas.getContext('2d');
+  var ctx = null;
+  try { ctx = canvas.getContext('2d', { alpha:false, desynchronized:true }); } catch(_) { ctx = null; }
+  if (!ctx) ctx = canvas.getContext('2d');
+  if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, rect.width, rect.height);
@@ -3139,8 +3263,12 @@ function initDrawCanvas(){
     img.src = saved;
   }
   var drawing = false, last = null;
+  var rectCache = rect, pendingMoves = [], rafPending = false;
+  function updateRect(){
+    try { rectCache = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : rect; } catch(_) { rectCache = rect; }
+  }
   function pos(e){
-    var r = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : rect;
+    var r = rectCache || rect;
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   function style(){
@@ -3156,8 +3284,24 @@ function initDrawCanvas(){
       persistSoon();
     } catch(e) {}
   }
+  function flushMoves(){
+    rafPending = false;
+    if (!pendingMoves.length || !last) return;
+    style();
+    for (var i = 0; i < pendingMoves.length; i++) {
+      var p = pendingMoves[i];
+      if (!p) continue;
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      last = p;
+    }
+    pendingMoves.length = 0;
+  }
   function end(){
     if (!drawing) return;
+    flushMoves();
     drawing = false; last = null;
     save();
   }
@@ -3166,6 +3310,8 @@ function initDrawCanvas(){
     var blankUndo = !(store.drawings && store.drawings[qid]) && S.drawUndo && S.drawUndo.length === 0;
     pushDrawUndo(canvas, blankUndo);
     if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch(_) {} }
+    updateRect();
+    pendingMoves.length = 0;
     var p = pos(e);
     drawing = true; last = p;
     style();
@@ -3177,13 +3323,25 @@ function initDrawCanvas(){
   canvas.addEventListener('pointermove', function(e){
     if (!drawing) return;
     e.preventDefault();
+    var coalesced = null;
+    try { coalesced = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch(_) { coalesced = null; }
+    if (coalesced && coalesced.length) {
+      for (var i = 0; i < coalesced.length; i++) {
+        var ce = coalesced[i];
+        if (ce) pendingMoves.push(pos(ce));
+      }
+    }
     var p = pos(e);
-    ctx.beginPath();
-    ctx.moveTo(last.x, last.y);
-    ctx.lineTo(p.x, p.y);
-    style();
-    ctx.stroke();
-    last = p;
+    var tail = pendingMoves[pendingMoves.length - 1];
+    if (!tail || Math.abs(tail.x - p.x) > 0.05 || Math.abs(tail.y - p.y) > 0.05) pendingMoves.push(p);
+    if (window.requestAnimationFrame) {
+      if (!rafPending) {
+        rafPending = true;
+        window.requestAnimationFrame(flushMoves);
+      }
+    } else {
+      flushMoves();
+    }
   });
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
@@ -3424,6 +3582,20 @@ function finishOnboarding(screen){
   render();
   window.scrollTo(0, 0);
 }
+function animateOnboardView(dir){
+  try {
+    if (!document.querySelector) return;
+    var view = document.querySelector('.onboard-view');
+    if (!view || !view.classList) return;
+    var cls = dir === 'back' ? 'anim-back' : 'anim-next';
+    view.classList.remove('anim-next', 'anim-back');
+    if (view.offsetWidth) {}
+    view.classList.add(cls);
+    setTimeout(function(){
+      try { view.classList.remove('anim-next', 'anim-back'); } catch(e) {}
+    }, 1100);
+  } catch(e) {}
+}
 function renderOnboarding(){
   var step = Math.max(0, Math.min(3, Number(S.onboardStep) || 0));
   var total = 4;
@@ -3431,60 +3603,98 @@ function renderOnboarding(){
   var dailyGoal = Math.max(1, Number(store.settings.dailyGoal) || 20);
   var autoUpdate = store.settings.autoUpdate !== false;
   var lowMem = store.settings.lowMemory !== false;
+  var displayDark = displayThemeDark();
+  var todayCount = Number((store.daily || {})[dateKey(new Date())]) || 0;
+  var goalPct = Math.max(0, Math.min(100, Math.round(todayCount / dailyGoal * 100)));
+  var stepNames = ['欢迎','外观','AI','开始'];
   var themeBtns = [['auto','跟随系统'],['light','浅色'],['dark','深色']].map(function(o){
     return '<button class="theme-pill' + (theme === o[0] ? ' active' : '') + '" data-action="set-theme" data-theme="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
   var dots = '';
-  for (var di = 0; di < total; di++) dots += '<i class="' + (di === step ? 'on' : '') + '"></i>';
+  for (var di = 0; di < total; di++) {
+    dots += '<i class="' + (di < step ? 'done' : (di === step ? 'on' : '')) + '"></i>';
+  }
   var content = '';
   if (step === 0) {
-    content = '<div class="onboard-hero"><div class="onboard-badge">千题渡</div><h1>以题为阶，直上青云</h1><p>离线刷题 · 错题复习 · AI 辅助</p></div>' +
+    content = '<div class="onboard-hero">' +
+        '<div class="onboard-hero-top">' +
+          '<div class="onboard-badge">千题渡</div>' +
+          '<div class="onboard-mark" aria-hidden="true"><span class="onboard-mark-logo"></span><i class="onboard-orbit o1"></i><i class="onboard-orbit o2"></i></div>' +
+        '</div>' +
+        '<h1>以题为阶，直上青云</h1>' +
+        '<p>离线刷题 · 错题复习 · AI 辅助</p>' +
+        '<div class="onboard-hero-chips"><span>无需账号</span><span>数据只在本机</span><span>AI 可选</span></div>' +
+      '</div>' +
       '<div class="mini-card onboard-card">' +
         '<div class="mini-title">第一次使用？<span>先设置一下就能开始</span></div>' +
-        '<ul class="onboard-list"><li>导入自己的试卷，或让 AI 出卷</li><li>练习 / 考试 / 背题 / 错题复习</li><li>数据只保存在本机，断网也能用</li></ul>' +
+        '<div class="onboard-feature-list">' +
+          '<div class="onboard-feature"><i>📥</i><div><b>导入</b><span>导入自己的试卷，或让 AI 出卷</span></div></div>' +
+          '<div class="onboard-feature"><i>🧠</i><div><b>学习</b><span>练习 / 考试 / 背题 / 错题复习</span></div></div>' +
+          '<div class="onboard-feature"><i>📴</i><div><b>离线</b><span>数据只保存在本机，断网也能用</span></div></div>' +
+        '</div>' +
         '<div class="self-hint">不需要账号；右上角可以跳过引导。</div>' +
       '</div>';
   } else if (step === 1) {
     content = '<h1 class="onboard-title">外观与学习目标</h1>' +
-      '<div class="mini-card onboard-card">' +
-        '<div class="setting-row"><span>主题</span><div class="theme-pills">' + themeBtns + '</div></div>' +
-        '<div class="setting-row"><span>每日目标</span><select class="setting-select" data-daily-goal>' +
-          [10,20,30,50,100].map(function(n){ return '<option value="' + n + '"' + (dailyGoal === n ? ' selected' : '') + '>' + n + ' 题</option>'; }).join('') +
-        '</select></div>' +
-        '<div class="self-hint">之后可以在「我的」里随时修改。</div>' +
+      '<p class="onboard-sub">先挑一个舒服的外观，目标之后也能在「我的」里随时修改。</p>' +
+      '<div class="onboard-showcase">' +
+        '<div class="onboard-preview' + (displayDark ? ' dark' : '') + '" aria-hidden="true">' +
+          '<div class="op-top"><span class="op-brand"><i></i>千题渡</span><span class="op-tag">首页预览</span></div>' +
+          '<div class="op-hero"><b>以题为阶，直上青云</b><span>离线刷题 · 错题复习</span></div>' +
+          '<div class="op-goal"><span>今日学习</span><b>' + todayCount + ' / ' + dailyGoal + '</b></div>' +
+          '<div class="op-bar"><i style="width:' + goalPct + '%"></i></div>' +
+          '<div class="op-modes"><span class="on">练习</span><span>考试</span><span>背题</span></div>' +
+        '</div>' +
+        '<div class="mini-card onboard-settings">' +
+          '<div class="setting-row"><span>主题</span><div class="theme-pills">' + themeBtns + '</div></div>' +
+          '<div class="setting-row"><span>每日目标</span><select class="setting-select" data-daily-goal>' +
+            [10,20,30,50,100].map(function(n){ return '<option value="' + n + '"' + (dailyGoal === n ? ' selected' : '') + '>' + n + ' 题</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="self-hint">之后可以在「我的」里随时修改。</div>' +
+        '</div>' +
       '</div>';
   } else if (step === 2) {
     content = '<h1 class="onboard-title">AI 与更新</h1>' +
-      '<div class="mini-card onboard-card">' +
-        '<div class="mini-title">AI 功能<span>可稍后配置</span></div>' +
-        '<div class="self-hint">AI 出卷、AI 解析、AI 补答案和直接传图识别需要你自己的 API Key；不配置也能完全离线使用导入、刷题和复习。</div>' +
-        '<div class="self-hint">支持图片的预设：DeepSeek deepseek-flash、智谱 GLM-4V-Flash、Google Gemini；豆包、OpenRouter、自定义要看具体模型。</div>' +
-      '</div>' +
-      '<div class="mini-card onboard-card">' +
-        '<div class="setting-row"><span>自动检查更新</span><div class="setting-pills"><button class="toggle-pill ' + (autoUpdate ? 'on' : '') + '" data-action="toggle-auto-update">' + (autoUpdate ? '开' : '关') + '</button></div></div>' +
-        '<div class="self-hint">有新版本会弹窗让你选“更新”或“暂不更新”。</div>' +
-        '<div class="setting-row"><span>省内存模式</span><div class="setting-pills"><button class="toggle-pill ' + (lowMem ? 'on' : '') + '" data-action="toggle-low-memory">' + (lowMem ? '开' : '关') + '</button></div></div>' +
-        '<div class="self-hint">关闭装饰动效和毛玻璃，降低占用；之后可以改。</div>' +
+      '<p class="onboard-sub">AI 是可选能力；不配置也能完全离线使用。</p>' +
+      '<div class="onboard-showcase">' +
+        '<div class="mini-card onboard-ai-card">' +
+          '<div class="onboard-ai-visual" aria-hidden="true">' +
+            '<div class="ai-bubble user">这道题能讲讲吗？</div>' +
+            '<div class="ai-bubble bot"><span class="ai-spark">✦</span><span class="ai-typing"><i></i><i></i><i></i></span></div>' +
+            '<div class="ai-tags"><span>AI 出卷</span><span>AI 解析</span><span>传图识别</span></div>' +
+          '</div>' +
+          '<div class="mini-title">AI 功能<span>可稍后配置</span></div>' +
+          '<div class="self-hint">AI 出卷、AI 解析、AI 补答案和直接传图识别需要你自己的 API Key；不配置也能完全离线使用导入、刷题和复习。</div>' +
+          '<div class="self-hint">支持图片的预设：DeepSeek deepseek-flash、智谱 GLM-4V-Flash、Google Gemini；豆包、OpenRouter、自定义要看具体模型。</div>' +
+        '</div>' +
+        '<div class="mini-card onboard-settings">' +
+          '<div class="setting-row"><span>自动检查更新</span><div class="setting-pills"><button class="toggle-pill ' + (autoUpdate ? 'on' : '') + '" data-action="toggle-auto-update">' + (autoUpdate ? '开' : '关') + '</button></div></div>' +
+          '<div class="self-hint">有新版本会弹窗让你选“更新”或“暂不更新”。</div>' +
+          '<div class="setting-row"><span>省内存模式</span><div class="setting-pills"><button class="toggle-pill ' + (lowMem ? 'on' : '') + '" data-action="toggle-low-memory">' + (lowMem ? '开' : '关') + '</button></div></div>' +
+          '<div class="self-hint">关闭毛玻璃和循环装饰动效，降低占用；保留轻量过渡，之后可以改。</div>' +
+        '</div>' +
       '</div>';
   } else {
     content = '<h1 class="onboard-title">三步开始使用</h1>' +
+      '<p class="onboard-sub">准备就绪。接下来从导入第一份试卷开始。</p>' +
       '<div class="onboard-steps">' +
         '<div class="onboard-step"><b>1</b><div><strong>导入试卷</strong><span>题库 → Word / PDF / 图片 / 粘贴；支持图片的 AI 可以直接传图识别，题旁插图会尽量保留。</span></div></div>' +
         '<div class="onboard-step"><b>2</b><div><strong>准备 AI（可选）</strong><span>「我的 → AI 接口设置」填写自己的 Key。</span></div></div>' +
         '<div class="onboard-step"><b>3</b><div><strong>开始练习</strong><span>首页选试卷和模式；学习页看错题、记录和今日复习。</span></div></div>' +
       '</div>' +
-      '<div class="mini-card onboard-card">' +
+      '<div class="mini-card onboard-card onboard-ready">' +
+        '<div class="onboard-ready-badge"><i>✓</i><div><b>准备好了</b><span>可以先导入第一份试卷；AI 接口可以以后再配。</span></div></div>' +
         '<div class="record-actions"><button class="btn" data-action="onboard-import">导入第一份试卷</button><button class="btn ghost" data-action="onboard-ai-config">配置 AI 接口</button></div>' +
         '<div class="record-actions"><button class="btn ghost" data-action="onboard-guide">查看完整使用教程</button></div>' +
       '</div>';
   }
   return '<div class="app onboard-page">' +
     '<div class="onboard-top"><span>千题渡 · 初次设置</span><button class="chip" data-action="onboard-skip">跳过</button></div>' +
-    '<div class="onboard-progress"><div class="onboard-dots">' + dots + '</div><span>' + (step + 1) + ' / ' + total + '</span></div>' +
-    content +
+    '<div class="onboard-progress"><div class="onboard-dots">' + dots + '</div><span>' + (step + 1) + ' / ' + total + ' · ' + stepNames[step] + '</span></div>' +
+    '<div class="onboard-view">' + content + '</div>' +
     '<div class="onboard-foot">' +
       (step > 0 ? '<button class="btn ghost" data-action="onboard-back">上一步</button>' : '') +
-      '<button class="btn" data-action="onboard-next">' + (step === 3 ? '完成并进入首页' : '下一步') + '</button>' +
+      '<button class="btn onboard-next-btn" data-action="onboard-next">' + (step === 3 ? '完成并进入首页' : (step === 0 ? '开始设置' : '下一步')) + '<span class="onboard-arrow" aria-hidden="true">→</span></button>' +
     '</div>' +
   '</div>';
 }
@@ -6207,6 +6417,9 @@ function render(){
   syncExamTimer();
   var reduce = false;
   try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch(e) {}
+  if (S.screen === 'onboarding' && screenChanged && !reduce) {
+    animateOnboardView('next');
+  }
   if (reduce || lowMemoryMode()) return;
   if (quizChanged) {
     var card = app.querySelector ? app.querySelector('.qcard') : null;
@@ -6438,10 +6651,19 @@ document.getElementById('app').addEventListener('click', function(e){
     S.onboardStep = (Number(S.onboardStep) || 0) + 1;
     render();
     window.scrollTo(0, 0);
+    animateOnboardView('next');
     return;
   }
   if (act === 'onboard-back') {
     S.onboardStep = Math.max(0, (Number(S.onboardStep) || 0) - 1);
+    render();
+    window.scrollTo(0, 0);
+    animateOnboardView('back');
+    return;
+  }
+  if (act === 'replay-onboarding') {
+    S.onboardStep = 0;
+    S.screen = 'onboarding';
     render();
     window.scrollTo(0, 0);
     return;
@@ -6453,6 +6675,7 @@ document.getElementById('app').addEventListener('click', function(e){
   if (act === 'toggle-low-memory') {
     store.settings.lowMemory = !(store.settings.lowMemory !== false);
     persist();
+    resetPerfLite();
     applyDisplaySettings();
     render();
     return;
@@ -6988,7 +7211,7 @@ document.getElementById('app').addEventListener('click', function(e){
   if (act === 'flag') {
     var fa = ensureAns(sess, q.id);
     fa.flag = !fa.flag;
-    persist();
+    persistSoon();
     refreshQuizFlag();
     return;
   }
@@ -7004,11 +7227,11 @@ document.getElementById('app').addEventListener('click', function(e){
       } else {
         ans.choice = (curChoice + letter).split('').sort().join('');
       }
-      persist(); refreshQuizAnswer(); return;
+      persistSoon(); refreshQuizAnswer(); return;
     }
     if (sess.mode === 'practice' && ans.locked) return;
     ans.choice = letter;
-    persist(); refreshQuizAnswer(); return;
+    persistSoon(); refreshQuizAnswer(); return;
   }
   if (act === 'submit-multi') {
     S.confirmSubmit = false;
@@ -7583,6 +7806,69 @@ if (document.addEventListener) {
     btn.appendChild(dot);
     setTimeout(function(){ if (dot.parentNode) dot.parentNode.removeChild(dot); }, 640);
   }, { passive: true });
+}
+
+/* Adaptive smoothness: if sustained frame drops are detected while the user is
+   scrolling or tapping, drop the expensive glass blur until the next restart or
+   until the low-memory switch is toggled. High-refresh panels stay untouched. */
+var perfLiteEnabled = false;
+var perfSampling = false;
+var perfSamplesLow = 0;
+function resetPerfLite(){
+  perfLiteEnabled = false;
+  perfSampling = false;
+  perfSamplesLow = 0;
+  try { if (document.body && document.body.classList) document.body.classList.remove('perf-lite'); } catch(e) {}
+}
+function enablePerfLite(){
+  if (perfLiteEnabled) return;
+  perfLiteEnabled = true;
+  try { if (document.body && document.body.classList) document.body.classList.add('perf-lite'); } catch(e) {}
+}
+function startPerfProbe(){
+  if (perfLiteEnabled || perfSampling) return;
+  if (!window.requestAnimationFrame) return;
+  if (document.hidden) return;
+  perfSampling = true;
+  var frames = 0, slowFrames = 0, startTs = 0, lastTs = 0, started = false;
+  function finish(){
+    perfSampling = false;
+    if (frames < 8 || !started) return;
+    var elapsed = lastTs - startTs;
+    if (elapsed <= 0) return;
+    var fps = frames * 1000 / elapsed;
+    var slowRatio = slowFrames / frames;
+    if (fps < 48 || slowRatio > 0.3) {
+      perfSamplesLow++;
+      if (perfSamplesLow >= 2) enablePerfLite();
+    } else {
+      perfSamplesLow = Math.max(0, perfSamplesLow - 1);
+    }
+  }
+  function step(ts){
+    if (!perfSampling) return;
+    if (!started) {
+      started = true;
+      startTs = ts;
+      lastTs = ts;
+      frames = 1;
+    } else {
+      frames++;
+      // 60Hz is ~16.7ms/frame and 120Hz is ~8.3ms; over 28ms means at least one drop.
+      if (ts - lastTs > 28) slowFrames++;
+      lastTs = ts;
+      if (ts - startTs >= 1200) { finish(); return; }
+    }
+    window.requestAnimationFrame(step);
+  }
+  window.requestAnimationFrame(step);
+}
+if (document.addEventListener && window.requestAnimationFrame) {
+  document.addEventListener('scroll', startPerfProbe, { passive: true, capture: true });
+  document.addEventListener('pointerdown', startPerfProbe, { passive: true });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) perfSampling = false;
+  });
 }
 
 if (historyImagesPruned) {
