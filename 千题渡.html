@@ -808,14 +808,19 @@ html.vt-theme::view-transition-new(root){animation:themeReveal .46s cubic-bezier
 .heat-legend{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:10px;color:var(--muted)}
 .heat-legend .heat-cell{width:10px;height:10px;border-radius:3px}
 .tabbar{position:fixed;left:0;right:0;bottom:calc(10px + var(--safe-bottom,0px));z-index:50;background:transparent;border:0;box-shadow:none;padding:0 14px;pointer-events:none}
-.tabbar-inner{pointer-events:auto;max-width:780px;margin:0 auto;height:64px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;background:rgba(255,255,255,.88);border:1px solid rgba(100,120,180,.18);border-radius:999px;box-shadow:0 10px 30px rgba(32,52,110,.18);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:0 6px}
-.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:100%;border:0;border-radius:0;background:transparent;color:#6f7b91;box-shadow:none;overflow:visible;font-size:10.5px;line-height:1.1;font-weight:750;letter-spacing:.1px;transition:color .15s ease}
-.tab svg{display:block;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tab.active{color:#ff3b5c;font-weight:850}
+.tabbar-inner{pointer-events:auto;max-width:780px;margin:0 auto;height:64px;display:flex;align-items:center;gap:0;background:rgba(255,255,255,.88);border:1px solid rgba(100,120,180,.18);border-radius:999px;box-shadow:0 10px 30px rgba(32,52,110,.18);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:0 7px}
+.tab{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;height:100%;padding:0 6px;border:0;border-radius:999px;background:transparent;color:var(--tab-idle-ink,#6f7b91);box-shadow:none;overflow:visible;font-size:14px;line-height:1;font-weight:800;letter-spacing:0;transition:flex-grow .5s cubic-bezier(.34,1.56,.64,1),color .2s ease,padding .4s cubic-bezier(.34,1.56,.64,1)}
+.tab svg{display:block;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.tab.active{color:var(--tab-active-ink,#fff);font-weight:850}
 .tab:active{transform:none;transition-duration:.06s}
 .tab .sp-ripple{display:none}
-.tab-badge{position:absolute;top:5px;left:50%;margin-left:8px;min-width:15px;height:15px;box-sizing:content-box;padding:0 4px;border-radius:999px;background:#ff4d4f;color:#fff;border:2px solid rgba(255,255,255,.9);font-size:9px;font-weight:800;line-height:15px;text-align:center}
-.tab-dot{position:absolute;top:8px;left:50%;margin-left:10px;width:7px;height:7px;box-sizing:content-box;border-radius:50%;background:#ff4d4f;border:2px solid rgba(255,255,255,.9)}
+.tab-ico{position:relative;flex:none;display:grid;place-items:center;width:24px;height:24px;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.tab.active .tab-ico{transform:scale(1.08)}
+.tab-extra{position:absolute;inset:0;pointer-events:none}
+.tab-label{display:block;flex:0 1 auto;min-width:0;max-width:0;margin-left:0;opacity:0;overflow:hidden;white-space:nowrap;font-size:14px;font-weight:800;letter-spacing:.3px;line-height:1;transition:max-width .46s cubic-bezier(.22,1,.36,1),opacity .24s ease,margin-left .46s cubic-bezier(.22,1,.36,1)}
+.tab.active .tab-label{max-width:3.4em;opacity:1;margin-left:7px}
+.tab-badge{position:absolute;top:-7px;right:-14px;left:auto;min-width:15px;height:15px;box-sizing:content-box;padding:0 4px;border-radius:999px;background:#ff4d4f;color:#fff;border:2px solid rgba(255,255,255,.9);font-size:9px;font-weight:800;line-height:15px;text-align:center}
+.tab-dot{position:absolute;top:-2px;right:-8px;left:auto;width:7px;height:7px;box-sizing:content-box;border-radius:50%;background:#ff4d4f;border:2px solid rgba(255,255,255,.9)}
 #app.has-tab>.app{padding-bottom:calc(112px + var(--safe-bottom,0px))}
 .empty-home{margin-top:16px;padding:22px;border-radius:26px;background:linear-gradient(135deg,#edf3ff 0%,#f7f4ff 100%);border:1px solid var(--border);color:#26324d}
 .empty-kicker{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(74,120,255,.12);color:#3f5cff;font-size:10.5px;font-weight:800;letter-spacing:.5px}
@@ -997,7 +1002,7 @@ body.dark .empty-home p{color:#c2cee5}
 body.dark .empty-kicker{background:rgba(125,151,255,.16);color:#aebfff}
 body.dark .tabbar-inner{background:rgba(24,43,82,.82);border-color:rgba(126,153,255,.28);box-shadow:0 12px 34px rgba(0,0,0,.42)}
 body.dark .tab{color:rgba(255,255,255,.72)}
-body.dark .tab.active{color:#ff3b5c}
+body.dark .tab.active{color:var(--tab-active-ink)}
 body.dark .tab-badge,body.dark .tab-dot{border-color:rgba(20,36,70,.95)}
 body.dark .learn-tile{background:#182132;border-color:#2b3650;box-shadow:none}
 body.dark .heat-cell{background:#22304a}
@@ -1036,12 +1041,16 @@ body.dark .hand-img{border-color:#2b3650}
    Keep at most three blurred surfaces on screen; primary actions stay solid.
    ============================================================ */
 :root{
-  --tab-capsule-bg:#ffe4e9;
-  --tab-capsule-shadow:0 4px 14px rgba(229,72,77,.16);
+  --tab-capsule-bg:linear-gradient(135deg,#20232e,#0d0e13);
+  --tab-capsule-shadow:0 8px 18px rgba(8,12,28,.28);
+  --tab-active-ink:#ffffff;
+  --tab-idle-ink:#5c677b;
 }
 body.dark{
-  --tab-capsule-bg:rgba(255,255,255,.92);
-  --tab-capsule-shadow:0 4px 16px rgba(0,0,0,.28);
+  --tab-capsule-bg:linear-gradient(135deg,#ffffff,#e9ecf5);
+  --tab-capsule-shadow:0 8px 18px rgba(0,0,0,.34);
+  --tab-active-ink:#14161b;
+  --tab-idle-ink:rgba(255,255,255,.86);
 }
 body{
   background-color:#f4f6fb;
@@ -1060,8 +1069,9 @@ body.dark{
     radial-gradient(56% 58% at 52% 100%, rgba(34,211,238,.16) 0%, transparent 72%);
 }
 /* 1. dark floating tab bar + 2. growing capsule selected state */
+/* Bottom-nav stretch label interaction inspired by xiaxia-motion-library #37-nav-label (MIT). */
 .tabbar-inner{
-  display:flex;align-items:stretch;gap:0;padding:0 6px;border-radius:999px;
+  display:flex;align-items:center;gap:0;padding:0 7px;border-radius:999px;
   background:#fff;border:1px solid rgba(0,0,0,.06);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 24px rgba(20,24,20,.08);
   -webkit-backdrop-filter:none;backdrop-filter:none;
@@ -1076,21 +1086,24 @@ body.dark .tabbar-inner{
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   body.dark .tabbar-inner{background:rgba(18,20,26,.43);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%)}
 }
-body.dark .tab{color:rgba(255,255,255,.86)}
+body.dark .tab{color:var(--tab-idle-ink)}
 .tab{
   flex:1 1 0;min-width:0;isolation:isolate;
-  transition:color .15s ease,flex-grow .36s cubic-bezier(.65,0,.35,1);
+  transition:flex-grow .5s cubic-bezier(.34,1.56,.64,1),color .2s ease,padding .4s cubic-bezier(.34,1.56,.64,1);
 }
-.tab.active{flex:1.32 1 0;color:#ff3b5c}
+.tab.active{flex:1.8 1 0;color:var(--tab-active-ink)}
 .tab::before{
-  content:"";position:absolute;left:7px;right:7px;top:11px;bottom:11px;border-radius:999px;
+  content:"";position:absolute;left:6px;right:6px;top:10px;bottom:10px;border-radius:999px;
   background:var(--tab-capsule-bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),var(--tab-capsule-shadow);
   opacity:0;transform:scale(.92);transform-origin:center;
-  transition:opacity .2s ease,transform .36s cubic-bezier(.65,0,.35,1);
+  transition:opacity .2s ease,transform .42s cubic-bezier(.34,1.56,.64,1);
   z-index:-1;pointer-events:none;
 }
 .tab.active::before{opacity:1;transform:scale(1)}
 .tab:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .tab,.tab .tab-ico,.tab svg,.tab-label,.tab::before{transition:none!important}
+}
 
 /* 4. dark glass home cards (tablet two-column only) */
 body.dark.two-col .stat-row,body.dark.two-col .daily-card{
@@ -1446,10 +1459,60 @@ body.dark .exam-picker-option.selected .exam-picker-ico{background:linear-gradie
 @media (max-width:420px){
   .seg.exam-strip button{min-width:150px;padding:10px 12px;font-size:12.5px}
 }
+
+/* Home cover -> compact glass nav. The large logo lives in the sticky bar and
+   shrinks to the left as the cover scrolls away; the copy fades in last. */
+.home.home-collapse .hero-top{padding-right:76px}
+.home-nav{
+  position:sticky;top:var(--safe-top,0px);height:0;z-index:24;pointer-events:none;
+}
+.home-nav-bg{
+  position:absolute;left:0;right:0;top:6px;height:54px;border-radius:20px;
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:0 10px 28px rgba(32,52,110,.14),inset 0 1px 0 rgba(255,255,255,.6);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  opacity:var(--nav-bg,0);will-change:opacity;pointer-events:none;
+}
+.home-nav.is-active .home-nav-bg{pointer-events:auto}
+.home-nav-logo{
+  position:absolute;top:28px;left:calc(100% - var(--content-inset,16px) - var(--home-logo-size,64px));
+  width:var(--home-logo-size,64px);height:var(--home-logo-size,64px);
+  border-radius:20px;background:#fff var(--logo) center/cover no-repeat;
+  border:1px solid rgba(255,255,255,.5);overflow:hidden;
+  box-shadow:0 12px 26px rgba(18,28,90,.22),inset 0 1px 0 rgba(255,255,255,.5);
+  transform-origin:top left;will-change:transform;pointer-events:none;z-index:2;
+}
+.home-nav-copy{
+  position:absolute;top:13px;left:48px;right:12px;display:flex;flex-direction:column;gap:1px;
+  opacity:var(--nav-copy,0);transform:translateX(var(--nav-copy-x,-6px));
+  will-change:opacity,transform;pointer-events:none;
+}
+.home-nav-copy b{font-size:15px;line-height:1.25;letter-spacing:-.1px;color:var(--ink);font-weight:850}
+.home-nav-copy span{display:block;font-size:10.5px;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dark .home-nav-bg{
+  background:rgba(18,21,30,.72);
+  border-color:rgba(255,255,255,.10);
+  box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
+}
+body.low-memory .home-nav-bg,
+body.perf-lite .home-nav-bg{background:rgba(255,255,255,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.dark.low-memory .home-nav-bg,
+body.dark.perf-lite .home-nav-bg{background:rgba(18,21,30,.94)!important}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .home-nav-bg{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.96)!important}
+  body.dark .home-nav-bg{background:rgba(18,21,30,.94)!important}
+}
+@media (max-width:420px){
+  .home-nav{--home-logo-size:56px}
+  .home-nav-logo{top:24px;border-radius:17px}
+  .home.home-collapse .hero-top{padding-right:68px}
+}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="tabbarRoot"></div>
 <script>
 const DB = {"exams":[]}
 ;
@@ -1458,7 +1521,7 @@ var AI_PRESETS = {
   deepseek: { label:'DeepSeek 官方（deepseek-flash 支持图片）', short:'DeepSeek 官方', desc:'支持图片 · 免费额度/价格以平台为准', badge:'D', tone:'blue', base:'https://api.deepseek.com', model:'deepseek-flash', vision:true },
   doubao: { label:'豆包 · 火山方舟（模型填接入点 ID / 模型名）', short:'豆包 · 火山方舟', desc:'填视觉模型可传图 · 模型填接入点 ID / 模型名', badge:'豆', tone:'orange', base:'https://ark.cn-beijing.volces.com/api/v3', model:'', vision:'auto' },
   zhipu: { label:'智谱 GLM-4-Flash（国内，免费额度以平台为准）', short:'智谱 GLM-4-Flash', desc:'仅文字 · 国内，免费额度以平台为准', badge:'智', tone:'violet', base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4-flash', vision:false },
-  'zhipu-vision': { label:'智谱 GLM-4V-Flash（完全免费，支持图片）', short:'智谱 GLM-4V-Flash', desc:'支持图片 · 免费视觉模型', badge:'智', tone:'violet', base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4v-flash', vision:true },
+  'zhipu-vision': { label:'智谱 GLM-4V-Flash（有免费额度，支持图片）', short:'智谱 GLM-4V-Flash', desc:'支持图片 · 免费额度以官方为准', badge:'智', tone:'violet', base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4v-flash', vision:true },
   openrouter: { label:'OpenRouter（有免费模型）', short:'OpenRouter', desc:'选的模型支持图片即可传图', badge:'O', tone:'indigo', base:'https://openrouter.ai/api/v1', model:'deepseek/deepseek-chat-v3-0324:free', vision:'auto' },
   gemini: { label:'Google Gemini（免费额度，自备网络）', short:'Google Gemini', desc:'支持图片 · 免费额度，需要自备网络', badge:'G', tone:'sky', base:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-2.0-flash', vision:true },
   custom: { label:'自定义（OpenAI 兼容）', short:'自定义', desc:'模型支持图片即可 · 自己填 Base URL 和模型', badge:'自', tone:'slate', base:'', model:'', vision:'auto' }
@@ -1964,7 +2027,7 @@ function aiFillAnswersStart(){
         } catch(e) { skipped++; return; }
         var exp = String(item && item.explanation || '').trim();
         if (exp) q.explanation = exp;
-        else if (kind === 'term' || kind === 'essay') q.explanation = ans;
+        else if ((kind === 'term' || kind === 'essay') && !String(q.explanation || '').trim()) q.explanation = ans;
         q.answerPending = false;
         filled++;
       });
@@ -2044,6 +2107,7 @@ try {
     S.appVersion = String(window.AndroidApp.appVersion() || '');
   }
 } catch(e) {}
+syncUpdateMirrorSetting();
 
 if (store.session) {
   S.session = store.session;
@@ -2113,7 +2177,15 @@ function persist(){
     persistJson = null;
     S.storageError = false;
   } catch(e) {
+    var wasStorageError = S.storageError;
     S.storageError = true;
+    if (!wasStorageError) {
+      try {
+        if (window.AndroidApp && typeof window.AndroidApp.toast === 'function') {
+          window.AndroidApp.toast('本机存储空间不足，最近的改动没有保存。请先导出备份，再清理题图或记录。');
+        }
+      } catch(e2) {}
+    }
   }
 }
 function persistSoon(){
@@ -2778,6 +2850,14 @@ function syncNativeChrome(){
     window.AndroidApp.setChrome(dark ? '#0f1420' : '#f4f6fb', dark);
   } catch(e) {}
 }
+function mirrorUpdateEnabled(){ return !!(store.settings && store.settings.mirrorUpdate === true); }
+function syncUpdateMirrorSetting(){
+  try {
+    if (window.AndroidApp && typeof window.AndroidApp.setUpdateMirror === 'function') {
+      window.AndroidApp.setUpdateMirror(mirrorUpdateEnabled());
+    }
+  } catch(e) {}
+}
 window._setSafeArea = function(top, bottom){
   try {
     document.documentElement.style.setProperty('--safe-top', (Math.max(0, Number(top) || 0)) + 'px');
@@ -2800,6 +2880,9 @@ function applyDisplaySettings(){
   syncNativeChrome();
 }
 function lowMemoryMode(){ return !(store.settings && store.settings.lowMemory === false); }
+function prefersReducedMotion(){
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch(e) { return false; }
+}
 function nativeRefreshInfo(){
   try {
     var api = window.AndroidApp;
@@ -2951,6 +3034,7 @@ function renderSettings(){
   var keepHistoryImages = store.settings.historyImages === true;
   var highImage = store.settings.imageQuality === 'high';
   var autoUpdate = store.settings.autoUpdate !== false;
+  var mirrorUpdate = store.settings.mirrorUpdate === true;
   var storageText = fmtBytes(S.storageBytes);
   var imageCount = bankImageCount();
   var themeBtns = [['auto','跟随系统'],['light','浅色'],['dark','深色']].map(function(o){
@@ -3048,10 +3132,12 @@ function renderSettings(){
       '<div class="mini-card">' +
         '<div class="mini-title">数据与备份<span>' + (lastBackup ? fmtDateTime(lastBackup) : '还没有备份') + '</span></div>' +
         '<div class="self-hint">完整备份包含试卷、进度、错题、复习计划、题目笔记、手写笔记、AI 解析、答题打卡、历史、显示设置和题图；AI 接口配置也包含在内，不要分享备份文件。</div>' +
+        '<div class="self-hint">为避免系统云备份上传 AI Key，本版已关闭 Android 云备份；换机请用下面的「导出完整备份」。</div>' +
         '<div class="record-actions">' +
           '<button class="btn" data-action="export-backup">导出完整备份</button>' +
           '<button class="btn ghost" data-action="screen" data-screen="import">题库 / 备份恢复</button>' +
         '</div>' +
+        (S.backupMsg ? '<div class="import-error">' + esc(S.backupMsg) + '</div>' : '') +
       '</div>' +
     '</div>' +
     '<div class="settings-group">' +
@@ -3060,6 +3146,8 @@ function renderSettings(){
         '<div class="setting-row"><span>自动检查更新</span><div class="setting-pills"><button class="toggle-pill ' + (autoUpdate ? 'on' : '') + '" data-action="toggle-auto-update">' + (autoUpdate ? '开' : '关') + '</button></div></div>' +
         '<div class="self-hint">启动时向 GitHub 查询一次版本；只查版本和更新包，不会上传题库、做题记录、AI Key、笔记或手写内容。</div>' +
         '<div class="self-hint">有新版本会弹窗，选择“更新”或“暂不更新”；同一版本暂不更新后不会反复提醒，之后可在下面手动检查。</div>' +
+        '<div class="setting-row"><span>镜像加速</span><div class="setting-pills"><button class="toggle-pill ' + (mirrorUpdate ? 'on' : '') + '" data-action="toggle-update-mirror">' + (mirrorUpdate ? '开' : '关') + '</button></div></div>' +
+        '<div class="self-hint">开启后更新包优先走第三方 GitHub 镜像，镜像失败会自动切回官方线路；只加速安装包下载，检查版本仍走 GitHub。下载完成会校验版本和签名，校验不通过不会安装。</div>' +
         '<div class="record-actions"><button class="btn ghost" data-action="check-update">检查更新</button></div>' +
         '<div class="self-hint">当前版本：' + esc(S.appVersion || '未知') + '。更新包来自 GitHub Release 的 qiantidu.apk；仓库需要公开。</div>' +
       '</div>' +
@@ -3110,7 +3198,7 @@ function renderGuide(){
           '<li><b>背题</b>：直接显示答案和解析，标记“已掌握 / 待加强”。</li>' +
           '<li>答题时右上角的 ⚐ 是标记本题，★ 是收藏，✎ 是文字笔记，✏️ 是手写笔记。文字笔记点 ✎ 就地展开，输入自动保存；手写笔记点 ✏️ 后可以在题目下方用画笔/橡皮直接写画，同样自动保存，切到下一题也不会丢，也可以清除。</li>' +
           '<li>答错的题会按 1 / 3 / 7 天间隔安排复习；连续答对后自动移出复习计划。</li>' +
-          '<li>「发现」里可以按关键词搜索题目，再按试卷、题型、状态筛选；也可以按错题 / 未做 / 收藏 / 复习中筛选练习。</li>' +
+          '<li>「发现」里可以按关键词搜索题目，再按试卷、题型、状态筛选；也可以按错题 / 未做 / 收藏 / 复习中 / 背题待加强筛选练习。</li>' +
           '<li>「我的 → 快捷入口」可以勾选要在「发现」页显示的工具（AI 出卷、搜索、筛选、教程、错题本、收藏、记录、分析）。</li>' +
           '<li>交卷后可以查看未作答清单、错题数，并“重做本卷错题”。</li>' +
         '</ul>' +
@@ -3121,7 +3209,7 @@ function renderGuide(){
         '<h3>AI 出卷：用自己的官方免费 API</h3>' +
         '<p>千题渡不内置共享 Key。你可以用豆包、DeepSeek 等官方接口的免费额度；也可以用智谱、OpenRouter、Gemini 或任意 OpenAI 兼容接口。<b>免费额度、模型名和活动政策以服务商控制台当期为准。</b></p>' +
         '<p>配置好后，在答题页答完题、背题模式、答案解析、结果页、错题本和收藏夹里都能点「让 AI 详细解析」。AI 解析会按题目和标准答案讲解，结果只保存在本机，并随完整备份导出；它仍可能出错，请以教材和老师讲解为准。</p>' +
-        '<p>支持图片输入的预设：DeepSeek 官方 <code>deepseek-flash</code>、智谱 <code>glm-4v-flash</code>（完全免费）、Google Gemini；豆包 / OpenRouter / 自定义要看具体模型。模型支持图片时，题库导入页会出现“直接传图给 AI”，不支持时会置灰；也可以在「AI 接口设置」里手动指定模型是否支持图片。</p>' +
+        '<p>支持图片输入的预设：DeepSeek 官方 <code>deepseek-flash</code>、智谱 <code>glm-4v-flash</code>（有免费额度，具体以官方当期为准）、Google Gemini；豆包 / OpenRouter / 自定义要看具体模型。模型支持图片时，题库导入页会出现“直接传图给 AI”，不支持时会置灰；也可以在「AI 接口设置」里手动指定模型是否支持图片。</p>' +
         '<div class="guide-api-note">截图里推荐的“官方免费 API”思路是对的：优先用服务商官方控制台领取额度、创建自己的 Key，稳定性最好。参考截图：</div>' +
         '<details class="guide-shot-box"><summary>查看你发的那张“官方免费 API”截图</summary>' +
           '<img class="guide-shot" data-action="zoom-image" src="' + GUIDE_IMAGE + '" alt="官方免费 API 截图" loading="lazy" decoding="async">' +
@@ -3154,13 +3242,13 @@ function renderGuide(){
       '<div class="guide-num">4</div><div class="guide-body">' +
         '<h3>记录、错题和今日复习</h3>' +
         '<p>首页会显示今日目标、继续上次进度和错题复习。错题按 1 / 3 / 7 天间隔安排复习，到期后会汇总到「学习 → 今日复习」；错题本、收藏夹、做题记录、学习分析、答题热力图和连续打卡都在「学习」里。</p>' +
-        '<p>本卷进度、考试时长、随机题序、每日目标、显示设置、OCR 页码、AI 接口和数据备份都在右上角 ⚙ 的「设置」里。</p>' +
+        '<p>本卷进度在首页「继续上次进度」；考试时长、随机题序、每日目标、显示设置、OCR 页码、AI 接口和数据备份都在底部「我的」里。</p>' +
       '</div>' +
     '</div>' +
     '<div class="guide-step">' +
       '<div class="guide-num">5</div><div class="guide-body">' +
         '<h3>换设备前先备份</h3>' +
-        '<p>设置 → 数据与备份 → 导出完整备份。备份包含导入的试卷、做题记录、错题、1/3/7 复习计划、题目笔记、手写笔记、AI 解析、答题打卡、收藏、历史、显示设置、题图和 AI 接口配置。恢复时到「我的 → 题库 / 备份恢复」选择备份文件。</p>' +
+        '<p>我的 → 数据与备份 → 导出完整备份。备份包含导入的试卷、做题记录、错题、1/3/7 复习计划、题目笔记、手写笔记、AI 解析、答题打卡、收藏、历史、显示设置、题图和 AI 接口配置。恢复时到「我的 → 题库 / 备份恢复」选择备份文件，确认前会显示将覆盖的内容。</p>' +
         '<p>因为题图和 API Key 都在本机，换设备或清理数据前请先导出备份；不要把备份文件发给别人。</p>' +
       '</div>' +
     '</div>' +
@@ -3190,10 +3278,51 @@ function renderTabBar(){
   ];
   return '<nav class="tabbar" aria-label="主导航"><div class="tabbar-inner">' +
     tabs.map(function(t){
-      return '<button class="tab' + (active === t.id ? ' active' : '') + '" data-action="screen" data-screen="' + t.screen + '"' + (active === t.id ? ' aria-current="page"' : '') + '>' +
-        t.icon + '<span>' + t.label + '</span>' + (t.badge || t.dot || '') + '</button>';
+      return '<button class="tab' + (active === t.id ? ' active' : '') + '" data-action="screen" data-screen="' + t.screen + '" data-tab="' + t.id + '" aria-label="' + t.label + '"' + (active === t.id ? ' aria-current="page"' : '') + '>' +
+        '<span class="tab-ico">' + t.icon + '<span class="tab-extra">' + (t.badge || t.dot || '') + '</span></span>' +
+        '<span class="tab-label">' + t.label + '</span>' +
+      '</button>';
     }).join('') +
   '</div></nav>';
+}
+function tabbarRootEl(){
+  try {
+    if (!document.getElementById) return null;
+    var root = document.getElementById('tabbarRoot');
+    var appEl = document.getElementById('app');
+    if (!root || root === appEl || !root.querySelectorAll) return null;
+    return root;
+  } catch(e) { return null; }
+}
+function syncPersistentTabBar(root, showTab){
+  if (!root) return;
+  try {
+    if (root.style) root.style.display = showTab ? '' : 'none';
+    var tabs = root.querySelectorAll('.tab');
+    if (!tabs.length) {
+      root.innerHTML = renderTabBar();
+      tabs = root.querySelectorAll('.tab');
+    }
+    var active = activeTabForScreen();
+    var due = dueReviewItems().length;
+    var showDot = !!(backupDue() || S.storageError);
+    for (var i = 0; i < tabs.length; i++) {
+      var btn = tabs[i];
+      var id = btn.getAttribute ? btn.getAttribute('data-tab') : '';
+      var on = id === active;
+      if (btn.classList) btn.classList.toggle('active', on);
+      if (on) {
+        if (btn.setAttribute) btn.setAttribute('aria-current', 'page');
+      } else if (btn.removeAttribute) {
+        btn.removeAttribute('aria-current');
+      }
+      var extra = btn.querySelector ? btn.querySelector('.tab-extra') : null;
+      var extraHtml = '';
+      if (id === 'learn' && due) extraHtml = '<i class="tab-badge">' + (due > 99 ? '99+' : due) + '</i>';
+      if (id === 'settings' && showDot) extraHtml = '<i class="tab-dot"></i>';
+      if (extra && extra.innerHTML !== extraHtml) extra.innerHTML = extraHtml;
+    }
+  } catch(e) {}
 }
 function inlineNoteEditorHtml(qid, open){
   if (!open) return '';
@@ -3224,12 +3353,13 @@ function handwritingHtml(qid, open){
     '</div>';
   }
   var data = store.drawings && store.drawings[qid];
+  data = safeImageSrc(data);
   if (!data) return '';
   return '<div class="hand-note">' +
     '<div class="hand-note-head"><b>✏️ 手写笔记</b>' +
       '<span><button class="mini-btn hand-edit-btn" data-action="hand-open" data-id="' + qid + '">编辑</button>' +
       '<button class="mini-btn hand-del-btn" data-action="hand-clear-saved" data-id="' + qid + '">清除</button></span></div>' +
-    '<img class="hand-img" data-action="hand-open" data-id="' + qid + '" src="' + data + '" alt="手写笔记" loading="lazy" decoding="async">' +
+    '<img class="hand-img" data-action="hand-open" data-id="' + qid + '" src="' + esc(data) + '" alt="手写笔记" loading="lazy" decoding="async">' +
   '</div>';
 }
 function pushDrawUndo(canvas, blank){
@@ -3257,6 +3387,7 @@ function initDrawCanvas(){
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, rect.width, rect.height);
   var saved = store.drawings && store.drawings[qid];
+  saved = safeImageSrc(saved);
   if (saved) {
     var img = new Image();
     img.onload = function(){ try { ctx.drawImage(img, 0, 0, rect.width, rect.height); } catch(e) {} };
@@ -3750,12 +3881,22 @@ function renderHome(){
   var startText = startInfo.htmlText;
   var startHint = startInfo.hint;
   var modeCheck = '<span class="mode-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4.5 4.5L19 7"/></svg></span>';
+  var collapseCover = !prefersReducedMotion();
+  var coverNav = collapseCover
+    ? '<div class="home-nav" id="homeNav" aria-hidden="true">' +
+        '<div class="home-nav-bg"></div>' +
+        '<div class="home-nav-logo" id="homeNavLogo"></div>' +
+        '<div class="home-nav-copy" id="homeNavCopy"><b>千题渡</b><span>当前试卷 · ' + esc(ex.title) + '</span></div>' +
+      '</div>'
+    : '';
 
-  return '<div class="app home">' +
+  return '<div class="app home' + (collapseCover ? ' home-collapse' : '') + '">' +
+    coverNav +
     '<div class="hero">' +
       '<div class="hero-top"><div><div class="eyebrow">千题渡 · 离线刷题</div><h1>千题渡</h1>' +
       '<div class="sub">以题为阶，直上青云 · ' + es.length + ' 套试卷 · 共 ' + all + ' 题</div></div>' +
-      '<div class="hero-side"><div class="hero-emblem" aria-hidden="true"></div></div></div>' +
+      (collapseCover ? '' : '<div class="hero-side"><div class="hero-emblem" aria-hidden="true"></div></div>') +
+      '</div>' +
       '<div class="exam-switcher">' +
         '<div class="seg exam-strip" id="examStrip" aria-label="试卷切换">' + examBtns + '</div>' +
         allExamBtn +
@@ -3772,7 +3913,7 @@ function renderHome(){
       '</div>' +
       (resumeHtml ? '<div class="home-resume">' + resumeHtml + '</div>' : '') +
       '<div class="home-setup">' +
-        '<div class="section-title">选择题型 <small>' + esc(ex.title) + ' · 已做 ' + examDone + '/' + ex.questions.length + ' 题</small></div>' +
+        '<div class="section-title">选择模式 <small>' + esc(ex.title) + ' · 已做 ' + examDone + '/' + ex.questions.length + ' 题</small></div>' +
         '<div class="mode-grid">' +
           '<button class="mode-card ' + (S.mode === 'practice' ? 'active' : '') + '" data-action="pick-mode" data-mode="practice">' +
             '<div class="mode-ico">⚡</div><div class="mode-title">练习模式</div>' +
@@ -3881,6 +4022,7 @@ function filterQuestions(){
       if (scope === 'unseen' && store.records[q.id]) return;
       if (scope === 'wrong' && !store.wrongs.has(q.id)) return;
       if (scope === 'fav' && !store.favs.has(q.id)) return;
+      if (scope === 'review' && !(store.review && store.review[q.id])) return;
       if (scope === 'unfamiliar' && store.recite[q.id] !== 'weak') return;
       out.push({ q:q, examTitle:e.title, originalNum:q.num });
     });
@@ -3952,7 +4094,7 @@ function renderSearchResults(){
   return '<div class="search-count">找到 ' + list.length + ' 题</div>' + list.map(function(it){
     var q = it.q;
     return '<div class="search-item">' +
-      '<div class="search-head"><span class="badge ' + q.type + '">' + esc(q.typeLabel || q.type) + '</span>' +
+      '<div class="search-head"><span class="badge ' + badgeType(q) + '">' + esc(q.typeLabel || q.type) + '</span>' +
         '<span class="qnum">' + esc(it.ex.title) + ' · 第 ' + q.num + ' 题</span>' +
         '<button class="chip primary" data-action="search-one" data-id="' + q.id + '">做这题</button></div>' +
       '<div class="search-stem">' + highlightTerm(q.stem, term) + '</div>' + questionImageHtml(q) +
@@ -4033,6 +4175,10 @@ function renderAi(){
   var genLabel = S.ai.loading ? 'AI 正在出卷…'
     : (!aiReady ? '先配置接口再出卷'
       : (sourceMissing ? (S.ai.source === 'wrong' ? '没有可参考的错题' : '收藏夹为空') : (noCounts ? '至少填写一种题型数量' : (overLimit ? '题量超出 50 题上限' : '生成并预览'))));
+  var pendingHtml = S.ai.pendingExam
+    ? '<div class="record-warn">上一次 AI 出卷已生成 ' + ((S.ai.pendingExam.questions || []).length) + ' 题，还没有打开预览。' +
+      '<div class="record-actions"><button class="btn" data-action="open-ai-pending">查看生成结果</button></div></div>'
+    : '';
   function countInput(t){
     return '<label class="ai-count"><span>' + esc(t.short) + '</span><input type="number" min="0" max="40" inputmode="numeric" data-ai-count="' + t.key + '" value="' + (Number(c[t.key]) || 0) + '"' + (S.ai.loading ? ' disabled' : '') + '></label>';
   }
@@ -4040,7 +4186,7 @@ function renderAi(){
     '<div class="topbar"><button class="icon-btn" data-action="home">←</button>' +
       '<div class="top-title"><div>AI 出卷</div><span>按题型数量分批生成整卷，先预览再保存；使用你自己的接口</span></div>' +
       '<button class="chip" data-action="home">首页</button></div>' +
-    aiInterfaceStripHtml() +
+    aiInterfaceStripHtml() + pendingHtml +
     '<div class="ai-grid">' +
     '<div class="mini-card">' +
       '<div class="mini-title">出卷要求<span>科目 · 难度 · 补充</span></div>' +
@@ -4320,7 +4466,7 @@ function aiGenerate(){
   S.ai.taskIndex = 0;
   S.ai.rawQuestions = [];
   S.ai.expected = total;
-  render();
+  if (S.screen === 'ai') render();
   aiGenNext();
 }
 function aiGenNext(){
@@ -4330,7 +4476,7 @@ function aiGenNext(){
   if (i >= tasks.length) { aiGenFinish(); return; }
   var task = tasks[i];
   S.ai.progress = '正在生成第 ' + (i + 1) + '/' + tasks.length + ' 批：' + task.info.label + ' ' + task.count + ' 道…';
-  render();
+  if (S.screen === 'ai') render();
   aiChatRequest([
     { role:'system', content:aiGenBatchSystemPrompt(task.info, task.count) },
     { role:'user', content:aiGenBatchUserPrompt(task.info, task.count) }
@@ -4369,8 +4515,24 @@ function aiGenHandleRes(res){
     S.ai.rawQuestions = [];
     S.ai.taskIndex = 0;
     S.ai.msg = 'AI 生成失败（第 ' + failedBatch + ' 批）：' + ((e && e.message) || e) + '。已生成的内容没有保存，可减少题量或稍后重试。';
-    render();
+    if (S.screen === 'ai') render();
   }
+}
+function openAiPreview(exam, notice){
+  if (!exam) return;
+  S.previewExams = [exam];
+  S.previewMsg = '';
+  S.previewNotice = notice || ('AI 已生成 ' + ((exam.questions || []).length) + ' 题，请核对题型、答案和解析后再保存。');
+  S.previewReturn = 'ai';
+  S.previewEditId = null;
+  S.editRef = null;
+  S.editMsg = '';
+  S.ai.pendingExam = null;
+  S.ai.pendingNotice = '';
+  S.ai.msg = '';
+  S.screen = 'preview';
+  render();
+  window.scrollTo(0, 0);
 }
 function aiGenFinish(){
   try {
@@ -4380,15 +4542,9 @@ function aiGenFinish(){
     var expected = Number(S.ai.expected) || 0;
     var got = exam.questions.length;
     exam.ai = true;
-    S.previewExams = [exam];
-    S.previewMsg = '';
-    S.previewNotice = got < expected
+    var notice = got < expected
       ? ('AI 返回了 ' + got + ' 题（请求 ' + expected + ' 题），可能漏题；请检查，或返回 AI 出卷调整后重试。')
       : ('AI 已生成 ' + got + ' 题，请核对题型、答案和解析后再保存。');
-    S.previewReturn = 'ai';
-    S.previewEditId = null;
-    S.editRef = null;
-    S.editMsg = '';
     S.ai.loading = false;
     S.ai.progress = '';
     S.ai.msg = '';
@@ -4396,9 +4552,13 @@ function aiGenFinish(){
     S.ai.taskIndex = 0;
     S.ai.rawQuestions = [];
     S.ai.expected = 0;
-    S.screen = 'preview';
-    render();
-    window.scrollTo(0, 0);
+    if (S.screen === 'ai') {
+      openAiPreview(exam, notice);
+    } else {
+      S.ai.pendingExam = exam;
+      S.ai.pendingNotice = notice;
+      S.ai.msg = 'AI 出卷已完成，结果已暂时保留；回到「AI 出卷」可查看预览。';
+    }
   } catch(e) {
     S.ai.loading = false;
     S.ai.progress = '';
@@ -4407,7 +4567,7 @@ function aiGenFinish(){
     S.ai.taskIndex = 0;
     S.ai.expected = 0;
     S.ai.msg = 'AI 生成结果解析失败：' + ((e && e.message) || e);
-    render();
+    if (S.screen === 'ai') render();
   }
 }
 function aiExplainPrompt(q){
@@ -4638,7 +4798,7 @@ function renderFilter(){
   var types = filterTypeLabels();
   var hasActive = !!(S.session || store.session);
   var scope = S.filter.scope;
-  var scopeBtn = [['all','全部'], ['unseen','未做过'], ['wrong','错题'], ['fav','收藏'], ['unfamiliar','背题待加强']].map(function(o){
+  var scopeBtn = [['all','全部'], ['unseen','未做过'], ['wrong','错题'], ['fav','收藏'], ['review','复习中'], ['unfamiliar','背题待加强']].map(function(o){
     return '<button class="toggle-pill ' + (scope === o[0] ? 'on' : '') + '" data-action="filter-scope" data-scope="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
   var examOpts = '<option value="all"' + (S.filter.examId === 'all' ? ' selected' : '') + '>全部试卷</option>' +
@@ -4707,8 +4867,8 @@ function optionsHtml(q, ans, isPractice){
       if (q.answer.indexOf(l) >= 0) cls += ' correct';
       else if (choice.indexOf(l) >= 0) cls += ' wrong';
     }
-    return '<button class="' + cls + '" data-action="pick" data-opt="' + l + '"' + (locked ? ' disabled' : '') + '>' +
-      '<span class="letter">' + l + '</span><span>' + esc(q.options[l]) + '</span></button>';
+    return '<button class="' + cls + '" data-action="pick" data-opt="' + esc(l) + '"' + (locked ? ' disabled' : '') + '>' +
+      '<span class="letter">' + esc(l) + '</span><span>' + esc(q.options[l]) + '</span></button>';
   }).join('') + '</div>';
 }
 
@@ -4798,7 +4958,7 @@ function quizCardInner(q, sess, ex, isPractice, isRecite){
   if (singleRedo) sourceText = '';
   var partLine = [q.part, sourceText].filter(Boolean).join(' · ');
   var body = quizAnswerBody(q, ans, isPractice, isRecite, ex);
-  return '<div class="qmeta"><span class="badge ' + q.type + '">' + q.typeLabel + '</span>' +
+  return '<div class="qmeta"><span class="badge ' + badgeType(q) + '">' + esc(q.typeLabel || q.type || '') + '</span>' +
     '<span class="qnum">第 ' + shownNum + ' 题 · ' + q.points + ' 分</span>' +
     '<button class="star ' + (fav ? 'on' : '') + '" id="quizFavStar" data-action="fav" data-id="' + q.id + '" aria-label="收藏">' + (fav ? '★' : '☆') + '</button>' +
     (isRecite ? '' : '<button class="flagbtn ' + (ans.flag ? 'on' : '') + '" id="quizFlagBtn" data-action="flag" aria-label="标记本题">' + (ans.flag ? '⚑' : '⚐') + '</button>') +
@@ -4967,7 +5127,7 @@ function reviewCard(q, sess, pos, readonly){
   var noteOpen = S.noteEditingId === q.id;
   var drawOpen = S.drawEditingId === q.id;
   var hasDraw = !!(store.drawings && store.drawings[q.id]);
-  var head = '<div class="review-head"><span class="badge ' + q.type + '">' + q.typeLabel + '</span>' +
+  var head = '<div class="review-head"><span class="badge ' + badgeType(q) + '">' + esc(q.typeLabel || q.type || '') + '</span>' +
     '<span class="qnum">第 ' + ((sess.shuffled && pos) ? pos : q.num) + ' 题 · ' + q.points + ' 分</span>' +
     '<button class="notebtn ' + ((hasNote || noteOpen) ? 'on' : '') + '" data-action="note-open" data-id="' + q.id + '" aria-label="笔记">✎</button>' +
     '<button class="handbtn ' + ((hasDraw || drawOpen) ? 'on' : '') + '" data-action="hand-open" data-id="' + q.id + '" aria-label="手写">✏️</button>';
@@ -4989,7 +5149,7 @@ function reviewCard(q, sess, pos, readonly){
         var cls = 'review-opt';
         if (q.answer.indexOf(l) >= 0) cls += ' correct';
         else if ((ua || '').indexOf(l) >= 0) cls += ' wrong';
-        return '<div class="' + cls + '"><span class="letter">' + l + '.</span><span>' + esc(q.options[l]) + '</span></div>';
+        return '<div class="' + cls + '"><span class="letter">' + esc(l) + '.</span><span>' + esc(q.options[l]) + '</span></div>';
       }).join('') +
       '<div class="review-answer">你的答案：' + (ua ? esc(fmtChoice(q, ua)) : '未作答') +
       '　<b>正确答案：' + esc(fmtChoice(q, q.answer)) + '</b></div>' +
@@ -5071,7 +5231,7 @@ function renderList(kind){
         var q = it.q;
         return '<div class="list-item">' +
           '<button class="redo-item" data-action="redo-one" data-id="' + q.id + '">' +
-            '<span class="list-tag">' + esc(it.ex.title) + ' · 第 ' + q.num + ' 题 · ' + q.typeLabel + '</span>' +
+            '<span class="list-tag">' + esc(it.ex.title) + ' · 第 ' + q.num + ' 题 · ' + esc(q.typeLabel || q.type || '') + '</span>' +
             '<span class="list-stem">' + esc(q.stem) + '</span>' +
             '<span class="redo-cta">重做这题 ›</span>' +
           '</button>' +
@@ -5086,7 +5246,7 @@ function renderList(kind){
     body = shown.map(function(it){
       var q = it.q;
       return '<details class="list-item"' + (S.openListId === ('fav:' + q.id) ? ' open' : '') + '><summary>' +
-        '<span class="list-tag">' + esc(it.ex.title) + ' · 第 ' + q.num + ' 题 · ' + q.typeLabel + '</span>' +
+        '<span class="list-tag">' + esc(it.ex.title) + ' · 第 ' + q.num + ' 题 · ' + esc(q.typeLabel || q.type || '') + '</span>' +
         '<span class="list-stem">' + esc(q.stem) + '</span></summary>' +
         '<div class="list-body">' + questionImageHtml(q, 'list-img') + answerTextFor(q) +
         '<button class="mini-btn" data-action="fav" data-id="' + q.id + '">取消收藏</button></div></details>';
@@ -5568,14 +5728,15 @@ function buildQuestionFromJson(q, eid, index){
   var answer = q.answer;
   if (Array.isArray(answer)) answer = answer.join('');
   answer = String(answer == null ? '' : answer).trim();
-  if (!answer) throw new Error('第 ' + (index + 1) + ' 题缺少答案');
   var explanation = q.explanation || q.parse || q.analysis || '';
   if (kind === 'term' || kind === 'essay') {
     if (!explanation) explanation = answer;
   } else {
     if (Object.keys(options).length < 2) throw new Error('第 ' + (index + 1) + ' 题缺少选项');
-    if (kind === 'judge') answer = normalizeJudge(answer, options);
-    else answer = normalizeObjective(answer, kind, options);
+    if (answer) {
+      if (kind === 'judge') answer = normalizeJudge(answer, options);
+      else answer = normalizeObjective(answer, kind, options);
+    }
   }
   var labelMap = { single:'单项选择题', multi:'多项选择题', judge:'判断题', term:'名词解释', essay:'解答题' };
   var label = q.typeLabel || labelMap[kind];
@@ -5889,9 +6050,17 @@ function extractDocx(buffer){
     });
   });
 }
-function downloadText(name, text){
+window.__onTextSaved = function(ok){
+  var cb = window.__pendingTextSave;
+  window.__pendingTextSave = null;
+  if (typeof cb === 'function') {
+    try { cb(!!ok); } catch(e) {}
+  }
+};
+function downloadText(name, text, done){
   if (window.AndroidApp && typeof window.AndroidApp.saveText === 'function') {
-    try { window.AndroidApp.saveText(name, text); return; } catch(e) {}
+    window.__pendingTextSave = typeof done === 'function' ? done : null;
+    try { window.AndroidApp.saveText(name, text); return; } catch(e) { window.__pendingTextSave = null; }
   }
   try {
     var blob = new Blob([text], { type:'text/plain;charset=utf-8' });
@@ -5901,7 +6070,11 @@ function downloadText(name, text){
     document.body.appendChild(a);
     a.click();
     setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
-  } catch(e) { alert('当前浏览器不支持下载，请手动复制内容'); }
+    if (typeof done === 'function') done(true);
+  } catch(e) {
+    if (typeof done === 'function') done(false);
+    alert('当前浏览器不支持下载，请手动复制内容');
+  }
 }
 function examToText(ex, withAnswers){
   ex = ex || {};
@@ -5986,7 +6159,8 @@ function renderImport(){
       : (!visionReady
         ? '当前模型按名称判断不支持图片输入，按钮已置灰；可在「AI 接口设置」换用视觉模型或手动指定支持图片。'
         : '开启后，选择图片会跳过本机 OCR，直接把压缩图片发给当前 AI；AI 会尝试把题目旁边的插图裁下来保存。PDF 仍走 OCR；识别不到图可在预览/编辑里手动加图。'));
-  var importBtnText = S.importAiLoading ? 'AI 正在整理…' : (S.importBusy ? '正在识别…' : (aiOn ? 'AI 整理并预览' : '识别并预览'));
+  var importIsJson = /^[\[{]/.test(String(S.importText || '').trim()) || /\.json$/i.test(S.importName || '');
+  var importBtnText = S.importAiLoading ? 'AI 正在整理…' : (S.importBusy ? '正在识别…' : ((aiOn && !importIsJson) ? 'AI 整理并预览' : '识别并预览'));
   var rows = custom.length ? custom.map(function(e){
     var armed = S.confirmDeleteId === e.id;
     var pending = pendingAnswerCount(e);
@@ -6038,9 +6212,11 @@ function renderImport(){
       '<div class="mini-title">完整备份<span>进度 / 错题 / 收藏 / 历史</span></div>' +
       (S.backupMsg ? '<div class="import-error">' + esc(S.backupMsg) + '</div>' : '') +
       (S.backupData
-        ? '<div class="record-warn">备份包含 ' + (Array.isArray(S.backupData.custom) ? S.backupData.custom.length : 0) + ' 套导入试卷、' +
-          Object.keys(S.backupData.records || {}).length + ' 道做题记录、' + (Array.isArray(S.backupData.history) ? S.backupData.history.length : 0) +
-          ' 次历史成绩。确认恢复会覆盖当前数据。</div>' +
+        ? '<div class="record-warn">备份包含：' + (Array.isArray(S.backupData.custom) ? S.backupData.custom.length : 0) + ' 套导入试卷、' +
+          Object.keys(S.backupData.records || {}).length + ' 道做题记录、' + (Array.isArray(S.backupData.history) ? S.backupData.history.length : 0) + ' 条历史成绩、' +
+          Object.keys(S.backupData.notes || {}).length + ' 篇笔记、' + Object.keys(S.backupData.drawings || {}).length + ' 份手写、' +
+          Object.keys(S.backupData.aiExplains || {}).length + ' 条 AI 解析。' + (S.backupData.ai && S.backupData.ai.key ? '备份包含 AI Key。' : '') +
+          '<br>确认恢复会整体覆盖当前设置、进度、做题记录、错题、复习、笔记和 AI 配置，且无法撤销；建议先导出当前数据。</div>' +
           '<div class="record-actions"><button class="btn ghost danger" data-action="apply-backup">确认恢复</button><button class="btn ghost" data-action="cancel-backup">取消</button></div>'
         : '') +
       '<div class="import-actions">' +
@@ -6069,6 +6245,10 @@ function qKind(q){
   if (q.type === 'essay') return 'essay';
   return 'single';
 }
+function badgeType(q){
+  var t = String(q && q.type || '').toLowerCase();
+  return /^(single|multi|judge|term|fill|essay|calc)$/.test(t) ? t : 'single';
+}
 function typeLabelFor(kind){
   if (kind === 'multi') return '多项选择题';
   if (kind === 'judge') return '判断题';
@@ -6094,7 +6274,7 @@ function previewRow(q, ei, qi){
         : '答案：' + answer);
   return '<div class="preview-item' + (miss ? ' missing' : '') + '">' +
     '<div class="preview-head">' +
-      '<span class="badge ' + q.type + '">' + esc(q.typeLabel || typeLabelFor(kind)) + '</span>' +
+      '<span class="badge ' + badgeType(q) + '">' + esc(q.typeLabel || typeLabelFor(kind)) + '</span>' +
       '<span class="qnum">第 ' + q.num + ' 题</span>' +
       '<span class="preview-ans' + (miss ? ' miss' : '') + '">' + esc(ansText) + '</span>' +
       '<button class="chip" data-action="preview-edit" data-ei="' + ei + '" data-qi="' + qi + '">编辑</button>' +
@@ -6154,7 +6334,7 @@ function renderEdit(){
   var essayLabel = (kind === 'essay' && q.typeLabel) ? q.typeLabel : '解答题';
   var typeSelect = '<select class="text-input" data-edit-type>' +
     [['single','单项选择题'], ['multi','多项选择题'], ['judge','判断题'], ['term','名词解释'], ['essay',essayLabel]].map(function(o){
-      return '<option value="' + o[0] + '"' + (o[0] === kind ? ' selected' : '') + '>' + o[1] + '</option>';
+      return '<option value="' + o[0] + '"' + (o[0] === kind ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
     }).join('') + '</select>';
   var optionsHtml = '';
   if (kind !== 'term' && kind !== 'essay') {
@@ -6165,15 +6345,14 @@ function renderEdit(){
       keys.sort();
     }
     optionsHtml = '<div class="edit-label">选项</div>' + keys.map(function(k){
-      return '<div class="opt-edit"><span class="letter">' + k + '</span>' +
-        '<input class="text-input" data-edit-field="option" data-opt="' + k + '" value="' + esc((q.options || {})[k] || '') + '"></div>';
+      return '<div class="opt-edit"><span class="letter">' + esc(k) + '</span>' +
+        '<input class="text-input" data-edit-field="option" data-opt="' + esc(k) + '" value="' + esc((q.options || {})[k] || '') + '"></div>';
     }).join('');
   }
   var answerField = (kind === 'term' || kind === 'essay')
     ? '<div class="edit-label">参考答案（可先留空，稍后补）</div><textarea data-edit-field="answer" placeholder="可以先留空；补全前不能开始练习">' + esc(q.answer || '') + '</textarea>'
     : '<div class="edit-label">答案（可先留空，稍后补）</div><input class="text-input" data-edit-field="answer" value="' + esc(q.answer || '') + '" placeholder="' + (kind === 'multi' ? '如 AC；可先留空' : (kind === 'judge' ? '填 A 或 B；可先留空' : '如 B；可先留空')) + '">';
-  var explanationField = (kind === 'term' || kind === 'essay') ? '' :
-    '<div class="edit-label">解析（可选）</div><textarea data-edit-field="explanation" placeholder="可留空">' + esc(q.explanation || '') + '</textarea>';
+  var explanationField = '<div class="edit-label">解析（可选）</div><textarea data-edit-field="explanation" placeholder="可留空">' + esc(q.explanation || '') + '</textarea>';
   return '<div class="app">' +
     '<div class="topbar"><button class="icon-btn" data-action="preview-edit-cancel">←</button>' +
       '<div class="top-title"><div>编辑第 ' + q.num + ' 题</div><span>' + esc(ex.title || '') + '</span></div>' +
@@ -6216,9 +6395,9 @@ function validatePreviewExams(){
         q.answer = answer;
         if (!answer) {
           q.answerPending = true;
-          q.explanation = '';
+          if (!String(q.explanation || '').trim()) q.explanation = '';
         } else {
-          q.explanation = answer;
+          q.explanation = String(q.explanation || '').trim() || answer;
         }
       } else {
         if (kind === 'judge') q.options = { A:'正确', B:'错误' };
@@ -6275,6 +6454,11 @@ function confirmPreview(){
         delete store.records[id];
         store.wrongs.delete(id);
         store.favs.delete(id);
+        delete store.review[id];
+        delete store.recite[id];
+        delete store.notes[id];
+        delete store.drawings[id];
+        delete store.aiExplains[id];
       }
     });
     target.title = editingExam.title;
@@ -6324,12 +6508,8 @@ function saveEdit(){
   if (kind === 'term' || kind === 'essay') {
     q.options = null;
     q.answer = answerText;
-    if (!answerText) {
-      q.answerPending = true;
-      q.explanation = '';
-    } else {
-      q.explanation = answerText;
-    }
+    if (!answerText) q.answerPending = true;
+    else q.answerPending = false;
   } else {
     if (kind === 'judge') q.options = { A:'正确', B:'错误' };
     var keys = Object.keys(q.options || {}).filter(function(k){ return String(q.options[k] || '').trim(); });
@@ -6403,7 +6583,8 @@ function render(){
   var homeChanged = !!homeKey && lastHomeExamKey !== homeKey;
   lastHomeExamKey = homeKey;
   var showTab = ['onboarding', 'quiz', 'result', 'review', 'preview', 'edit'].indexOf(S.screen) < 0;
-  if (showTab) html += renderTabBar();
+  var tabbarRoot = tabbarRootEl();
+  if (showTab && !tabbarRoot) html += renderTabBar();
   if (S.aiPresetOpen && (S.screen === 'ai' || S.screen === 'ai-config')) html += renderAiPresetSheet();
   if (S.examPickerOpen && S.screen === 'home') html += renderExamPickerSheet();
   if (app.classList) {
@@ -6411,7 +6592,8 @@ function render(){
     app.classList.toggle('has-tab', showTab);
   }
   app.innerHTML = html;
-  if (S.screen === 'home') { positionSegInk(); scrollExamStripToActive(); }
+  if (tabbarRoot) syncPersistentTabBar(tabbarRoot, showTab);
+  if (S.screen === 'home') { positionSegInk(); scrollExamStripToActive(); scheduleHomeNavUpdate(); }
   if (S.drawEditingId) setTimeout(initDrawCanvas, 0);
   if (S.screen === 'home' && screenChanged) startHomeCountUp();
   syncExamTimer();
@@ -6438,7 +6620,9 @@ function importCurrent(){
   S.importMsg = '';
   var text = String(S.importText || '').trim();
   if (!text) { S.importMsg = '请先粘贴试卷内容或选择文件'; render(); return; }
-  if (aiImportEnabled()) { aiImportStart(text); return; }
+  var rawInput = String(S.importRawText || S.importText || '');
+  var looksJson = /^[\[{]/.test(rawInput.trim()) || /\.json$/i.test(S.importName || '');
+  if (aiImportEnabled() && !looksJson) { aiImportStart(text); return; }
   try {
     var exams = parseImport(S.importRawText || S.importText, S.importTitle);
     if (!exams || !exams.length) throw new Error('没有识别到试卷');
@@ -6462,25 +6646,75 @@ function exportCustom(){
   var data = { version:1, exportedAt:new Date().toISOString(), exams:store.custom };
   downloadText('我的题库.json', JSON.stringify(data, null, 2));
 }
+function backupFileStamp(ts){
+  var d = new Date(ts);
+  function p(n){ return n < 10 ? '0' + n : String(n); }
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+}
 function exportBackup(){
-  store.settings.lastBackupAt = Date.now();
-  persist();
-  downloadText('千题渡-完整备份.json', JSON.stringify({
-    app:'千题渡', version:2, exportedAt:new Date().toISOString(),
+  var exportedAt = Date.now();
+  var dataSettings = {};
+  var src = store.settings || {};
+  for (var sk in src) if (Object.prototype.hasOwnProperty.call(src, sk)) dataSettings[sk] = src[sk];
+  dataSettings.lastBackupAt = exportedAt;
+  var payload = {
+    app:'千题渡', version:2, exportedAt:new Date(exportedAt).toISOString(),
     custom:store.custom, records:store.records, wrongs:Array.from(store.wrongs), favs:Array.from(store.favs),
-    session:S.session, history:store.history, settings:store.settings, recite:store.recite, review:store.review, notes:store.notes, daily:store.daily, drawings:store.drawings, aiExplains:store.aiExplains, ai:store.ai
-  }, null, 2));
+    session:S.session, history:store.history, settings:dataSettings, recite:store.recite, review:store.review, notes:store.notes, daily:store.daily, drawings:store.drawings, aiExplains:store.aiExplains, ai:store.ai
+  };
+  var filename = '千题渡-完整备份-' + backupFileStamp(exportedAt) + '.json';
+  S.backupMsg = '';
   S.importMsg = '';
-  render();
+  downloadText(filename, JSON.stringify(payload, null, 2), function(ok){
+    if (ok) {
+      store.settings.lastBackupAt = exportedAt;
+      S.backupMsg = '';
+      persist();
+    } else {
+      S.backupMsg = '完整备份没有保存（取消了保存或保存失败）；备份提醒仍然有效。';
+    }
+    if (S.screen === 'settings' || S.screen === 'import') render();
+  });
+  if (S.screen === 'settings' || S.screen === 'import') render();
+}
+function safeBackupId(v){
+  return v == null || /^[A-Za-z0-9_.-]{1,120}$/.test(String(v));
+}
+function backupIdsAreUnsafe(data){
+  function safeQuestions(qs){
+    return !Array.isArray(qs) || qs.every(function(q){ return !q || safeBackupId(q.id); });
+  }
+  function safeExam(ex){
+    return !ex || (safeBackupId(ex.id) && safeQuestions(ex.questions));
+  }
+  if (Array.isArray(data.custom) && !data.custom.every(safeExam)) return true;
+  if (Array.isArray(data.history) && !data.history.every(function(item){
+    return !item || (safeBackupId(item.id) && safeQuestions(item.questions));
+  })) return true;
+  if (data.session) {
+    if (!safeBackupId(data.session.id) || !safeBackupId(data.session.examId)) return true;
+    if (data.session.paper && !safeExam(data.session.paper)) return true;
+    if (Array.isArray(data.session.order) && !data.session.order.every(safeBackupId)) return true;
+  }
+  return false;
 }
 function acceptBackupText(text){
   S.backupMsg = '';
   try {
     var data = JSON.parse(String(text || ''));
-    if (data && !data.custom && Array.isArray(data.exams)) data.custom = data.exams;
-    if (!data || typeof data !== 'object' || (!Array.isArray(data.custom) && !data.records && !Array.isArray(data.history) && !data.session)) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('不是有效的千题渡备份文件');
+    if (data.app && data.app !== '千题渡') throw new Error('这不是千题渡的备份文件');
+    var backupFields = ['records','history','session','settings','recite','review','notes','daily','drawings','aiExplains','ai','wrongs','favs'];
+    var hasBackupField = false;
+    for (var bi = 0; bi < backupFields.length; bi++) {
+      if (Object.prototype.hasOwnProperty.call(data, backupFields[bi])) { hasBackupField = true; break; }
+    }
+    if (!data.app && !hasBackupField) {
+      if (Array.isArray(data.exams)) throw new Error('这是「我的题库」文件，不是完整备份。请到题库页用「导入试卷」导入。');
       throw new Error('不是有效的千题渡备份文件');
     }
+    if (!data.custom && Array.isArray(data.exams)) data.custom = data.exams;
+    if (backupIdsAreUnsafe(data)) throw new Error('备份里有异常的题目编号，为安全起见已拒绝恢复。');
     S.backupData = data;
   } catch(e) {
     S.backupData = null;
@@ -6490,20 +6724,21 @@ function acceptBackupText(text){
 }
 function applyBackupData(data){
   if (!data) return;
-  store.custom = Array.isArray(data.custom) ? data.custom : [];
-  store.records = data.records && typeof data.records === 'object' ? data.records : {};
-  store.wrongs = new Set(Array.isArray(data.wrongs) ? data.wrongs : []);
-  store.favs = new Set(Array.isArray(data.favs) ? data.favs : []);
-  store.session = data.session || null;
-  store.history = Array.isArray(data.history) ? data.history : [];
-  store.settings = data.settings && typeof data.settings === 'object' ? data.settings : {};
+  function has(k){ return Object.prototype.hasOwnProperty.call(data, k); }
+  if (Array.isArray(data.custom)) store.custom = data.custom;
+  if (data.records && typeof data.records === 'object') store.records = data.records;
+  if (Array.isArray(data.wrongs)) store.wrongs = new Set(data.wrongs);
+  if (Array.isArray(data.favs)) store.favs = new Set(data.favs);
+  if (has('session')) store.session = data.session || null;
+  if (Array.isArray(data.history)) store.history = data.history;
+  if (data.settings && typeof data.settings === 'object') store.settings = data.settings;
   if (store.settings.historyImages !== true) stripHistoryImages(store.history);
-  store.recite = data.recite && typeof data.recite === 'object' ? data.recite : {};
-  store.review = data.review && typeof data.review === 'object' ? data.review : {};
-  store.notes = data.notes && typeof data.notes === 'object' ? data.notes : {};
-  store.daily = data.daily && typeof data.daily === 'object' ? data.daily : {};
-  store.drawings = data.drawings && typeof data.drawings === 'object' ? data.drawings : {};
-  store.aiExplains = data.aiExplains && typeof data.aiExplains === 'object' ? data.aiExplains : {};
+  if (data.recite && typeof data.recite === 'object') store.recite = data.recite;
+  if (data.review && typeof data.review === 'object') store.review = data.review;
+  if (data.notes && typeof data.notes === 'object') store.notes = data.notes;
+  if (data.daily && typeof data.daily === 'object') store.daily = data.daily;
+  if (data.drawings && typeof data.drawings === 'object') store.drawings = data.drawings;
+  if (data.aiExplains && typeof data.aiExplains === 'object') store.aiExplains = data.aiExplains;
   migrateDailyFromRecords();
   if (data.ai && typeof data.ai === 'object') {
     store.ai = {
@@ -6538,6 +6773,7 @@ function applyBackupData(data){
   S.screen = 'home';
   S.sheet = false;
   S.confirmStart = false;
+  syncUpdateMirrorSetting();
   persist();
   render();
   window.scrollTo(0, 0);
@@ -6550,6 +6786,7 @@ function removeCustom(id){
     store.wrongs.delete(q.id);
     store.favs.delete(q.id);
     delete store.review[q.id];
+    delete store.recite[q.id];
     delete store.notes[q.id];
     delete store.drawings[q.id];
     delete store.aiExplains[q.id];
@@ -6578,7 +6815,7 @@ function submitExam(force){
   ex.questions.forEach(function(q){
     var a = sess.answers[q.id];
     if (isObjective(q)) {
-      setRecord(q, !!a && a.choice === q.answer, !!(a && a.choice));
+      if (a && a.choice) setRecord(q, a.choice === q.answer, true);
     } else if (a && a.self !== null) {
       setRecord(q, a.self === 'right');
     }
@@ -6591,11 +6828,11 @@ function submitExam(force){
   window.scrollTo(0, 0);
 }
 
-document.getElementById('app').addEventListener('click', function(e){
+function handleMainClick(e){
   var target = e.target;
   if (target && target.nodeType === 3) target = target.parentElement;
   if (target && target.classList && target.classList.contains('overlay')) {
-    S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; render(); return;
+    S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; S.examPickerOpen = false; S.examPickerSearch = ''; render(); return;
   }
   var el = target && target.closest ? target.closest('[data-action]') : null;
   if (!el) return;
@@ -6637,7 +6874,15 @@ document.getElementById('app').addEventListener('click', function(e){
     render();
     return;
   }
+  if (act === 'toggle-update-mirror') {
+    store.settings.mirrorUpdate = !(store.settings.mirrorUpdate === true);
+    persist();
+    syncUpdateMirrorSetting();
+    render();
+    return;
+  }
   if (act === 'check-update') {
+    syncUpdateMirrorSetting();
     if (window.AndroidApp && typeof window.AndroidApp.checkUpdate === 'function') {
       try { window.AndroidApp.checkUpdate('manual'); }
       catch(e) { alert('检查更新失败：' + ((e && e.message) || e)); }
@@ -6760,7 +7005,7 @@ document.getElementById('app').addEventListener('click', function(e){
     return;
   }
   if (act === 'toggle-shuffle') {
-    S.shufflePulse = el.dataset.target === 'exam' ? 'practice' : 'exam';
+    S.shufflePulse = el.dataset.target === 'exam' ? 'exam' : 'practice';
     if (el.dataset.target === 'exam') S.shuffleExam = !S.shuffleExam;
     else S.shufflePractice = !S.shufflePractice;
     store.settings.shufflePractice = S.shufflePractice;
@@ -6780,6 +7025,10 @@ document.getElementById('app').addEventListener('click', function(e){
   }
   if (act === 'save-filter') { saveFilteredPaper(); return; }
   if (act === 'ai-generate') { aiGenerate(); return; }
+  if (act === 'open-ai-pending') {
+    if (S.ai && S.ai.pendingExam) openAiPreview(S.ai.pendingExam, S.ai.pendingNotice);
+    return;
+  }
   if (act === 'daily-review') {
     var due = dueReviewItems();
     if (!due.length) return;
@@ -7203,6 +7452,16 @@ document.getElementById('app').addEventListener('click', function(e){
     aiExplain(el.dataset.id);
     return;
   }
+  if (act === 'fav') {
+    var favId = el.dataset.id;
+    if (store.favs.has(favId)) store.favs.delete(favId); else store.favs.add(favId);
+    persist(); refreshQuizFav(favId); return;
+  }
+  if (act === 'unwrong') {
+    store.wrongs.delete(el.dataset.id);
+    delete store.review[el.dataset.id];
+    persist(); render(); return;
+  }
   if (!S.session) return;
   var sess = S.session;
   var ex = sessionExam();
@@ -7253,6 +7512,7 @@ document.getElementById('app').addEventListener('click', function(e){
     var sq = findQ(sid);
     if (!sq) return;
     var a3 = ensureAns(sess, sid);
+    if (a3.self === el.dataset.val) return;
     a3.self = el.dataset.val;
     setRecord(sq, a3.self === 'right');
     if (sess.submitted) refreshHistory(sess, ex);
@@ -7263,16 +7523,6 @@ document.getElementById('app').addEventListener('click', function(e){
   if (act === 'recite-mark') {
     store.recite[el.dataset.id] = el.dataset.val === 'known' ? 'known' : 'weak';
     persist(); refreshQuizAnswer(); return;
-  }
-  if (act === 'fav') {
-    var fid = el.dataset.id;
-    if (store.favs.has(fid)) store.favs.delete(fid); else store.favs.add(fid);
-    persist(); refreshQuizFav(fid); return;
-  }
-  if (act === 'unwrong') {
-    store.wrongs.delete(el.dataset.id);
-    delete store.review[el.dataset.id];
-    persist(); render(); return;
   }
   if (act === 'jump') {
     S.confirmSubmit = false;
@@ -7311,7 +7561,14 @@ document.getElementById('app').addEventListener('click', function(e){
     return;
   }
   if (act === 'submit') { submitExam(); return; }
-});
+}
+
+(function(){
+  var appEl = document.getElementById('app');
+  if (appEl && appEl.addEventListener) appEl.addEventListener('click', handleMainClick);
+  var tabRoot = tabbarRootEl();
+  if (tabRoot && tabRoot.addEventListener) tabRoot.addEventListener('click', handleMainClick);
+})();
 
 document.getElementById('app').addEventListener('input', function(e){
   var ta = e.target;
@@ -7758,7 +8015,7 @@ if (document.addEventListener) {
     card.style.removeProperty('--tilt-y');
   };
   document.addEventListener('pointerdown', function(e){
-    if (tiltReduce || !e || !e.target || !e.target.closest) return;
+    if (tiltReduce || lowMemoryMode() || !e || !e.target || !e.target.closest) return;
     var card = e.target.closest('.mode-card');
     if (!card) return;
     tiltCard = card;
@@ -7806,6 +8063,79 @@ if (document.addEventListener) {
     btn.appendChild(dot);
     setTimeout(function(){ if (dot.parentNode) dot.parentNode.removeChild(dot); }, 640);
   }, { passive: true });
+}
+
+/* Home cover -> compact glass nav. This is scroll-linked but never changes the
+   layout height: only the sticky logo transform and two opacity variables move.
+   Keeping the cover in normal flow means the page never jumps while scrolling. */
+var homeNavCache = null;
+var homeNavRaf = null;
+function homeNavNodes(){
+  try {
+    if (!document.getElementById) return null;
+    var nav = document.getElementById('homeNav');
+    if (!nav) return null;
+    var logo = document.getElementById('homeNavLogo');
+    var hero = document.querySelector ? document.querySelector('.home .hero') : null;
+    if (!logo || !hero) return null;
+    return { nav:nav, logo:logo, hero:hero };
+  } catch(e) { return null; }
+}
+function homeNavMetrics(nodes){
+  if (homeNavCache &&
+      homeNavCache.nav === nodes.nav &&
+      homeNavCache.logo === nodes.logo &&
+      homeNavCache.hero === nodes.hero) return homeNavCache;
+  var base = nodes.logo.offsetWidth || 64;
+  var navW = nodes.nav.clientWidth || 0;
+  var baseLeft = nodes.logo.offsetLeft || Math.max(0, navW - 16 - base);
+  var baseTop = nodes.logo.offsetTop || 28;
+  var target = Math.max(24, Math.min(28, base * 0.44));
+  var heroH = nodes.hero.offsetHeight || 0;
+  var travel = Math.max(1, Math.min(heroH - 40, heroH * 0.8));
+  homeNavCache = {
+    nav:nodes.nav, logo:nodes.logo, hero:nodes.hero,
+    base:base, baseLeft:baseLeft, baseTop:baseTop,
+    target:target, targetLeft:12, targetTop:6 + (54 - target) / 2, travel:travel
+  };
+  return homeNavCache;
+}
+function updateHomeNav(){
+  try {
+    if (S.screen !== 'home') return;
+    var nodes = homeNavNodes();
+    if (!nodes) return;
+    var m = homeNavMetrics(nodes);
+    var y = 0;
+    try { y = Number(window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0) || 0; } catch(e) {}
+    var p = Math.max(0, Math.min(1, y / m.travel));
+    var logoP = Math.min(1, p / 0.70);
+    var bg = Math.max(0, Math.min(1, (p - 0.08) / 0.50));
+    var copy = Math.max(0, Math.min(1, (p - 0.72) / 0.22));
+    nodes.nav.style.setProperty('--nav-bg', bg.toFixed(3));
+    nodes.nav.style.setProperty('--nav-copy', copy.toFixed(3));
+    nodes.nav.style.setProperty('--nav-copy-x', ((1 - copy) * -6).toFixed(1) + 'px');
+    nodes.nav.style.setProperty('--nav-p', p.toFixed(3));
+    var scale = 1 + (m.target / m.base - 1) * logoP;
+    var dx = (m.targetLeft - m.baseLeft) * logoP;
+    var dy = (m.targetTop - m.baseTop) * logoP;
+    nodes.logo.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px) scale(' + scale.toFixed(4) + ')';
+    if (p > 0.35) nodes.nav.classList.add('is-active'); else nodes.nav.classList.remove('is-active');
+  } catch(e) {}
+}
+function scheduleHomeNavUpdate(){
+  try {
+    if (S.screen !== 'home') return;
+    if (!document.getElementById || !document.getElementById('homeNav')) return;
+    if (!document.querySelector || !document.querySelector('.home .hero')) return;
+    if (homeNavRaf !== null) return;
+    var raf = window.requestAnimationFrame;
+    if (raf) {
+      homeNavRaf = raf(function(){ homeNavRaf = null; updateHomeNav(); });
+    } else {
+      homeNavRaf = setTimeout(function(){ homeNavRaf = null; updateHomeNav(); }, 16);
+    }
+  } catch(e) { homeNavRaf = null; }
 }
 
 /* Adaptive smoothness: if sustained frame drops are detected while the user is
@@ -7871,9 +8201,87 @@ if (document.addEventListener && window.requestAnimationFrame) {
   });
 }
 
+if (window.addEventListener) {
+  window.addEventListener('scroll', scheduleHomeNavUpdate, { passive: true });
+  window.addEventListener('resize', function(){
+    homeNavCache = null;
+    scheduleHomeNavUpdate();
+  }, { passive: true });
+  window.addEventListener('orientationchange', function(){
+    homeNavCache = null;
+    setTimeout(updateHomeNav, 140);
+  });
+}
+
+if (window.matchMedia) {
+  try {
+    var homeReduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (homeReduceMq && homeReduceMq.addEventListener) {
+      homeReduceMq.addEventListener('change', function(){
+        homeNavCache = null;
+        if (S.screen === 'home') {
+          render();
+          scheduleHomeNavUpdate();
+        }
+      });
+    }
+  } catch(e) {}
+}
+
 if (historyImagesPruned) {
   setTimeout(function(){ try { persist(); } catch(e) {} }, 700);
 }
+window.__androidBack = function(){
+  try {
+    if (S.sheet || S.toolsSheet || S.aiPresetOpen || S.examPickerOpen) {
+      S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; S.examPickerOpen = false; S.examPickerSearch = '';
+      render();
+      return true;
+    }
+    if (S.noteEditingId || S.drawEditingId) {
+      S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+      render();
+      return true;
+    }
+    var hasConfirm = S.confirmSubmit || S.confirmStart || S.confirmDeleteSession || S.confirmClearRecords || S.confirmDeleteId || S.confirmDeleteHistory || S.confirmRedoHistory;
+    if (hasConfirm) {
+      S.confirmSubmit = false; S.confirmStart = false; S.confirmDeleteSession = false; S.confirmClearRecords = false;
+      S.confirmDeleteId = ''; S.confirmDeleteHistory = ''; S.confirmRedoHistory = '';
+      render();
+      return true;
+    }
+    if (S.screen === 'home') return false;
+    if (S.screen === 'onboarding') {
+      var step = Number(S.onboardStep) || 0;
+      if (step > 0) { S.onboardStep = step - 1; render(); return true; }
+      return false;
+    }
+    if (S.screen === 'edit') {
+      S.editRef = null; S.editMsg = '';
+      S.screen = 'preview';
+      render();
+      window.scrollTo(0, 0);
+      return true;
+    }
+    if (S.screen === 'preview') { cancelPreview(); return true; }
+    if (S.screen === 'ai-config') {
+      S.screen = 'settings';
+      render();
+      window.scrollTo(0, 0);
+      return true;
+    }
+    if (S.screen === 'guide') store.settings.guideSeen = true;
+    S.screen = 'home';
+    S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; S.examPickerOpen = false; S.examPickerSearch = '';
+    S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    S.confirmSubmit = false; S.confirmStart = false; S.confirmDeleteSession = false; S.confirmClearRecords = false;
+    S.confirmDeleteId = ''; S.confirmDeleteHistory = ''; S.confirmRedoHistory = '';
+    persist();
+    render();
+    window.scrollTo(0, 0);
+    return true;
+  } catch(e) { return false; }
+};
 render();
 window.__updateStartupDone = false;
 window.__lastResumeCheckAt = 0;
@@ -7881,6 +8289,7 @@ function runAutoUpdateCheck(){
   try {
     window.__lastResumeCheckAt = Date.now();
     if (store.settings.autoUpdate === false) return;
+    syncUpdateMirrorSetting();
     if (window.AndroidApp && typeof window.AndroidApp.checkUpdate === 'function') {
       window.AndroidApp.checkUpdate('auto');
     }
@@ -7893,6 +8302,7 @@ window.__resumeUpdateCheck = function(){
     var now = Date.now();
     if (now - (window.__lastResumeCheckAt || 0) < 120000) return;
     window.__lastResumeCheckAt = now;
+    syncUpdateMirrorSetting();
     if (window.AndroidApp && typeof window.AndroidApp.checkUpdate === 'function') {
       window.AndroidApp.checkUpdate('auto');
     }
