@@ -1,0 +1,64 @@
+千题渡 签名密钥安全修复说明
+
+一、这封邮件是什么
+- 这是 GitGuardian 对公开 GitHub 仓库做密钥扫描后发出的真实告警。不是 GitHub 账号被盗，也不是说你的 AI API Key 泄露。
+- 告警的“密钥库密码”来自我之前给的 build.sh：为了让你一键构建，我把固定签名证书 jlsjy.p12 的 base64 和 storePassword/keyPassword 直接写进了脚本。你把仓库公开后，这些内容被扫描到，所以它发邮件。
+- 这是我这边的失误，不是你操作错。公开仓库本身是自动更新需要的，错在签名密钥和密码不应写进代码。你仓库现在的历史提交里仍然有旧密钥，只删最新文件不够。
+
+二、现在马上做
+1. 把 JLSJY/jlsjy-App 仓库设为 Private（或直接删除）；不要再上传旧 zip、旧 build.sh、旧 jlsjy.p12。
+2. 不要把旧密钥当普通密码改一下继续用：jlsjy.p12 本身也已经在 build.sh 里被 base64 公开。必须换一把全新的签名证书。
+3. 最省事的做法是：新建一个干净的 GitHub 仓库（Private 先），只上传本安全包的干净文件，不要在原仓库上覆盖。旧仓库里的历史、旧 Release、旧 jlsjy.p12 都不要带过去。
+4. 如果电脑/手机里有 jlsjy.p12、new-keystore.p12、KEYSTORE_BASE64.txt、SIGNING_CREDENTIALS.txt 或旧 zip，删掉；这些都不是新密钥，旧密钥已作废。
+
+三、生成新的签名密钥（两种方式）
+
+方式 A：没有电脑，用 GitHub Actions 一次性生成（推荐）
+1. 先把仓库设为 Private。
+2. 上传本安全包，包括 .github/workflows/generate-signing-key.yml。
+3. 打开仓库 Actions → “生成新的签名密钥（仅私有仓库，一次性）” → Run workflow。
+4. 运行成功后，下载构件 new-signing-key-delete-after-use。里面：
+   - new-keystore.p12：新签名证书
+   - KEYSTORE_BASE64.txt：给 Secret 用的 base64
+   - SIGNING_CREDENTIALS.txt：密码、alias、keyPassword
+5. 到仓库 Settings → Secrets and variables → Actions，新建四个 Repository secret：
+   - KEYSTORE_BASE64：复制 KEYSTORE_BASE64.txt 全文（包含末尾的 =）
+   - KEYSTORE_PASSWORD：复制 SIGNING_CREDENTIALS.txt 里的值
+   - KEY_ALIAS：qiantidu
+   - KEY_PASSWORD：复制 SIGNING_CREDENTIALS.txt 里的值
+6. 下载并保存好新密钥到安全的地方；然后立刻删除这次 Actions 运行记录和 new-signing-key-delete-after-use 构件，并删除 generate-signing-key.yml 工作流文件。
+7. 确认构件和运行记录已删除后，才考虑把仓库改回 Public。
+
+方式 B：有电脑和 Java
+在电脑上执行（把密码换成你自己的长随机密码）：
+  keytool -genkeypair -v -keystore qiantidu-release.p12 -storetype PKCS12 -alias qiantidu -keyalg RSA -keysize 4096 -validity 10000 -storepass '替换成长随机密码' -keypass '替换成长随机密码' -dname "CN=JLSJY, OU=JLSJY, O=JLSJY, L=Beijing, ST=Beijing, C=CN"
+  base64 -w0 qiantidu-release.p12 > KEYSTORE_BASE64.txt
+然后同样配置四个 Secret：KEYSTORE_BASE64、KEYSTORE_PASSWORD、KEY_ALIAS=qiantidu、KEY_PASSWORD。
+- 新密钥和密码不要放在仓库、聊天、截图、Issue、Release 附件里；丢了只能换签名，不能找回。
+- .gitignore 已经忽略 *.p12 / *.jks / *.keystore / KEYSTORE_BASE64.txt / SIGNING_CREDENTIALS.txt。
+
+四、清理旧密钥与告警
+1. 旧仓库如果公开着：先设为 Private；最稳妥是删除旧仓库，创建新仓库（新仓库的名字可以和旧的一样，也可能需要等一会儿）。旧仓库里旧密钥仍在历史里，换密钥后不要再公开旧仓库。
+2. 新仓库加好 Secrets 后，运行 build-apk.yml；确认构建日志里没有打印密钥内容。
+3. 到 GitHub 仓库 Security 里看 Secret scanning / 告警；确认旧仓库删除或旧告警已处理。GitGuardian 的邮件不要直接点里面的“修复/取消订阅”链接；从 GitHub 自己进仓库检查。
+4. 仓库里不要放：jlsjy.p12、*.keystore、*.jks、完整备份 JSON、带 API Key 的截图、.env、密钥文本。顺便搜索仓库里的 API Key/密码，有就一起换。
+5. 不要用旧密钥重新签名。旧密钥已公开，任何人都能签出“同签名”的假 APK。
+
+五、旧 APK 和自动更新
+- 签名换了以后，装了旧 APK 的设备不能直接覆盖安装新 APK（Android 会报签名不一致）；这是正常的。
+- 如果旧 App 里有重要数据：先在旧 App 里“我的 → 完整备份”导出备份文件（备份含 AI Key，不要分享），再卸载旧 App，安装新 APK，最后恢复备份。
+- 旧 APK 在旧仓库被删除/设 Private 后也不会再收到旧仓库的新更新；新 APK 手动装一次。新 APK 的自动更新以后继续工作。
+- 新仓库第一次 Actions 的运行号可能比旧版本低，所以更不能用“直接覆盖安装”这条路；一定要先卸载旧签名版本。
+
+六、这个安全包改了什么
+- build.sh 不再包含签名证书和密码；改为从 GitHub Actions Secrets 读取 KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD。
+- 构建前把 base64 解码到临时 jlsjy.p12，构建结束/失败时自动删除；仓库中不保存私钥。
+- build-apk.yml 和根目录 build-apk.yml 都会把 Secrets 传进构建。
+- 增加 .gitignore：忽略证书、密钥文本、构建输出。
+- 增加一次性生成新密钥的 GitHub Actions 工作流（仅私有仓库可运行）。
+- 功能代码与上一版相同，仍包含题图、视觉模型、新手引导、首页修复等；只是签名和仓库安全做法改了。
+- 本包不包含任何签名密钥；没有配置 Secrets 时构建会直接报缺少 KEYSTORE_BASE64，这是预期行为。
+
+七、如果你怀疑还有别的泄露
+- GitHub 登录密码/两步验证、AI API Key、邮箱等不是这次告警的对象；但如果曾经把 API Key、完整备份、带 Key 的截图上传到公开仓库或发给别人，也要一并吊销并重配。
+- 旧仓库设为 Private 后，检查 Contributors、Deploy keys、Actions secrets、Releases；不要保留任何旧密钥。

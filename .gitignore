@@ -1,0 +1,13 @@
+# Signing key material must never be committed.
+jlsjy.p12
+new-keystore.p12
+*.p12
+*.jks
+*.keystore
+KEYSTORE_BASE64.txt
+SIGNING_CREDENTIALS.txt
+keystore.b64
+# Build outputs
+app/build/
+release/
+.gradle/
