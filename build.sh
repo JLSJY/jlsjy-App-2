@@ -262,6 +262,7 @@ cat > app/src/main/res/xml/file_paths.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="updates" path="updates/" />
+    <cache-path name="shared" path="shared/" />
     <external-files-path name="update_apk" path="Download/" />
 </paths>
 EOF
@@ -335,6 +336,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -1367,6 +1370,93 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String shareAppMessage() {
+        StringBuilder text = new StringBuilder();
+        text.append("推荐一个离线刷题 App「千题渡」：\n");
+        text.append("导入试卷、错题复习、答题热力图、AI 出卷，数据只保存在本机。\n");
+        String repo = BuildConfig.UPDATE_REPO == null ? "" : BuildConfig.UPDATE_REPO.trim();
+        if (!repo.isEmpty()) {
+            String release = "https://github.com/" + repo + "/releases/latest";
+            text.append("发布页：").append(release).append("\n");
+            text.append("安装包：").append(release).append("/download/qiantidu.apk");
+        }
+        return text.toString();
+    }
+
+    private void shareAppText() {
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, "千题渡 App");
+            send.putExtra(Intent.EXTRA_TEXT, shareAppMessage());
+            startActivity(Intent.createChooser(send, "分享千题渡 App"));
+        } catch (Exception e) {
+            try { Toast.makeText(this, "没有可以分享的应用。", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void shareApkFile(File apk) throws Exception {
+        Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apk);
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("application/vnd.android.package-archive");
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.putExtra(Intent.EXTRA_SUBJECT, "千题渡 App 安装包");
+        send.putExtra(Intent.EXTRA_TEXT, shareAppMessage());
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(ClipData.newRawUri("qiantidu.apk", uri));
+        startActivity(Intent.createChooser(send, "分享千题渡 App"));
+    }
+
+    private void shareAppAsync() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try { Toast.makeText(MainActivity.this, "正在准备安装包…", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) {}
+            }
+        });
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    File base = new File(getPackageCodePath());
+                    if (!base.isFile() || base.length() <= 0L) throw new Exception("安装包文件不可用");
+                    File dir = new File(getCacheDir(), "shared");
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("无法创建分享目录");
+                    File apk = new File(dir, "qiantidu.apk");
+                    InputStream in = new FileInputStream(base);
+                    OutputStream out = new FileOutputStream(apk);
+                    try {
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        out.flush();
+                    } finally {
+                        try { in.close(); } catch (Exception ignored) {}
+                        try { out.close(); } catch (Exception ignored) {}
+                    }
+                    final File shared = apk;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                shareApkFile(shared);
+                            } catch (Exception e) {
+                                shareAppText();
+                            }
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            shareAppText();
+                        }
+                    });
+                }
+            }
+        }, "qiantidu-share-prep").start();
+    }
+
     private void installApk(File apk) {
         try {
             if (!getPackageManager().canRequestPackageInstalls()) {
@@ -1954,6 +2044,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String appVersion() {
             return BuildConfig.VERSION_NAME;
+        }
+
+        @JavascriptInterface
+        public void shareApp() {
+            shareAppAsync();
+        }
+
+        @JavascriptInterface
+        public void shareAppLink() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    shareAppText();
+                }
+            });
         }
 
         @JavascriptInterface

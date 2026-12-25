@@ -43,7 +43,9 @@ button:disabled{cursor:not-allowed}
 /* top bar */
 .topbar{
   position:sticky;top:var(--safe-top,0px);z-index:20;display:flex;align-items:center;gap:10px;
-  padding:14px 0;margin:0;background:rgba(244,246,251,.96);
+  padding:14px 8px;margin:0 -8px;background:rgba(244,246,251,.96);
+  border:1px solid var(--border);border-radius:22px;
+  box-shadow:0 8px 22px rgba(30,50,100,.08);
 }
 .icon-btn{
   flex:none;width:42px;height:42px;border-radius:15px;border:1px solid var(--border);
@@ -608,7 +610,7 @@ textarea:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px 
 @media (max-width:420px){
   .app{padding:0 12px 30px}
   .app.with-bar{padding-bottom:132px}
-  .topbar{padding:12px 0}
+  .topbar{padding:12px 8px}
   .chip{padding:8px 10px;font-size:12px}
   .hero{padding:20px var(--content-inset) 18px;border-radius:26px}
   .hero h1{font-size:24px}
@@ -917,7 +919,7 @@ body.dark{
   background-color:#0f1420;
   background-image:linear-gradient(180deg,#121a2b 0%,#0f1420 260px,#0f1420 100%);
 }
-body.dark .topbar{background:rgba(15,20,32,.96)}
+body.dark .topbar{background:rgba(15,20,32,.94);border-color:rgba(255,255,255,.10);box-shadow:0 10px 26px rgba(0,0,0,.28)}
 body.dark .icon-btn,body.dark .chip,body.dark .mini-btn{background:#182132;color:#dfe7f7;border-color:#2b3650;box-shadow:none}
 body.dark .chip.primary,body.dark .chip.orange{color:#fff}
 body.dark .stat-row,body.dark .mini-card,body.dark .setting-row,body.dark .quick button,body.dark .quick button.wide,body.dark .bottombar .inner,body.dark .sheet,body.dark .qcard,body.dark .review-item,body.dark .list-item,body.dark .resume-card,body.dark .preview-item,body.dark .template-box{background:#182132;border-color:#2b3650;box-shadow:none}
@@ -1574,6 +1576,7 @@ body.low-memory .update-progress,body.perf-lite .update-progress{-webkit-backdro
 const DB = {"exams":[]}
 ;
 const KEY = 'physiology_quiz_v1';
+var APP_SHARE_URL = 'https://github.com/JLSJY/jlsjy-App-2/releases/latest';
 /* 千题渡是固定布局的离线 App：禁止页面被双指捏合/双击/鼠标滚轮放大，
    避免整页内容突然被放大后导航、答题按钮错位。原生 WebView 也关闭了缩放，
    这里再补一层网页侧兜底，兼顾不同厂商 WebView 内核。 */
@@ -3181,7 +3184,7 @@ function renderSettings(){
     return '<button class="theme-pill' + (theme === o[0] ? ' active' : '') + '" data-action="set-theme" data-theme="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
   return '<div class="app settings-page">' +
-    '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 性能 / 数据 / 备份</p></div>' +
+    '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 性能 / 数据 / 备份 / 分享</p></div>' +
     (S.storageError ? '<div class="record-warn">本机存储空间不足，最近的数据没有保存成功。请删除一些题图，或先导出完整备份再清理旧记录。</div>' : '') +
     (due ? '<div class="backup-reminder"><span>数据只在本机，已经很久没有备份了</span><button class="mini-btn" data-action="export-backup">立即备份</button></div>' : '') +
     '<div class="settings-group">' +
@@ -3290,6 +3293,16 @@ function renderSettings(){
         '<div class="self-hint">开启后版本检查和更新包会优先走第三方 GitHub 镜像，失败自动切回官方线路；关闭时默认走官方，官方连不上也会自动尝试镜像。下载完成会校验版本和签名，校验不通过不会安装。</div>' +
         '<div class="record-actions"><button class="btn ghost" data-action="check-update">检查更新</button></div>' +
         '<div class="self-hint">当前版本：' + esc(S.appVersion || '未知') + '。更新包来自 GitHub Release 的 qiantidu.apk；仓库需要公开。</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="settings-group">' +
+      '<div class="settings-group-title">分享</div>' +
+      '<div class="mini-card">' +
+        '<div class="self-hint">把千题渡 App 安装包分享给朋友，对方收到后打开即可安装；也可以只发下载链接。只分享 App 本身，不会发送你的题库、做题记录、API Key 或手写内容。</div>' +
+        '<div class="record-actions">' +
+          '<button class="btn" data-action="share-app">分享 App 给朋友</button>' +
+          '<button class="btn ghost" data-action="share-app-link">只分享下载链接</button>' +
+        '</div>' +
       '</div>' +
     '</div>' +
     '<div class="settings-group">' +
@@ -6996,6 +7009,24 @@ function submitExam(force){
   window.scrollTo(0, 0);
 }
 
+function shareAppInBrowser(){
+  var text = '推荐一个离线刷题 App「千题渡」：\n' +
+    APP_SHARE_URL + '\n安装包：' + APP_SHARE_URL + '/download/qiantidu.apk';
+  try {
+    if (navigator.share) {
+      navigator.share({ title:'千题渡 App', text:text }).catch(function(){});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){
+        if (window.AndroidApp && typeof window.AndroidApp.toast === 'function') window.AndroidApp.toast('下载链接已复制，可以粘贴给朋友。');
+        else alert('下载链接已复制，可以粘贴给朋友。');
+      }, function(){ alert(text); });
+      return;
+    }
+  } catch(e) {}
+  alert(text);
+}
 function handleMainClick(e){
   var target = e.target;
   if (target && target.nodeType === 3) target = target.parentElement;
@@ -7057,6 +7088,20 @@ function handleMainClick(e){
     } else {
       alert('当前环境不能检查更新，请在安卓 App 内使用');
     }
+    return;
+  }
+  if (act === 'share-app') {
+    if (window.AndroidApp && typeof window.AndroidApp.shareApp === 'function') {
+      try { window.AndroidApp.shareApp(); return; } catch(e) {}
+    }
+    shareAppInBrowser();
+    return;
+  }
+  if (act === 'share-app-link') {
+    if (window.AndroidApp && typeof window.AndroidApp.shareAppLink === 'function') {
+      try { window.AndroidApp.shareAppLink(); return; } catch(e) {}
+    }
+    shareAppInBrowser();
     return;
   }
   if (act === 'onboard-next') {
