@@ -231,6 +231,12 @@ button:disabled{cursor:not-allowed}
 .daily-row b{font-size:22px;line-height:1.15;color:#26324d;font-variant-numeric:tabular-nums}
 .daily-row span{font-size:11.5px;color:var(--muted)}
 .daily-row .setting-select{margin-left:auto}
+.plan-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;line-height:1.5;color:var(--muted);font-weight:700}
+.plan-line .mini-btn{margin-top:0;padding:6px 9px;font-size:11px;flex:none}
+.setting-date{width:154px;max-width:52vw;text-align:center;padding-right:6px}
+.filter-count-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-count-row .text-input{margin-top:0;flex:1;min-width:120px}
+.filter-count-row .filter-custom-count{flex:0 0 112px;min-width:100px;width:112px;text-align:center;padding-left:8px;padding-right:8px}
 
 .btn{
   appearance:none;border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:800;
@@ -257,6 +263,12 @@ button:disabled{cursor:not-allowed}
 .resume-main b{display:block;font-size:14.5px}
 .resume-main span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .resume-arrow{color:#9aa6bd;font-size:20px}
+.resume-other{
+  display:block;width:100%;margin-top:10px;padding:11px 12px;border:1px dashed var(--border);border-radius:14px;
+  background:rgba(255,255,255,.58);color:#5c6b84;font:inherit;font-size:12px;line-height:1.5;text-align:center;
+}
+.resume-other:active{opacity:.75}
+body.dark .resume-other{background:rgba(24,33,50,.72);color:#aab5c9;border-color:#2b3650}
 .record-warn{
   margin-top:10px;padding:10px 12px;border-radius:13px;font-size:12px;line-height:1.6;
   color:#a86500;background:#fff7e8;border:1px solid #ffe2b5;
@@ -575,6 +587,13 @@ body.low-memory .zoom-chip,body.perf-lite .zoom-chip{-webkit-backdrop-filter:non
 .list-stem{font-size:14.5px;font-weight:700;color:#26324d;line-height:1.55}
 .list-body{padding:0 16px 15px}
 .list-body .explain{margin-top:4px}
+.wrong-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding:0 16px 10px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.wrong-reason-tag{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;background:var(--primary-soft);color:var(--primary);font-size:11px;font-weight:800}
+.wrong-reason-tag.none{background:transparent;color:var(--muted);padding-left:0}
+.wrong-filter-card .setting-pills,.wrong-reason-picker .setting-pills{flex-wrap:wrap}
+.wrong-filter-card .record-actions .mini-btn,.wrong-filter-card .record-actions .toggle-pill{margin-top:0}
+.wrong-reason-picker{margin-top:6px}
+.wrong-reason-picker .edit-label{margin-top:10px}
 .mini-btn{border:1px solid var(--border);background:#fff;border-radius:13px;padding:9px 12px;font-size:12.5px;font-weight:800;color:#4a5670;margin-top:12px}
 .mini-btn.danger{color:#d43c42;border-color:#ffd0d0;background:#fff8f8;margin-top:0}
 .text-input{
@@ -2456,7 +2475,7 @@ function aiFillAnswersStart(){
 var QUICK_TOOL_ITEMS = [
   { id:'ai', icon:'🤖', label:'AI 出卷', desc:'用自己的 API Key', screen:'ai' },
   { id:'search', icon:'🔍', label:'搜索题目', desc:'题干关键词找题', screen:'search' },
-  { id:'filter', icon:'🎯', label:'筛选练习', desc:'按错题 / 未做 / 收藏', screen:'filter' },
+  { id:'filter', icon:'🎯', label:'随机组卷', desc:'抽题组卷 / 模拟考', screen:'filter' },
   { id:'guide', icon:'📖', label:'使用教程', desc:'导入 / AI / 备份', screen:'guide' },
   { id:'wrong', icon:'📕', label:'错题本', desc:'按 1/3/7 复习', screen:'wrong' },
   { id:'fav', icon:'⭐', label:'收藏夹', desc:'收藏的题目', screen:'fav' },
@@ -2471,11 +2490,27 @@ function quickEntryIds(){
   return list.filter(function(id){ return !!known[id]; });
 }
 
+var WRONG_REASONS = [
+  { id:'concept', label:'概念不清', short:'概念' },
+  { id:'careless', label:'审题失误', short:'审题' },
+  { id:'memory', label:'记忆混淆', short:'记忆' },
+  { id:'calc', label:'计算错误', short:'计算' },
+  { id:'other', label:'其他', short:'其他' }
+];
+function wrongReasonInfo(id){
+  for (var i = 0; i < WRONG_REASONS.length; i++) if (WRONG_REASONS[i].id === id) return WRONG_REASONS[i];
+  return null;
+}
+function wrongReasonLabel(id){
+  var info = wrongReasonInfo(id);
+  return info ? info.label : '';
+}
+
 var GUIDE_IMAGE = 'guide-api.jpg';
 
-const S = { screen:'home', onboardStep:0, examId:'A', mode:'practice', idx:0, reviewIdx:0, reviewZoom:1, session:null, sheet:false, sheetOpening:false, toolsSheet:false, aiPresetOpen:false, examPickerOpen:false, examPickerSearch:'', shufflePulse:'', importTitle:'', importText:'', importRawText:'', importName:'', importMsg:'', importBusy:false, importAiLoading:false, importPending:null, docxImages:{}, imageTarget:null, storageError:false, storageErrorKind:'', storageInfoOpen:false, confirmStripHistory:false, confirmStripDrawings:false, nativeStoreSaved:false, nativeMigrateNeeded:false, confirmDeleteId:'', confirmSubmit:false, confirmStart:false, homeStartDialog:'', confirmDeleteSession:false, confirmClearRecords:false, confirmDeleteHistory:'', confirmRedoHistory:'', shufflePractice:true, shuffleExam:false, examMinutes:30, backTo:'home', searchText:'', searchFilter:{ examId:'all', type:'all', scope:'all' }, filter:{ scope:'all', examId:'all', type:'all' }, filterTitle:'', filterMsg:'', listLimit:30, ocrFrom:1, ocrTo:10, backupData:null, backupMsg:'', previewExams:null, previewMsg:'', previewNotice:'', previewAiLoading:false, previewReturn:'', storageBytes:0, appVersion:'', imageCompressBusy:false, imageCompressDone:0, imageCompressTotal:0, imageCompressMsg:'', memMsg:'', previewEditId:null, editRef:null, editMsg:'', noteEditingId:'', drawEditingId:'', sharedPreview:false, drawTool:'pen', drawColor:'#1f2b42', drawUndo:[], explain:{ qid:'', loading:false, error:'' }, ai:{ title:'', subject:'', source:'custom', counts:{ single:5, multi:0, judge:2, term:2, fill:0, essay:1, calc:0 }, difficulty:'中等', extra:'', msg:'', loading:false, testing:false, testMsg:'', testOk:false, progress:'', tasks:null, taskIndex:0, rawQuestions:[], expected:0 } };
+const S = { screen:'home', onboardStep:0, examId:'A', mode:'practice', idx:0, reviewIdx:0, reviewZoom:1, session:null, sheet:false, sheetOpening:false, toolsSheet:false, aiPresetOpen:false, examPickerOpen:false, examPickerSearch:'', shufflePulse:'', importTitle:'', importText:'', importRawText:'', importName:'', importMsg:'', importBusy:false, importAiLoading:false, importPending:null, docxImages:{}, imageTarget:null, storageError:false, storageErrorKind:'', storageInfoOpen:false, confirmStripHistory:false, confirmStripDrawings:false, nativeStoreSaved:false, nativeMigrateNeeded:false, confirmDeleteId:'', confirmSubmit:false, confirmStart:false, homeStartDialog:'', confirmDeleteSession:false, confirmClearRecords:false, confirmDeleteHistory:'', confirmRedoHistory:'', shufflePractice:true, shuffleExam:false, examMinutes:30, backTo:'home', searchText:'', searchFilter:{ examId:'all', type:'all', scope:'all' }, filter:{ scope:'all', examId:'all', type:'all', count:'all', customCount:20, mode:'practice' }, wrongFilter:{ reason:'all', sort:'source', repeat:false }, filterTitle:'', filterMsg:'', listLimit:30, ocrFrom:1, ocrTo:10, backupData:null, backupMsg:'', previewExams:null, previewMsg:'', previewNotice:'', previewAiLoading:false, previewReturn:'', storageBytes:0, appVersion:'', imageCompressBusy:false, imageCompressDone:0, imageCompressTotal:0, imageCompressMsg:'', memMsg:'', previewEditId:null, editRef:null, editMsg:'', noteEditingId:'', drawEditingId:'', sharedPreview:false, drawTool:'pen', drawColor:'#1f2b42', drawUndo:[], explain:{ qid:'', loading:false, error:'' }, ai:{ title:'', subject:'', source:'custom', counts:{ single:5, multi:0, judge:2, term:2, fill:0, essay:1, calc:0 }, difficulty:'中等', extra:'', msg:'', loading:false, testing:false, testMsg:'', testOk:false, progress:'', tasks:null, taskIndex:0, rawQuestions:[], expected:0 } };
 
-var store = { favs:new Set(), wrongs:new Set(), records:{}, session:null, custom:[], history:[], settings:{}, recite:{}, review:{}, notes:{}, daily:{}, drawings:{}, aiExplains:{}, ai:{ preset:'zhipu', base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4-flash', key:'' } };
+var store = { favs:new Set(), wrongs:new Set(), records:{}, session:null, sessions:{}, custom:[], history:[], settings:{}, recite:{}, review:{}, notes:{}, daily:{}, drawings:{}, aiExplains:{}, ai:{ preset:'zhipu', base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4-flash', key:'' } };
 var historyImagesPruned = false;
 var loadedFromNativeStore = false;
 var savedRaw = null;
@@ -2496,6 +2531,7 @@ try {
   store.wrongs = new Set(saved.wrongs || []);
   store.records = saved.records || {};
   store.session = saved.session || null;
+  store.sessions = (saved.sessions && typeof saved.sessions === 'object' && !Array.isArray(saved.sessions)) ? saved.sessions : {};
   store.custom = Array.isArray(saved.custom) ? saved.custom : [];
   store.history = Array.isArray(saved.history) ? saved.history : [];
   store.settings = saved.settings || {};
@@ -2508,6 +2544,8 @@ try {
   store.daily = saved.daily && typeof saved.daily === 'object' ? saved.daily : {};
   store.drawings = saved.drawings && typeof saved.drawings === 'object' ? saved.drawings : {};
   store.aiExplains = saved.aiExplains && typeof saved.aiExplains === 'object' ? saved.aiExplains : {};
+  normalizeExamDateSettings();
+  normalizeWrongMeta();
   migrateDailyFromRecords();
   if (saved.ai && typeof saved.ai === 'object') {
     store.ai = {
@@ -2531,22 +2569,8 @@ try {
 } catch(e) {}
 syncUpdateMirrorSetting();
 
-if (store.session) {
-  S.session = store.session;
-  S.mode = store.session.mode;
-  if (store.session.paper && store.session.paper.questions) {
-    // 错题重做等临时试卷
-  } else if (examOf(store.session.examId)) {
-    S.examId = store.session.examId;
-  } else {
-    store.session = null;
-    S.session = null;
-  }
-}
-if (!S.session) {
-  if (store.settings.examId && examOf(store.settings.examId)) S.examId = store.settings.examId;
-  if (['practice', 'exam', 'recite'].indexOf(store.settings.mode) >= 0) S.mode = store.settings.mode;
-}
+normalizeSessions();
+chooseInitialSession();
 S.ocrFrom = Math.max(1, Math.min(500, Number(store.settings.ocrFrom) || 1));
 S.ocrTo = Math.max(S.ocrFrom, Math.min(500, Number(store.settings.ocrTo) || 10));
 if (!examOf(S.examId)) S.examId = firstExamId();
@@ -2572,10 +2596,11 @@ if (S.session && S.session.mode === 'exam' && !S.session.submitted && !S.session
 var persistTimer = null;
 function persist(immediate){
   if (persistTimer !== null) { clearTimeout(persistTimer); persistTimer = null; }
-  store.session = S.session;
+  syncActiveSession();
   if (store.settings) {
     store.settings.examId = S.examId;
     store.settings.mode = S.mode;
+    store.settings.lastSessionKey = S.session ? sessionKeyFor(S.session) : '';
   }
   var persistJson;
   try {
@@ -2584,6 +2609,7 @@ function persist(immediate){
       wrongs: Array.from(store.wrongs),
       records: store.records,
       session: S.session,
+      sessions: store.sessions,
       custom: store.custom,
       history: store.history,
       settings: store.settings,
@@ -2813,6 +2839,26 @@ function firstExamId(){ var list = allExams(); return list.length ? list[0].id :
 function pendingAnswerCount(ex){
   return (ex && Array.isArray(ex.questions) ? ex.questions : []).filter(function(q){ return !String(q.answer || '').trim(); }).length;
 }
+function normalizeWrongMeta(){
+  var records = store.records || {};
+  Object.keys(records).forEach(function(id){
+    var r = records[id];
+    if (!r || typeof r !== 'object') return;
+    var c = Number(r.wrongCount);
+    if (!isFinite(c) || c < 0) c = 0;
+    if (c <= 0 && (
+        (store.wrongs && store.wrongs.has(id)) ||
+        (store.review && store.review[id]) ||
+        r.correct === false
+    )) c = 1;
+    r.wrongCount = c;
+    var last = Number(r.lastWrongAt);
+    if (!isFinite(last) || last < 0) last = 0;
+    if (c > 0 && !last && (r.correct === false || (store.wrongs && store.wrongs.has(id)))) last = Number(r.t) || 0;
+    r.lastWrongAt = last;
+    r.errorReason = wrongReasonInfo(r.errorReason) ? String(r.errorReason) : '';
+  });
+}
 function cleanupOrphanProgress(){
   var valid = {};
   allExams().forEach(function(e){
@@ -2984,10 +3030,21 @@ function setRecord(q, correct, countDaily){
   }
   /* countDaily 为 false 时只是修正已有题目的自评，不新增一次作答：
      保留原来的最后作答时间与“是否作答”标记，避免把热力图/今日已练刷高。 */
+  if (!prior || typeof prior !== 'object') prior = null;
+  var wrongCount = prior ? Math.max(0, Number(prior.wrongCount) || 0) : 0;
+  var lastWrongAt = prior ? (Number(prior.lastWrongAt) || 0) : 0;
+  var errorReason = prior && prior.errorReason ? String(prior.errorReason) : '';
+  if (!correct && (counted || !prior || prior.correct !== false)) {
+    wrongCount += 1;
+    lastWrongAt = now;
+  }
   store.records[q.id] = {
     correct: !!correct,
-    t: (counted || !prior) ? now : (prior.t || now),
-    answered: (counted || !prior) ? true : prior.answered !== false
+    t: counted ? now : (prior ? (prior.t || now) : 0),
+    answered: counted ? true : (prior ? prior.answered !== false : false),
+    wrongCount: wrongCount,
+    lastWrongAt: lastWrongAt,
+    errorReason: errorReason
   };
   if (!store.review) store.review = {};
   var rev = store.review[q.id];
@@ -3006,6 +3063,158 @@ function setRecord(q, correct, countDaily){
     store.review[q.id] = { stage:0, due: now + 24 * 60 * 60 * 1000 };
   }
 }
+function sessionModeOk(mode){
+  return ['practice', 'exam', 'recite'].indexOf(mode) >= 0;
+}
+function sessionKeyFor(sess){
+  if (!sess || typeof sess !== 'object') return '';
+  if (sess.paper && sess.paper.id) return 'p:' + String(sess.paper.id);
+  if (sess.examId) return 'e:' + String(sess.examId);
+  return '';
+}
+function cleanStoredSession(sess){
+  if (!sess || typeof sess !== 'object' || Array.isArray(sess)) return null;
+  if (sess.mode == null) sess.mode = 'practice';
+  if (!sessionModeOk(sess.mode)) return null;
+  if (!sess.answers || typeof sess.answers !== 'object' || Array.isArray(sess.answers)) sess.answers = {};
+  if (!sess.id) sess.id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  if (typeof sess.idx !== 'number' || !isFinite(sess.idx) || sess.idx < 0) sess.idx = 0;
+  if (typeof sess.submitted !== 'boolean') sess.submitted = !!sess.submitted;
+  if (sess.paper) {
+    if (!sess.paper || typeof sess.paper !== 'object' || !sess.paper.id || !Array.isArray(sess.paper.questions)) return null;
+  } else if (!examOf(sess.examId)) {
+    return null;
+  }
+  var base = sess.paper || examOf(sess.examId);
+  if (base && Array.isArray(base.questions) && base.questions.length) {
+    sess.idx = Math.max(0, Math.min(sess.idx, base.questions.length - 1));
+  }
+  var stamp = Number(sess.lastActiveAt || sess.startedAt || 0);
+  if (!isFinite(stamp) || stamp < 0) stamp = 0;
+  sess.lastActiveAt = stamp;
+  return sess;
+}
+function normalizeSessions(){
+  if (!store.sessions || typeof store.sessions !== 'object' || Array.isArray(store.sessions)) store.sessions = {};
+  var next = {};
+  Object.keys(store.sessions).forEach(function(k){
+    var s = cleanStoredSession(store.sessions[k]);
+    if (!s) return;
+    var sk = sessionKeyFor(s);
+    if (!sk) return;
+    var old = next[sk];
+    if (!old || Number(s.lastActiveAt || 0) > Number(old.lastActiveAt || 0)) next[sk] = s;
+  });
+  if (store.session) {
+    var legacy = cleanStoredSession(store.session);
+    if (!legacy) store.session = null;
+    else {
+      var lk = sessionKeyFor(legacy);
+      if (lk && !next[lk]) next[lk] = legacy;
+    }
+  }
+  store.sessions = next;
+}
+function rememberSession(sess){
+  if (!sess || typeof sess !== 'object') return;
+  if (!store.sessions || typeof store.sessions !== 'object' || Array.isArray(store.sessions)) store.sessions = {};
+  var key = sessionKeyFor(sess);
+  if (!key) return;
+  sess.lastActiveAt = Date.now();
+  store.sessions[key] = sess;
+}
+function syncActiveSession(){
+  if (S.session) rememberSession(S.session);
+  store.session = S.session || null;
+}
+function activateSession(sess){
+  if (!sess) return;
+  S.session = sess;
+  if (sessionModeOk(sess.mode)) S.mode = sess.mode;
+  if (!sess.paper && examOf(sess.examId)) S.examId = sess.examId;
+  var base = sess.paper || examOf(sess.examId);
+  S.idx = base && base.questions ? Math.min(sess.idx || 0, Math.max(0, base.questions.length - 1)) : 0;
+  rememberSession(sess);
+}
+function findCurrentExamSession(){
+  if (S.session && !S.session.paper && S.session.examId === S.examId) return S.session;
+  return (store.sessions && store.sessions['e:' + S.examId]) || null;
+}
+function currentHomeSession(){
+  var cur = findCurrentExamSession();
+  if (cur) return cur;
+  if (S.session && S.session.paper) return S.session;
+  return null;
+}
+function listActiveSessions(){
+  if (S.session) rememberSession(S.session);
+  var out = [];
+  Object.keys(store.sessions || {}).forEach(function(k){
+    var s = store.sessions[k];
+    if (!s || typeof s !== 'object') return;
+    out.push({ key: sessionKeyFor(s) || k, sess: s });
+  });
+  out.sort(function(a, b){
+    var at = Number(a.sess.lastActiveAt || a.sess.startedAt || 0);
+    var bt = Number(b.sess.lastActiveAt || b.sess.startedAt || 0);
+    return bt - at;
+  });
+  return out;
+}
+function forgetSession(sess){
+  if (!sess) return;
+  var key = sessionKeyFor(sess);
+  if (key && store.sessions) delete store.sessions[key];
+  if (S.session === sess) S.session = null;
+  if (store.session === sess) store.session = S.session || null;
+  if (store.settings && store.settings.lastSessionKey === key) store.settings.lastSessionKey = '';
+}
+function attachExamSession(examId){
+  if (S.session) rememberSession(S.session);
+  S.examId = examId;
+  var next = (store.sessions && store.sessions['e:' + examId]) || null;
+  S.session = next || null;
+  if (next) {
+    S.mode = next.mode;
+    var base = next.paper || examOf(next.examId);
+    S.idx = base && base.questions ? Math.min(next.idx || 0, Math.max(0, base.questions.length - 1)) : 0;
+    next.lastActiveAt = Date.now();
+  }
+  S.confirmStart = false;
+  S.homeStartDialog = '';
+}
+function chooseInitialSession(){
+  normalizeSessions();
+  var settings = store.settings || {};
+  var initialExam = '';
+  if (settings.examId && examOf(settings.examId)) initialExam = settings.examId;
+  else if (examOf(S.examId)) initialExam = S.examId;
+  else initialExam = firstExamId();
+  var hasLastKey = Object.prototype.hasOwnProperty.call(settings, 'lastSessionKey');
+  var pick = null;
+  if (hasLastKey) {
+    if (settings.lastSessionKey && store.sessions[settings.lastSessionKey]) pick = store.sessions[settings.lastSessionKey];
+    else pick = store.sessions['e:' + initialExam] || null;
+  } else {
+    pick = store.session || null;
+    if (!pick) pick = store.sessions['e:' + initialExam] || null;
+    if (!pick) {
+      var keys = Object.keys(store.sessions);
+      if (keys.length === 1) pick = store.sessions[keys[0]];
+    }
+  }
+  if (pick) {
+    activateSession(pick);
+    if (pick.paper) S.examId = initialExam;
+  } else {
+    S.session = null;
+    S.examId = initialExam;
+    if (sessionModeOk(settings.mode)) S.mode = settings.mode;
+  }
+  if (!examOf(S.examId)) S.examId = firstExamId();
+  store.session = S.session || null;
+  if (store.settings) store.settings.lastSessionKey = S.session ? sessionKeyFor(S.session) : '';
+}
 function startSession(mode){
   if (!examOf(S.examId)) { S.screen = 'import'; render(); return; }
   if (pendingAnswerCount(examOf(S.examId))) { S.screen = 'home'; render(); return; }
@@ -3018,7 +3227,8 @@ function startSession(mode){
   var doShuffle = (mode === 'practice' && S.shufflePractice) || (mode === 'exam' && S.shuffleExam) || (mode === 'recite' && S.shufflePractice);
   var now = Date.now();
   var examLimit = mode === 'exam' ? examMinutesFor(S.examId) : 0;
-  S.session = { id:'s' + now.toString(36) + Math.random().toString(36).slice(2,6), examId:S.examId, mode:mode, idx:0, answers:{}, submitted:false, startedAt:now, deadline:mode === 'exam' ? now + examLimit * 60000 : null, examMinutes:examLimit, shuffled:doShuffle, order:doShuffle ? shuffleIds(examOf(S.examId).questions) : null, historySaved:false, timeUp:false };
+  if (S.session) rememberSession(S.session);
+  S.session = { id:'s' + now.toString(36) + Math.random().toString(36).slice(2,6), examId:S.examId, mode:mode, idx:0, answers:{}, submitted:false, startedAt:now, lastActiveAt:now, deadline:mode === 'exam' ? now + examLimit * 60000 : null, examMinutes:examLimit, shuffled:doShuffle, order:doShuffle ? shuffleIds(examOf(S.examId).questions) : null, historySaved:false, timeUp:false };
   S.idx = 0; S.screen = 'quiz'; S.sheet = false;
   persist();
   render();
@@ -3031,9 +3241,11 @@ function startPaperSession(paper, mode){
   S.confirmStart = false;
   S.confirmDeleteSession = false;
   S.confirmClearRecords = false;
-  var doShuffle = mode === 'practice' && S.shufflePractice;
+  var doShuffle = (mode === 'practice' && S.shufflePractice) || (mode === 'exam' && S.shuffleExam) || (mode === 'recite' && S.shufflePractice);
+  var examLimit = mode === 'exam' ? (Number(paper.minutes) > 0 ? Math.max(1, Math.min(600, Math.round(Number(paper.minutes)))) : examMinutesFor(S.examId)) : 0;
   var now = Date.now();
-  S.session = { id:'s' + now.toString(36) + Math.random().toString(36).slice(2,6), examId:paper.id, paper:paper, mode:mode, returnTo:paper.returnTo || null, idx:0, answers:{}, submitted:false, startedAt:now, deadline:null, examMinutes:0, shuffled:doShuffle, order:doShuffle ? shuffleIds(paper.questions) : null, historySaved:false, timeUp:false };
+  if (S.session) rememberSession(S.session);
+  S.session = { id:'s' + now.toString(36) + Math.random().toString(36).slice(2,6), examId:paper.id, paper:paper, mode:mode, returnTo:paper.returnTo || null, idx:0, answers:{}, submitted:false, startedAt:now, lastActiveAt:now, deadline:mode === 'exam' ? now + examLimit * 60000 : null, examMinutes:examLimit, shuffled:doShuffle, order:doShuffle ? shuffleIds(paper.questions) : null, historySaved:false, timeExceeded:false, timeUp:false };
   S.idx = 0; S.screen = 'quiz'; S.sheet = false;
   persist();
   render();
@@ -3342,6 +3554,113 @@ function todayDoneCount(){
     return r && r.t >= today && r.answered !== false;
   }).length;
 }
+function parseExamDate(v){
+  var s = String(v || '');
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  d.setHours(0, 0, 0, 0);
+  if (dateKey(d) !== s) return null;
+  return d.getTime();
+}
+function normalizeExamDateSettings(){
+  var settings = store.settings || (store.settings = {});
+  if (!settings.examDates || typeof settings.examDates !== 'object' || Array.isArray(settings.examDates)) settings.examDates = {};
+  Object.keys(settings.examDates).forEach(function(id){
+    if (parseExamDate(settings.examDates[id]) === null) delete settings.examDates[id];
+  });
+  return settings.examDates;
+}
+function examDateFor(examId){
+  var settings = store.settings || {};
+  var dates = settings.examDates;
+  if (!dates || typeof dates !== 'object') return '';
+  return parseExamDate(dates[examId]) !== null ? String(dates[examId]) : '';
+}
+function daysUntilExam(dateStr){
+  var t = parseExamDate(dateStr);
+  if (t === null) return null;
+  return Math.round((t - startOfToday()) / 86400000);
+}
+function examRemainingForPlan(ex){
+  if (!ex || !Array.isArray(ex.questions)) return 0;
+  var remain = 0;
+  ex.questions.forEach(function(q){
+    if (!String(q.answer || '').trim()) return;
+    var rec = store.records[q.id];
+    if (!rec) remain++;
+    else if (store.wrongs && store.wrongs.has(q.id)) remain++;
+    else if (store.review && store.review[q.id]) remain++;
+  });
+  return remain;
+}
+function examPlanInfo(examId){
+  var ex = examOf(examId);
+  var date = examDateFor(examId);
+  var days = date ? daysUntilExam(date) : null;
+  var dailyGoal = Math.max(1, Number(store.settings.dailyGoal) || 20);
+  var todayDone = todayDoneCount();
+  var info = {
+    ex:ex, date:date, days:days, remaining:examRemainingForPlan(ex),
+    dailyGoal:dailyGoal, todayDone:todayDone, todayRemaining:Math.max(0, dailyGoal - todayDone),
+    required:null, suggested:null
+  };
+  if (days !== null && days >= 0 && info.remaining > 0) {
+    info.required = days > 0 ? Math.ceil(info.remaining / days) : info.remaining;
+    info.suggested = Math.max(dailyGoal, info.required);
+  }
+  return info;
+}
+function planCountdownText(info){
+  if (!info || info.days === null) return '';
+  if (info.days > 0) return '距考试 ' + info.days + ' 天';
+  if (info.days === 0) return '今天考试';
+  return '考试已过 ' + Math.abs(info.days) + ' 天';
+}
+function planAdviceText(info){
+  if (!info || info.days === null || info.days < 0) return '';
+  var parts = [];
+  if (info.days === 0) parts.push(info.remaining > 0 ? '剩余 ' + info.remaining + ' 题，今天尽量完成' : '本卷未完成题已清零');
+  else if (info.remaining > 0 && info.suggested !== null) parts.push('剩余 ' + info.remaining + ' 题，建议每天 ' + info.suggested + ' 题');
+  else if (info.remaining === 0) parts.push('本卷未完成题已清零');
+  if (info.todayRemaining > 0) parts.push('今日还差 ' + info.todayRemaining + ' 题');
+  else parts.push('今日目标已完成');
+  return parts.join(' · ');
+}
+function homePlanLineHtml(info){
+  if (!info || !info.ex) return '';
+  if (!info.date) {
+    return '<div class="plan-line"><span>📅 设置考试日期，生成每日计划</span><button type="button" class="mini-btn" data-action="screen" data-screen="settings">去设置</button></div>';
+  }
+  var text = '📅 ' + planCountdownText(info);
+  var advice = planAdviceText(info);
+  if (advice) text += ' · ' + advice;
+  return '<div class="plan-line"><span>' + esc(text) + '</span></div>';
+}
+function planSettingsGroupHtml(){
+  var ex = examOf(S.examId);
+  if (!ex) return '';
+  var info = examPlanInfo(S.examId);
+  var date = info.date || '';
+  var html = '<div class="settings-group">' +
+    '<div class="settings-group-title">备考计划</div>' +
+    '<div class="mini-card">' +
+      '<div class="self-hint">当前试卷：' + esc(ex.title) + '</div>' +
+      '<div class="setting-row"><span>考试日期</span><input class="setting-select setting-date" type="date" data-exam-date value="' + esc(date) + '" aria-label="当前试卷考试日期"></div>';
+  if (date) {
+    var paceText = info.days === 0
+      ? (info.remaining > 0 ? '剩余 ' + info.remaining + ' 题，今天尽量完成' : '本卷未完成题已清零')
+      : ('剩余 ' + info.remaining + ' 题' + (info.suggested !== null ? ' · 建议每天 ' + info.suggested + ' 题' : ''));
+    html += '<div class="self-hint">' + esc(planCountdownText(info) + ' · ' + paceText) + '</div>' +
+      '<div class="self-hint">' + (info.todayRemaining > 0 ? '今日还差 ' + info.todayRemaining + ' 题' : '今日目标已完成') + '（每日目标 ' + info.dailyGoal + ' 题）。</div>' +
+      '<div class="record-actions"><button type="button" class="mini-btn" data-action="clear-exam-date">清除考试日期</button></div>';
+  } else {
+    html += '<div class="self-hint">设置后，首页「今日学习」会显示考试倒计时，并按剩余题目和天数给出每天建议题量。</div>';
+  }
+  html += '<div class="self-hint">计划只作用于当前试卷；剩余题量按未做、错题和复习中的题统计。</div>' +
+    '</div></div>';
+  return html;
+}
 function dueReviewItems(){
   var now = Date.now();
   var out = [];
@@ -3578,7 +3897,7 @@ function renderToolsSheet(){
     '<div class="sheet-head"><b>更多工具</b><span>筛选 / 搜索 / AI / 设置</span>' +
       '<button class="mini-btn" data-action="close-tools">关闭</button></div>' +
     '<div class="tool-grid">' +
-      '<button class="tool-tile" data-action="screen" data-screen="filter"><span class="tool-ico">🎯</span><b>筛选练习</b><small>按错题 / 未做 / 收藏</small></button>' +
+      '<button class="tool-tile" data-action="screen" data-screen="filter"><span class="tool-ico">🎯</span><b>随机组卷</b><small>抽题组卷 / 模拟考</small></button>' +
       '<button class="tool-tile" data-action="screen" data-screen="search"><span class="tool-ico">🔍</span><b>搜索题目</b><small>题干关键词找题</small></button>' +
       '<button class="tool-tile" data-action="screen" data-screen="ai"><span class="tool-ico">🤖</span><b>AI 出卷</b><small>需配置接口 Key</small></button>' +
       '<button class="tool-tile" data-action="screen" data-screen="guide"><span class="tool-ico">📖</span><b>使用教程</b><small>导入 / AI / 备份</small></button>' +
@@ -3607,7 +3926,7 @@ function renderSettings(){
     return '<button class="theme-pill' + (theme === o[0] ? ' active' : '') + '" data-action="set-theme" data-theme="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
   return '<div class="app settings-page">' +
-    '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 性能 / 数据 / 备份 / 分享</p></div>' +
+    '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 计划 / 性能 / 数据 / 备份 / 分享</p></div>' +
     storageWarningHtml() +
     (due ? '<div class="backup-reminder"><span>数据只在本机，已经很久没有备份了</span><button class="mini-btn" data-action="export-backup">立即备份</button></div>' : '') +
     '<div class="settings-group">' +
@@ -3623,7 +3942,7 @@ function renderSettings(){
           '<option value="auto"' + ((store.settings.twoCol !== 'off' && store.settings.twoCol !== false) ? ' selected' : '') + '>自动（宽屏）</option>' +
           '<option value="off"' + ((store.settings.twoCol === 'off' || store.settings.twoCol === false) ? ' selected' : '') + '>关闭（保持单栏）</option>' +
         '</select></div>' +
-        '<div class="self-hint">自动：屏幕够宽时统计和今日学习左右并排，三张模式卡一行；关闭：始终单栏。</div>' +
+        '<div class="self-hint">自动：屏幕够宽时统计和今日学习左右并排，模式切换条保持一行；关闭：始终单栏。</div>' +
       '</div>' +
     '</div>' +
     '<div class="settings-group">' +
@@ -3668,6 +3987,7 @@ function renderSettings(){
         '</select></div>' +
       '</div>' +
     '</div>' +
+    planSettingsGroupHtml() +
     '<div class="settings-group">' +
       '<div class="settings-group-title">快捷入口</div>' +
       '<div class="mini-card">' +
@@ -3700,7 +4020,7 @@ function renderSettings(){
       '</div>' +
       '<div class="mini-card">' +
         '<div class="mini-title">数据与备份<span>' + (lastBackup ? fmtDateTime(lastBackup) : '还没有备份') + '</span></div>' +
-        '<div class="self-hint">完整备份包含试卷、进度、错题、复习计划、题目笔记、手写笔记、AI 解析、答题打卡、历史、显示设置和题图；AI 接口配置也包含在内，不要分享备份文件。</div>' +
+        '<div class="self-hint">完整备份包含试卷、各试卷的未完成进度、错题（含错因和错误次数）、复习计划、备考计划、题目笔记、手写笔记、AI 解析、答题打卡、历史、显示设置和题图；AI 接口配置也包含在内，不要分享备份文件。</div>' +
         '<div class="self-hint">为避免系统云备份上传 AI Key，本版已关闭 Android 云备份；换机请用下面的「导出完整备份」。</div>' +
         '<div class="record-actions">' +
           '<button class="btn" data-action="export-backup">导出完整备份</button>' +
@@ -3785,8 +4105,8 @@ function renderGuide(){
           '<li><b>考试</b>：按本卷时长倒计时，答题卡跳题，交卷后统一对答案；交卷前确认按钮会提示未答。</li>' +
           '<li><b>背题</b>：直接显示答案和解析，标记“已掌握 / 待加强”。</li>' +
           '<li>答题时右上角的 ⚐ 是标记本题，★ 是收藏，✎ 是文字笔记，✏️ 是手写笔记。文字笔记点 ✎ 就地展开，输入自动保存；手写笔记点 ✏️ 后可以在题目下方用画笔/橡皮直接写画，同样自动保存，切到下一题也不会丢，也可以清除。</li>' +
-          '<li>答错的题会按 1 / 3 / 7 天间隔安排复习；连续答对后自动移出复习计划。</li>' +
-          '<li>「发现」里可以按关键词搜索题目，再按试卷、题型、状态筛选；也可以按错题 / 未做 / 收藏 / 复习中 / 背题待加强筛选练习。</li>' +
+          '<li>答错的题会按 1 / 3 / 7 天间隔安排复习；连续答对后自动移出复习计划。错题本会记录错过次数，可以标记错因并按错因 / 错误次数筛选。</li>' +
+          '<li>「发现」里可以按关键词搜索题目，再按试卷、题型、状态筛选；也可以按错题 / 未做 / 收藏 / 复习中 / 背题待加强随机组卷，设置抽题数量后按练习、考试或背题开始。</li>' +
           '<li>「我的 → 快捷入口」可以勾选要在「发现」页显示的工具（AI 出卷、搜索、筛选、教程、错题本、收藏、记录、分析）。</li>' +
           '<li>交卷后可以查看未作答清单、错题数，并“重做本卷错题”。</li>' +
         '</ul>' +
@@ -3829,14 +4149,14 @@ function renderGuide(){
     '<div class="guide-step">' +
       '<div class="guide-num">4</div><div class="guide-body">' +
         '<h3>记录、错题和今日复习</h3>' +
-        '<p>首页会显示今日目标、继续上次进度和错题复习。错题按 1 / 3 / 7 天间隔安排复习，到期后会汇总到「学习 → 今日复习」；错题本、收藏夹、做题记录、学习分析、答题热力图和连续打卡都在「学习」里。</p>' +
-        '<p>本卷进度在首页「继续上次进度」；考试时长、随机题序、每日目标、显示设置、OCR 页码、AI 接口和数据备份都在底部「我的」里。</p>' +
+        '<p>首页会显示今日目标、今日复习、备考计划的考试倒计时和建议题量，以及继续上次进度。错题按 1 / 3 / 7 天间隔安排复习，到期后会汇总到「学习 → 今日复习」；错题本里可以查看错误次数、标记错因并按错因筛选。错题本、收藏夹、做题记录、学习分析、答题热力图和连续打卡都在「学习」里。</p>' +
+        '<p>每套试卷的进度会分别保留：当前试卷在首页「继续上次进度」，其他未完成记录可在「学习 → 做题记录」单独继续或删除，切换试卷不会覆盖另一套试卷的进度。考试时长、随机题序、每日目标、显示设置、OCR 页码、AI 接口和数据备份都在底部「我的」里。</p>' +
       '</div>' +
     '</div>' +
     '<div class="guide-step">' +
       '<div class="guide-num">5</div><div class="guide-body">' +
         '<h3>换设备前先备份</h3>' +
-        '<p>我的 → 数据与备份 → 导出完整备份。备份包含导入的试卷、做题记录、错题、1/3/7 复习计划、题目笔记、手写笔记、AI 解析、答题打卡、收藏、历史、显示设置、题图和 AI 接口配置。恢复时到「我的 → 题库 / 备份恢复」选择备份文件，确认前会显示将覆盖的内容。</p>' +
+        '<p>我的 → 数据与备份 → 导出完整备份。备份包含导入的试卷、各试卷的未完成进度、做题记录、错题（含错因和错误次数）、1/3/7 复习计划、备考计划、题目笔记、手写笔记、AI 解析、答题打卡、收藏、历史、显示设置、题图和 AI 接口配置。恢复时到「我的 → 题库 / 备份恢复」选择备份文件，确认前会显示将覆盖的内容。</p>' +
         '<p>因为题图和 API Key 都在本机，换设备或清理数据前请先导出备份；不要把备份文件发给别人。</p>' +
       '</div>' +
     '</div>' +
@@ -4108,13 +4428,13 @@ function renderLearn(){
     '<div class="tab-head"><h1>学习</h1><p>错题、收藏、记录和今日复习</p></div>' +
     '<div class="mini-card">' +
       '<div class="mini-title">今日复习<span>' + (due ? due + ' 题到期' : '暂无到期') + '</span></div>' +
-      '<div class="self-hint">错题按 1 / 3 / 7 天间隔安排复习，到期后会汇总到这里。</div>' +
-      '<div class="record-actions"><button class="btn" data-action="daily-review"' + (due ? '' : ' disabled') + '>' + (due ? ((S.confirmStart ? '确认' : '') + '开始今日复习（' + due + '题）') : '今日无到期错题') + '</button></div>' +
+      '<div class="self-hint">错题按 1 / 3 / 7 天间隔安排复习，到期后会汇总到这里；错题本里可以看错误次数并标记错因。</div>' +
+      (due ? '<div class="record-actions"><button class="btn" data-action="daily-review">开始今日复习（' + due + '题）</button></div>' : '') +
     '</div>' +
     '<div class="learn-grid">' +
       '<button class="learn-tile" data-action="screen" data-screen="wrong"><span class="learn-ico">📕</span><b>错题本</b><small>' + store.wrongs.size + ' 题</small></button>' +
       '<button class="learn-tile" data-action="screen" data-screen="fav"><span class="learn-ico">⭐</span><b>收藏夹</b><small>' + store.favs.size + ' 题</small></button>' +
-      '<button class="learn-tile" data-action="screen" data-screen="records"><span class="learn-ico">📋</span><b>做题记录</b><small>' + (store.history.length + ((S.session || store.session) ? 1 : 0)) + ' 条</small></button>' +
+      '<button class="learn-tile" data-action="screen" data-screen="records"><span class="learn-ico">📋</span><b>做题记录</b><small>' + (store.history.length + listActiveSessions().length) + ' 条</small></button>' +
       '<button class="learn-tile" data-action="screen" data-screen="stats"><span class="learn-ico">📊</span><b>学习分析</b><small>正确率 ' + acc + '%</small></button>' +
     '</div>' +
     renderLearningHeatmap() +
@@ -4233,21 +4553,20 @@ function homeStartSide(){
   return store.settings && store.settings.homeStartSide === 'left' ? 'left' : 'right';
 }
 function homeStartActiveMatch(){
-  var resume = S.session || store.session;
-  if (!resume || resume.submitted || resume.paper) return null;
-  var rex = resume.paper || examOf(resume.examId);
-  if (!rex) return null;
-  return (resume.examId === S.examId && resume.mode === S.mode) ? resume : null;
+  var resume = findCurrentExamSession();
+  if (!resume || resume.submitted) return null;
+  return resume.mode === S.mode ? resume : null;
 }
 function startHomeSession(){
   var active = homeStartActiveMatch();
   if (active) {
     S.confirmSubmit = false;
     S.confirmStart = false;
-    S.session = active;
+    if (S.session && S.session !== active) rememberSession(S.session);
+    activateSession(active);
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
     S.idx = Math.min(active.idx || 0, examOf(active.examId).questions.length - 1);
-    S.screen = 'quiz'; S.sheet = false; render(); window.scrollTo(0, 0); return;
+    S.screen = 'quiz'; S.sheet = false; persist(); render(); window.scrollTo(0, 0); return;
   }
   S.confirmStart = false;
   startSession(S.mode);
@@ -4260,8 +4579,8 @@ function homeStartInfo(){
     var ptext = '本卷有 ' + pending + ' 题待补答案';
     return { text:ptext, htmlText:esc(ptext), activeMatches:false, blocked:true, pending:pending, modeWord:startWord };
   }
-  var resume = S.session || store.session;
-  var activeMatches = !!homeStartActiveMatch();
+  var resume = homeStartActiveMatch();
+  var activeMatches = !!resume;
   var text = (activeMatches ? '继续' : '开始') + startWord + ' · ' + (ex ? ex.title : '');
   if (S.mode === 'exam') {
     var minutesShown = (activeMatches && resume && resume.examMinutes) ? resume.examMinutes : examMinutesFor(S.examId);
@@ -4481,13 +4800,13 @@ function renderHomeStartDialog(){
     '</div>';
   }
   if (S.homeStartDialog === 'overwrite') {
-    var active = S.session || store.session;
+    var active = findCurrentExamSession();
     var word = modeVerb(S.mode);
     var extra = active && active.submitted ? '（含上次成绩）' : '';
     return '<div class="overlay center home-start-overlay">' +
       '<div class="home-start-modal" role="dialog" aria-modal="true" aria-label="确认开始">' +
         '<div class="hs-title">开始新' + esc(word) + '？</div>' +
-        '<div class="hs-text">已有做题记录，开始新' + esc(word) + '会覆盖它' + extra + '。\n如果只是接着做，请取消后点「继续上次进度」；要重新开始就点「开始并覆盖」。</div>' +
+        '<div class="hs-text">这套试卷已有做题记录，开始新' + esc(word) + '会覆盖它' + extra + '。\n如果只是接着做，请取消后点「继续上次进度」；要重新开始就点「开始并覆盖」。</div>' +
         '<div class="hs-actions">' +
           '<button type="button" class="btn ghost" data-action="home-start-cancel">取消</button>' +
           '<button type="button" class="btn" data-action="home-start-confirm">开始并覆盖</button>' +
@@ -4514,16 +4833,22 @@ function renderHome(){
   var dailyPct = Math.min(100, Math.round(todayDone / dailyGoal * 100));
   var dailyActions = dueItems.length
     ? '<div class="record-actions"><button class="btn" data-action="daily-review">' +
-        (S.confirmStart ? '确认' : '') + '今日复习（' + dueItems.length + '题）' +
+        '今日复习（' + dueItems.length + '题）' +
       '</button></div>'
     : '';
   var dailyHtml = '<div class="mini-card daily-card">' +
     '<div class="mini-title">今日学习<span>目标 ' + dailyGoal + ' 题</span></div>' +
     '<div class="daily-row"><b>' + todayDone + ' / ' + dailyGoal + '</b><span>今日已练</span></div>' +
     '<div class="bar"><i style="width:' + dailyPct + '%"></i></div>' +
+    homePlanLineHtml(examPlanInfo(S.examId)) +
     dailyActions +
   '</div>';
-  var resume = S.session || store.session;
+  var resume = findCurrentExamSession();
+  var ephemeralResume = null;
+  if (S.session && S.session.paper) {
+    if (!resume) resume = S.session;
+    else if (resume !== S.session) ephemeralResume = S.session;
+  }
   var resumeHtml = '';
   if (resume) {
     var rex = resume.paper || examOf(resume.examId);
@@ -4534,11 +4859,32 @@ function renderHome(){
         : (resume.mode === 'recite'
           ? (rex.title + ' · 背题模式 · 第 ' + ((resume.idx || 0) + 1) + '/' + rex.questions.length + ' 题')
           : (rex.title + ' · ' + modeLabel(resume.mode) + ' · 已答 ' + cnt + '/' + rex.questions.length));
-      resumeHtml = '<button class="resume-card" data-action="resume">' +
+      resumeHtml = '<button class="resume-card" data-action="resume" data-key="' + esc(sessionKeyFor(resume)) + '">' +
         '<div class="resume-ico">' + (resume.submitted ? '🏁' : '⏯') + '</div>' +
         '<div class="resume-main"><b>' + (resume.submitted ? '查看上次结果' : '继续上次进度') + '</b><span>' + esc(label) + '</span></div>' +
         '<div class="resume-arrow">›</div></button>';
     }
+  }
+  if (ephemeralResume) {
+    var er = ephemeralResume.paper || examOf(ephemeralResume.examId);
+    if (er) {
+      var ecnt = er.questions.filter(function(q){ return isAnswered(q, ephemeralResume); }).length;
+      var elabel = ephemeralResume.submitted
+        ? ('查看临时练习结果：' + er.title)
+        : (ephemeralResume.mode === 'recite'
+          ? ('继续临时背题：' + er.title + ' · 第 ' + ((ephemeralResume.idx || 0) + 1) + '/' + er.questions.length + ' 题')
+          : ('继续临时练习：' + er.title + ' · 已答 ' + ecnt + '/' + er.questions.length));
+      resumeHtml += '<button class="resume-other" data-action="resume" data-key="' + esc(sessionKeyFor(ephemeralResume)) + '">' + esc(elabel) + ' ›</button>';
+    }
+  }
+  var shownResume = [];
+  if (resume) shownResume.push(resume);
+  if (ephemeralResume) shownResume.push(ephemeralResume);
+  var otherSessions = listActiveSessions().filter(function(it){
+    return it.sess && !it.sess.submitted && shownResume.indexOf(it.sess) < 0;
+  });
+  if (otherSessions.length) {
+    resumeHtml += '<button class="resume-other" data-action="screen" data-screen="records">还有 ' + otherSessions.length + ' 条未完成记录，可去做题记录继续 ›</button>';
   }
   var examBtns = es.map(function(e){
     return '<button type="button" data-action="pick-exam" data-id="' + e.id + '" title="' + esc(e.title) + '" class="' + (S.examId === e.id ? 'active' : '') + '">' + esc(e.title) + '</button>';
@@ -4595,34 +4941,35 @@ function renderHome(){
 
 /* ---------------- RECORDS ---------------- */
 function renderRecords(){
-  var sess = S.session || store.session;
-  var rex = sess ? (sess.paper || examOf(sess.examId)) : null;
-  var active = '';
-  if (sess && rex) {
+  var activeItems = listActiveSessions();
+  var active = activeItems.map(function(item){
+    var sess = item.sess;
+    var key = item.key || sessionKeyFor(sess);
+    var rex = sess.paper || examOf(sess.examId);
+    if (!rex) return '';
     var cnt = rex.questions.filter(function(q){ return isAnswered(q, sess); }).length;
     var pct = rex.questions.length ? Math.round((sess.mode === 'recite' ? (sess.idx || 0) + 1 : cnt) / rex.questions.length * 100) : 0;
     var status = sess.submitted ? '已交卷' : (sess.mode === 'practice' ? '练习中' : (sess.mode === 'exam' ? '考试中' : '背题中'));
-    active = '<div class="mini-card record-card">' +
-      '<div class="mini-title">当前做题记录<span>' + status + '</span></div>' +
+    return '<div class="mini-card record-card">' +
+      '<div class="mini-title">' + (sess.submitted ? '上次结果' : '未完成记录') + '<span>' + status + '</span></div>' +
       '<div class="record-title">' + esc(rex.title) + '</div>' +
       '<div class="record-meta">' + (sess.mode === 'recite'
         ? ('背题模式 · 第 ' + ((sess.idx || 0) + 1) + ' / ' + rex.questions.length + ' 题')
         : (modeLabel(sess.mode) + ' · 已答 ' + cnt + ' / ' + rex.questions.length + ' 题')) + '</div>' +
       '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="record-actions">' +
-        '<button class="btn" data-action="resume">' + (sess.submitted ? '查看结果' : '继续做题') + '</button>' +
-        '<button class="btn ghost danger" data-action="delete-session">' + (S.confirmDeleteSession ? '确认删除' : '删除这条记录') + '</button>' +
+        '<button class="btn" data-action="resume" data-key="' + esc(key) + '">' + (sess.submitted ? '查看结果' : '继续做题') + '</button>' +
+        '<button class="btn ghost danger" data-action="delete-session" data-key="' + esc(key) + '">' + (S.confirmDeleteSession === key ? '确认删除' : '删除这条记录') + '</button>' +
       '</div>' +
-      (S.confirmDeleteSession ? '<div class="record-note">再点一次“确认删除”会清除当前这条做题记录，做题统计保留。</div>' : '') +
+      (S.confirmDeleteSession === key ? '<div class="record-note">再点一次“确认删除”会清除这条做题记录，做题统计保留。</div>' : '') +
     '</div>';
-  } else {
-    active = '<div class="empty"><span class="big">📋</span>还没有进行中的做题记录</div>';
-  }
+  }).join('');
+  if (!active) active = '<div class="empty"><span class="big">📋</span>还没有进行中的做题记录</div>';
   var recIds = Object.keys(store.records);
   var done = recIds.length;
   var ok = recIds.filter(function(id){ return store.records[id].correct; }).length;
   var acc = done ? Math.round(ok / done * 100) : 0;
-  var hasStats = done > 0 || store.wrongs.size > 0 || !!sess || store.history.length > 0;
+  var hasStats = done > 0 || store.wrongs.size > 0 || activeItems.length > 0 || store.history.length > 0;
   var stats = '<div class="mini-card">' +
     '<div class="mini-title">做题统计<span>本机保存</span></div>' +
     '<div class="record-stats">' +
@@ -4634,7 +4981,7 @@ function renderRecords(){
       '<button class="btn ghost" data-action="screen" data-screen="stats">学习分析</button>' +
       '<button class="btn ghost danger" data-action="clear-records"' + (hasStats ? '' : ' disabled') + '>' + (S.confirmClearRecords ? '确认清空全部记录' : '清空全部做题记录') + '</button>' +
     '</div>' +
-    (S.confirmClearRecords ? '<div class="record-note">再点一次会删除做题统计、错题本、复习计划、当前进度、历史成绩和背题标记；收藏、导入的试卷、题目笔记、手写笔记和 AI 解析不受影响。</div>' : '<div class="record-note">清空会删除做题统计、错题本、复习计划、当前进度、历史成绩和背题标记；收藏、导入的试卷、题目笔记、手写笔记和 AI 解析不受影响。</div>') +
+    (S.confirmClearRecords ? '<div class="record-note">再点一次会删除做题统计、错题本（含错因和错误次数）、复习计划、各试卷的未完成进度、历史成绩和背题标记；收藏、导入的试卷、题目笔记、手写笔记和 AI 解析不受影响。</div>' : '<div class="record-note">清空会删除做题统计、错题本（含错因和错误次数）、复习计划、各试卷的未完成进度、历史成绩和背题标记；收藏、导入的试卷、题目笔记、手写笔记和 AI 解析不受影响。</div>') +
   '</div>';
   var historyHtml = '';
   if (store.history.length) {
@@ -4643,24 +4990,22 @@ function renderRecords(){
         var duration = (item.finishedAt && item.startedAt) ? fmtDuration(item.finishedAt - item.startedAt) : '';
         var summary = fmtDateTime(item.finishedAt) + ' · ' + modeLabel(item.mode) + ' · 得分 ' + item.score + '/' + item.max + ' · 错 ' + (item.wrong || 0) + ' 题' + (duration ? ' · 用时 ' + duration : '');
         var wrongQs = historyWrongQuestions(item);
-        var isRedoOpen = S.confirmRedoHistory === ('wrong:' + item.id) || S.confirmRedoHistory === ('all:' + item.id);
-        var isOpen = S.confirmDeleteHistory === item.id || isRedoOpen || S.openHistoryId === item.id;
+        var isOpen = S.confirmDeleteHistory === item.id || S.openHistoryId === item.id;
         var body = '<div class="record-actions history-actions">' +
-          '<button class="mini-btn" data-action="redo-history" data-id="' + item.id + '"' + (wrongQs.length ? '' : ' disabled') + '>' + (S.confirmRedoHistory === ('wrong:' + item.id) ? '确认重做错题' : '重做错题') + '</button>' +
-          '<button class="mini-btn" data-action="restart-history" data-id="' + item.id + '">' + (S.confirmRedoHistory === ('all:' + item.id) ? '确认再练一次' : '再练一次') + '</button>' +
+          '<button class="mini-btn" data-action="redo-history" data-id="' + item.id + '"' + (wrongQs.length ? '' : ' disabled') + '>重做错题</button>' +
+          '<button class="mini-btn" data-action="restart-history" data-id="' + item.id + '">再练一次</button>' +
           '<button class="mini-btn danger" data-action="delete-history" data-id="' + item.id + '">' + (S.confirmDeleteHistory === item.id ? '确认删除' : '删除这条') + '</button></div>' +
           '<div class="history-reviews" data-history-reviews="1"' + (isOpen ? ' data-loaded="1"' : '') + '>' + (isOpen ? renderHistoryReviews(item) : '') + '</div>';
         return '<details class="history-item" data-history-id="' + item.id + '"' + (isOpen ? ' open' : '') + '><summary><div class="history-main"><b>' + esc(item.title) + '</b><span>' + esc(summary) + '</span></div><span class="history-arrow">›</span></summary><div class="history-body">' + body + '</div></details>';
       }).join('') +
     '</div>';
   }
-  var redoWarn = S.confirmRedoHistory ? '<div class="record-warn">再点一次“确认重做”会覆盖当前做题记录。</div>' : '';
   return '<div class="app">' +
     '<div class="topbar"><button class="icon-btn" data-action="home">←</button>' +
       '<div class="top-title"><div>做题记录</div><span>进度和统计保存在本机</span></div>' +
       '<button class="chip" data-action="home">首页</button></div>' +
-    redoWarn + active + stats + historyHtml +
-    '<div class="foot-note">退出后进度会自动保留，下次可从这里继续；历史成绩可以回看解析、重做或删除。</div>' +
+    active + stats + historyHtml +
+    '<div class="foot-note">切换试卷不会清掉其他试卷的进度；退出后每套试卷都会保留，下次可从这里继续。历史成绩可以回看解析、重做或删除。</div>' +
   '</div>';
 }
 function renderHistoryReviews(item){
@@ -4672,12 +5017,13 @@ function renderHistoryReviews(item){
 
 /* ---------------- QUIZ ---------------- */
 function filterQuestions(){
+  ensureFilterState();
   var scope = S.filter.scope, examId = S.filter.examId, type = S.filter.type;
   var exams = examId === 'all' ? allExams() : [examOf(examId)].filter(Boolean);
   var out = [];
   exams.forEach(function(e){
     (e.questions || []).forEach(function(q){
-      if (type !== 'all' && q.typeLabel !== type) return;
+      if (type !== 'all' && (q.typeLabel || q.type) !== type) return;
       if (!String(q.answer || '').trim()) return;
       if (scope === 'unseen' && store.records[q.id]) return;
       if (scope === 'wrong' && !store.wrongs.has(q.id)) return;
@@ -4698,6 +5044,59 @@ function filterTypeLabels(){
     });
   });
   return out;
+}
+function ensureFilterState(){
+  if (!S.filter || typeof S.filter !== 'object') S.filter = {};
+  var f = S.filter;
+  if (['all','unseen','wrong','fav','review','unfamiliar'].indexOf(f.scope) < 0) f.scope = 'all';
+  if (!f.examId) f.examId = 'all';
+  if (!f.type) f.type = 'all';
+  if (['all','10','20','30','50','custom'].indexOf(String(f.count)) < 0) f.count = 'all';
+  var cc = parseInt(f.customCount, 10);
+  if (!(cc > 0)) cc = 20;
+  f.customCount = Math.max(1, Math.min(999, cc));
+  if (['practice','exam','recite'].indexOf(f.mode) < 0) f.mode = 'practice';
+  if (f.examId !== 'all' && !examOf(f.examId)) f.examId = 'all';
+  var labels = filterTypeLabels();
+  if (f.type !== 'all' && labels.indexOf(f.type) < 0) f.type = 'all';
+  return f;
+}
+function filterBaseExamId(){
+  ensureFilterState();
+  if (S.filter.examId !== 'all' && examOf(S.filter.examId)) return S.filter.examId;
+  if (examOf(S.examId)) return S.examId;
+  return firstExamId();
+}
+function filterCountWant(){
+  ensureFilterState();
+  var v = String(S.filter.count);
+  if (v === 'all') return -1;
+  if (v === 'custom') return Math.max(1, Number(S.filter.customCount) || 20);
+  var n = parseInt(v, 10);
+  return n > 0 ? n : -1;
+}
+function filterSelectedCount(available){
+  var have = Math.max(0, Number(available) || 0);
+  var want = filterCountWant();
+  if (want < 0) return have;
+  return Math.min(want, have);
+}
+function filterDrawSelection(){
+  var list = filterQuestions();
+  var have = list.length;
+  var want = filterSelectedCount(have);
+  if (want >= have) return { list:list.slice(), available:have, selected:have };
+  var idx = [];
+  for (var i = 0; i < have; i++) idx.push(i);
+  for (var j = idx.length - 1; j > 0; j--) {
+    var k = Math.floor(Math.random() * (j + 1));
+    var t = idx[j]; idx[j] = idx[k]; idx[k] = t;
+  }
+  idx = idx.slice(0, want).sort(function(a,b){ return a - b; });
+  return { list:idx.map(function(n){ return list[n]; }), available:have, selected:want };
+}
+function filterModeName(mode){
+  return mode === 'exam' ? '考试' : (mode === 'recite' ? '背题' : '练习');
 }
 function searchQuestions(term){
   var raw = String(term || '').trim().toLowerCase();
@@ -4763,27 +5162,22 @@ function renderSearchResults(){
   }).join('');
 }
 function renderSearch(){
-  var hasActive = !!(S.session || store.session);
   var sf = S.searchFilter || {};
   if (sf.examId !== 'all' && !examOf(sf.examId)) sf.examId = 'all';
+  var searchTypeLabels = filterTypeLabels();
+  if (sf.type !== 'all' && searchTypeLabels.indexOf(sf.type) < 0) sf.type = 'all';
+  if (['all','wrong','fav','unseen','review'].indexOf(sf.scope) < 0) sf.scope = 'all';
   var examOpts = '<option value="all"' + (sf.examId === 'all' ? ' selected' : '') + '>全部试卷</option>' +
     allExams().map(function(e){ return '<option value="' + e.id + '"' + (sf.examId === e.id ? ' selected' : '') + '>' + esc(e.title) + '</option>'; }).join('');
   var typeOpts = '<option value="all"' + (sf.type === 'all' ? ' selected' : '') + '>全部题型</option>' +
-    filterTypeLabels().map(function(t){ return '<option value="' + esc(t) + '"' + (sf.type === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
+    searchTypeLabels.map(function(t){ return '<option value="' + esc(t) + '"' + (sf.type === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
   var scopeOpts = [['all','全部'],['wrong','错题'],['fav','收藏'],['unseen','未做'],['review','复习中']].map(function(o){
     return '<option value="' + o[0] + '"' + (sf.scope === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
   }).join('');
-  var warn = '';
-  if (hasActive) {
-    warn = '<div class="record-warn">' + (S.confirmStart
-      ? '再点一次“做这题”会覆盖现有做题记录。'
-      : '还有未完成的做题记录，做这题会覆盖它；可先继续或到「做题记录」删除。') + '</div>';
-  }
   return '<div class="app">' +
     '<div class="topbar"><button class="icon-btn" data-action="home">←</button>' +
       '<div class="top-title"><div>搜索题目</div><span>关键词 + 试卷 / 题型 / 状态筛选</span></div>' +
       '<button class="chip" data-action="home">首页</button></div>' +
-    warn +
     '<div class="mini-card">' +
       '<input class="text-input search-input" data-search-input placeholder="输入题干关键词，例如：动作电位" value="' + esc(S.searchText || '') + '">' +
       '<div class="search-filters">' +
@@ -5398,13 +5792,23 @@ function renderStats(){
   }).join('');
   var weakCard = weak
     ? '<div class="mini-card"><div class="mini-title">下一步建议<span>薄弱题型</span></div>' +
-      '<div class="record-note">“' + esc(weak.label) + '”目前正确率 ' + weak.acc + '%，可以先按这个题型筛选练习。</div>' +
+      '<div class="record-note">“' + esc(weak.label) + '”目前正确率 ' + weak.acc + '%，可以先按这个题型随机组卷。</div>' +
       '<div class="record-actions"><button class="btn" data-action="weak-practice" data-type="' + esc(weak.label) + '">练这个题型</button>' +
       '<button class="btn ghost" data-action="screen" data-screen="wrong">去错题本</button></div></div>'
     : '<div class="mini-card"><div class="mini-title">下一步建议<span>暂无</span></div><div class="record-note">先做几道题，这里会显示正确率最低的题型。</div></div>';
+  var causeRows = wrongCauseDistribution();
+  var causeTotal = 0, causeMax = 0;
+  causeRows.forEach(function(row){ causeTotal += row.count; if (row.count > causeMax) causeMax = row.count; });
+  var causeCard = '<div class="mini-card"><div class="mini-title">错因分布<span>已标记 ' + causeTotal + ' 次</span></div>' +
+    (causeRows.length ? causeRows.map(function(row){
+      var width = causeMax > 0 ? Math.max(2, Math.round(row.count / causeMax * 100)) : 0;
+      return '<div class="stats-row"><div class="stats-row-head"><b>' + esc(row.reason.label) + '</b><span>' + row.questions + ' 题 · 共 ' + row.count + ' 次</span></div><div class="bar"><i style="width:' + width + '%"></i></div></div>';
+    }).join('') + '<div class="self-hint">只统计已标记错因的题，按历史错误次数累计（包含后来已经答对的题）。</div>'
+      : '<div class="self-hint">在错题本里给错题标记错因后，这里会显示分布。</div>') +
+  '</div>';
   return '<div class="app">' +
     '<div class="topbar"><button class="icon-btn" data-action="home">←</button>' +
-      '<div class="top-title"><div>学习分析</div><span>按题型、试卷和最近成绩统计</span></div>' +
+      '<div class="top-title"><div>学习分析</div><span>按题型、试卷、错因和最近成绩统计</span></div>' +
       '<button class="chip" data-action="home">首页</button></div>' +
     '<div class="stat-row">' +
       '<div class="stat"><b>' + done + '</b><span>已练题数</span></div>' +
@@ -5412,6 +5816,7 @@ function renderStats(){
       '<div class="stat"><b>' + store.wrongs.size + '</b><span>错题本</span></div>' +
     '</div>' +
     weakCard +
+    causeCard +
     '<div class="mini-card"><div class="mini-title">各题型正确率<span>' + typeStats.length + ' 类</span></div>' + (typeRows || '<div class="self-hint">还没有题型数据。</div>') + '</div>' +
     '<div class="mini-card"><div class="mini-title">各试卷正确率<span>' + exams.length + ' 套</span></div>' + examRows + '</div>' +
     '<div class="mini-card"><div class="mini-title">最近成绩<span>' + store.history.length + ' 次</span></div>' + (trendRows || '<div class="self-hint">还没有完成记录，练习或交卷后会显示在这里。</div>') + '</div>' +
@@ -5431,34 +5836,53 @@ function makeFilteredQuestions(list, newIdPrefix, renumber){
     return c;
   });
 }
-function startFilteredPractice(){
-  var list = filterQuestions();
-  if (!list.length) return;
-  var copies = makeFilteredQuestions(list, '', false);
+function startFilteredPaper(){
+  ensureFilterState();
+  var draw = filterDrawSelection();
+  if (!draw.selected) return;
+  var copies = makeFilteredQuestions(draw.list, '', false);
+  var mode = S.filter.mode;
+  var baseTitle = String(S.filterTitle || '').trim() || ('随机' + filterModeName(mode));
+  var paper = {
+    id:'filter' + Date.now().toString(36),
+    title:baseTitle + '（' + copies.length + '题）',
+    questions:copies,
+    custom:true,
+    returnTo:'filter',
+    minutes:examMinutesFor(filterBaseExamId())
+  };
   S.confirmStart = false;
-  startPaperSession({ id:'filter' + Date.now().toString(36), title:'筛选练习（' + copies.length + '题）', questions:copies, custom:true, returnTo:'filter' }, 'practice');
+  S.filterMsg = '';
+  startPaperSession(paper, mode);
 }
 function saveFilteredPaper(){
-  var list = filterQuestions();
-  if (!list.length) return;
+  ensureFilterState();
+  var draw = filterDrawSelection();
+  if (!draw.selected) return;
   var pid = 'my' + Date.now().toString(36);
   var baseTitle = String(S.filterTitle || '').trim() || '我的试卷';
-  var copies = makeFilteredQuestions(list, pid, true);
+  var copies = makeFilteredQuestions(draw.list, pid, true);
   store.custom.push({
-    id:pid, title:baseTitle + '（' + copies.length + '题）', questions:copies, custom:true, myPaper:true, createdAt:Date.now()
+    id:pid, title:baseTitle + '（' + copies.length + '题）', questions:copies, custom:true, myPaper:true, createdAt:Date.now(),
+    minutes:examMinutesFor(filterBaseExamId())
   });
-  S.examId = pid;
+  attachExamSession(pid);
   S.filterTitle = '';
-  S.filterMsg = '已保存为“' + baseTitle + '”，可以在首页试卷栏里开始练习或考试。';
+  S.filterMsg = '已保存为“' + baseTitle + '”（' + copies.length + '题），可以在首页试卷栏里开始练习或考试。';
   persist();
   render();
   window.scrollTo(0, 0);
 }
 function renderFilter(){
+  ensureFilterState();
   var list = filterQuestions();
   var types = filterTypeLabels();
-  var hasActive = !!(S.session || store.session);
   var scope = S.filter.scope;
+  var mode = S.filter.mode;
+  var modeName = filterModeName(mode);
+  var selectedCount = filterSelectedCount(list.length);
+  var baseExamId = filterBaseExamId();
+  var minutes = examMinutesFor(baseExamId);
   var scopeBtn = [['all','全部'], ['unseen','未做过'], ['wrong','错题'], ['fav','收藏'], ['review','复习中'], ['unfamiliar','背题待加强']].map(function(o){
     return '<button class="toggle-pill ' + (scope === o[0] ? 'on' : '') + '" data-action="filter-scope" data-scope="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
@@ -5466,27 +5890,43 @@ function renderFilter(){
     allExams().map(function(e){ return '<option value="' + e.id + '"' + (S.filter.examId === e.id ? ' selected' : '') + '>' + esc(e.title) + '</option>'; }).join('');
   var typeOpts = '<option value="all"' + (S.filter.type === 'all' ? ' selected' : '') + '>全部题型</option>' +
     types.map(function(t){ return '<option value="' + esc(t) + '"' + (S.filter.type === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
-  var startText = S.confirmStart ? '确认开始筛选练习' : '开始筛选练习';
-  var warn = '';
-  if (hasActive) {
-    warn = '<div class="record-warn">' + (S.confirmStart
-      ? '再点一次“确认开始”会覆盖现有做题记录。'
-      : '还有未完成的做题记录，开始筛选练习会覆盖它；可先继续或到「做题记录」删除。') + '</div>';
+  var countOpts = [['all','全部'],['10','10 题'],['20','20 题'],['30','30 题'],['50','50 题'],['custom','自定义']].map(function(o){
+    return '<option value="' + o[0] + '"' + (String(S.filter.count) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+  }).join('');
+  var modeOpts = [['practice','⚡ 练习'],['exam','📝 考试'],['recite','📖 背题']].map(function(o){
+    return '<button class="toggle-pill ' + (mode === o[0] ? 'on' : '') + '" data-action="filter-mode" data-mode="' + o[0] + '" aria-pressed="' + (mode === o[0] ? 'true' : 'false') + '">' + o[1] + '</button>';
+  }).join('');
+  var startVerb = '开始随机' + modeName;
+  var startText = startVerb + '（' + selectedCount + '题）';
+  var resultNote;
+  if (!list.length) resultNote = '没有符合条件的题目，请调整条件。';
+  else if (selectedCount < list.length) resultNote = '符合条件的 ' + list.length + ' 题中，随机抽 ' + selectedCount + ' 题；';
+  else resultNote = '符合条件的 ' + list.length + ' 题全部进入本卷；';
+  if (list.length) {
+    if (mode === 'exam') resultNote += '按' + (S.filter.examId === 'all' ? '当前试卷' : '所选试卷') + '时长计时 ' + minutes + ' 分钟。';
+    else if (mode === 'recite') resultNote += '背题模式直接显示答案和解析。';
+    else resultNote += '练习模式确认后看对错和解析。';
   }
   return '<div class="app">' +
     '<div class="topbar"><button class="icon-btn" data-action="home">←</button>' +
-      '<div class="top-title"><div>筛选练习</div><span>按试卷、题型和做题情况筛选</span></div>' +
+      '<div class="top-title"><div>随机组卷</div><span>按范围抽题，可练习、考试或保存为试卷</span></div>' +
       '<button class="chip" data-action="home">首页</button></div>' +
-    warn +
     '<div class="mini-card">' +
-      '<div class="mini-title">筛选条件<span>' + list.length + ' 题</span></div>' +
+      '<div class="mini-title">组卷条件<span>筛选到 ' + list.length + ' 题</span></div>' +
       '<div class="edit-label">范围</div><div class="setting-pills">' + scopeBtn + '</div>' +
       '<div class="edit-label">试卷</div><select class="text-input" data-filter-exam>' + examOpts + '</select>' +
       '<div class="edit-label">题型</div><select class="text-input" data-filter-type>' + typeOpts + '</select>' +
+      '<div class="edit-label">抽题数量</div>' +
+      '<div class="filter-count-row">' +
+        '<select class="text-input" data-filter-count>' + countOpts + '</select>' +
+        (String(S.filter.count) === 'custom' ? '<input class="text-input filter-custom-count" type="number" min="1" max="999" inputmode="numeric" data-filter-count-custom value="' + S.filter.customCount + '" aria-label="自定义抽题数量">' : '') +
+      '</div>' +
+      '<div class="edit-label">开始方式</div><div class="setting-pills">' + modeOpts + '</div>' +
+      (mode === 'exam' ? '<div class="self-hint">考试按' + (S.filter.examId === 'all' ? '当前试卷' : '所选试卷') + '时长计时：' + minutes + ' 分钟；可在「我的 → 做题」调整。</div>' : '') +
     '</div>' +
     '<div class="mini-card">' +
-      '<div class="mini-title">筛选结果<span>' + list.length + ' 题</span></div>' +
-      '<div class="record-note">符合条件的题目会进入新的练习，仍然在同一题型内部随机。</div>' +
+      '<div class="mini-title">组卷结果<span>抽 ' + selectedCount + ' 题</span></div>' +
+      '<div class="record-note">' + esc(resultNote) + '</div>' +
       '<input class="text-input" data-filter-title placeholder="给这张试卷起个名字（可选）" value="' + esc(S.filterTitle || '') + '">' +
       (S.filterMsg ? '<div class="record-note">' + esc(S.filterMsg) + '</div>' : '') +
       '<div class="record-actions">' +
@@ -5549,7 +5989,7 @@ function quizAnswerBody(q, ans, isPractice, isRecite, ex){
       '<button class="selfbtn ' + (reciteMark === 'known' ? 'on ok' : '') + '" data-action="recite-mark" data-id="' + q.id + '" data-val="known">已掌握</button>' +
       '<button class="selfbtn ' + (reciteMark === 'weak' ? 'on bad' : '') + '" data-action="recite-mark" data-id="' + q.id + '" data-val="weak">待加强</button>' +
       '</div>' +
-      '<div class="self-hint">' + (reciteMark === 'known' ? '已标记为掌握。' : (reciteMark === 'weak' ? '已标记为待加强，可在筛选练习里只看这类。' : '背完后标记一下，方便下次只看不熟的。')) + '</div>';
+      '<div class="self-hint">' + (reciteMark === 'known' ? '已标记为掌握。' : (reciteMark === 'weak' ? '已标记为待加强，可在随机组卷里只看这类。' : '背完后标记一下，方便下次只看不熟的。')) + '</div>';
   } else if (isObjective(q)) {
     body = optionsHtml(q, ans, isPractice);
     if (q.type === 'multi' && !isPractice) {
@@ -5895,15 +6335,116 @@ function renderReview(){
 }
 
 /* ---------------- WRONG / FAV ---------------- */
+function ensureWrongFilter(){
+  if (!S.wrongFilter || typeof S.wrongFilter !== 'object') S.wrongFilter = {};
+  var wf = S.wrongFilter;
+  var valid = ['all','none'];
+  WRONG_REASONS.forEach(function(r){ valid.push(r.id); });
+  if (valid.indexOf(wf.reason) < 0) wf.reason = 'all';
+  if (['source','recent','count'].indexOf(wf.sort) < 0) wf.sort = 'source';
+  wf.repeat = !!wf.repeat;
+  return wf;
+}
+function wrongMetaFor(qid){
+  var r = store.records && store.records[qid];
+  var inWrong = !!(store.wrongs && store.wrongs.has(qid));
+  var count = r ? Math.max(0, Number(r.wrongCount) || 0) : 0;
+  if (count <= 0 && inWrong) count = 1;
+  return {
+    wrongCount: count,
+    lastWrongAt: r ? (Number(r.lastWrongAt) || 0) : 0,
+    errorReason: r ? String(r.errorReason || '') : '',
+    inWrong: inWrong
+  };
+}
+function wrongbookItems(){
+  var items = [];
+  allExams().forEach(function(e){
+    (e.questions || []).forEach(function(q){
+      if (store.wrongs.has(q.id)) items.push({ ex:e, q:q });
+    });
+  });
+  return items;
+}
+function filterWrongItems(items){
+  var wf = ensureWrongFilter();
+  var out = items.filter(function(it){
+    var meta = wrongMetaFor(it.q.id);
+    if (wf.reason === 'none') { if (meta.errorReason) return false; }
+    else if (wf.reason !== 'all' && meta.errorReason !== wf.reason) return false;
+    if (wf.repeat && meta.wrongCount < 2) return false;
+    return true;
+  });
+  out.sort(function(a, b){
+    var ma = wrongMetaFor(a.q.id), mb = wrongMetaFor(b.q.id);
+    if (wf.sort === 'recent') {
+      if (mb.lastWrongAt !== ma.lastWrongAt) return mb.lastWrongAt - ma.lastWrongAt;
+      if (mb.wrongCount !== ma.wrongCount) return mb.wrongCount - ma.wrongCount;
+    } else if (wf.sort === 'count') {
+      if (mb.wrongCount !== ma.wrongCount) return mb.wrongCount - ma.wrongCount;
+      if (mb.lastWrongAt !== ma.lastWrongAt) return mb.lastWrongAt - ma.lastWrongAt;
+    }
+    return 0;
+  });
+  return out;
+}
+function wrongFiltersActive(){
+  var wf = ensureWrongFilter();
+  return wf.reason !== 'all' || wf.repeat;
+}
+function wrongReasonCounts(items){
+  var counts = { all:items.length, none:0 };
+  WRONG_REASONS.forEach(function(r){ counts[r.id] = 0; });
+  items.forEach(function(it){
+    var reason = wrongMetaFor(it.q.id).errorReason;
+    if (reason && counts[reason] !== undefined) counts[reason] += 1;
+    else counts.none += 1;
+  });
+  return counts;
+}
+function wrongReasonPickerHtml(q){
+  var current = wrongMetaFor(q.id).errorReason;
+  var btns = WRONG_REASONS.map(function(r){
+    return '<button type="button" class="toggle-pill' + (current === r.id ? ' on' : '') + '" data-action="wrong-reason" data-id="' + esc(q.id) + '" data-reason="' + r.id + '" aria-pressed="' + (current === r.id ? 'true' : 'false') + '">' + r.label + '</button>';
+  }).join('');
+  if (current) btns += '<button type="button" class="toggle-pill" data-action="wrong-reason" data-id="' + esc(q.id) + '" data-reason="" aria-pressed="false">清除</button>';
+  return '<div class="wrong-reason-picker">' +
+    '<div class="edit-label">错因</div>' +
+    '<div class="setting-pills">' + btns + '</div>' +
+    '<div class="self-hint">选一个最接近的错因；不选也可以。</div>' +
+  '</div>';
+}
+function wrongCauseDistribution(){
+  var buckets = {};
+  WRONG_REASONS.forEach(function(r){ buckets[r.id] = { reason:r, count:0, questions:0 }; });
+  Object.keys(store.records || {}).forEach(function(id){
+    var rec = store.records[id];
+    if (!rec || typeof rec !== 'object') return;
+    var count = Number(rec.wrongCount) || 0;
+    if (!(count > 0)) return;
+    var info = wrongReasonInfo(rec.errorReason);
+    if (!info) return;
+    buckets[info.id].count += count;
+    buckets[info.id].questions += 1;
+  });
+  var rows = [];
+  WRONG_REASONS.forEach(function(r){ if (buckets[r.id].count > 0) rows.push(buckets[r.id]); });
+  rows.sort(function(a, b){ return b.count - a.count; });
+  return rows;
+}
+
 function renderList(kind){
   var isWrong = kind === 'wrong';
   var ids = isWrong ? store.wrongs : store.favs;
-  var items = [];
+  var baseItems = [];
   allExams().forEach(function(e){
-    e.questions.forEach(function(q){
-      if (ids.has(q.id)) items.push({ ex:e, q:q });
+    (e.questions || []).forEach(function(q){
+      if (ids.has(q.id)) baseItems.push({ ex:e, q:q });
     });
   });
+  var wf = ensureWrongFilter();
+  var items = isWrong ? filterWrongItems(baseItems) : baseItems;
+  var reasonCounts = isWrong ? wrongReasonCounts(baseItems) : null;
   var limit = Math.max(30, Number(S.listLimit) || 30);
   var shown = items.slice(0, limit);
   var moreHtml = items.length > shown.length ? '<button class="btn ghost block" data-action="more-list">加载更多（还有 ' + (items.length - shown.length) + ' 题）</button>' : '';
@@ -5925,27 +6466,67 @@ function renderList(kind){
       handwritingHtml(q.id, drawOpen) +
       aiExplainHtml(q.id, true);
   }
+  var filterCard = '';
+  if (isWrong && baseItems.length) {
+    var reasonOpts = '<option value="all"' + (wf.reason === 'all' ? ' selected' : '') + '>全部错因（' + baseItems.length + '）</option>' +
+      '<option value="none"' + (wf.reason === 'none' ? ' selected' : '') + '>未标记（' + reasonCounts.none + '）</option>' +
+      WRONG_REASONS.map(function(r){
+        return '<option value="' + r.id + '"' + (wf.reason === r.id ? ' selected' : '') + '>' + r.label + '（' + (reasonCounts[r.id] || 0) + '）</option>';
+      }).join('');
+    var sortBtns = [['source','原卷顺序'],['recent','最近错误'],['count','错误最多']].map(function(o){
+      return '<button type="button" class="toggle-pill' + (wf.sort === o[0] ? ' on' : '') + '" data-action="wrong-sort" data-sort="' + o[0] + '">' + o[1] + '</button>';
+    }).join('');
+    var activeFilters = wrongFiltersActive();
+    filterCard = '<div class="mini-card wrong-filter-card">' +
+      '<div class="mini-title">错题筛选<span>显示 ' + items.length + ' / 共 ' + baseItems.length + ' 题</span></div>' +
+      '<div class="edit-label">错因</div>' +
+      '<select class="text-input" data-wrong-reason-filter>' + reasonOpts + '</select>' +
+      '<div class="edit-label">排序</div>' +
+      '<div class="setting-pills">' + sortBtns + '</div>' +
+      '<div class="record-actions">' +
+        '<button type="button" class="toggle-pill' + (wf.repeat ? ' on' : '') + '" data-action="wrong-repeat" aria-pressed="' + (wf.repeat ? 'true' : 'false') + '">只看反复错（≥2次）</button>' +
+        (activeFilters && items.length ? '<button type="button" class="mini-btn" data-action="redo-wrong-filtered">重做筛选结果（' + items.length + ' 题）</button>' : '') +
+        (activeFilters ? '<button type="button" class="mini-btn" data-action="clear-wrong-filters">清除筛选</button>' : '') +
+      '</div>' +
+    '</div>';
+  }
+  var redoAllHtml = (isWrong && baseItems.length)
+    ? '<div class="redo-all"><button class="btn block orange" data-action="redo-wrong">全部错题重做（' + baseItems.length + ' 题）</button></div>'
+    : '';
   var body;
-  if (!items.length) {
+  if (!baseItems.length) {
     body = '<div class="empty"><span class="big">' + (isWrong ? '🎉' : '⭐') + '</span>' +
       (isWrong ? '还没有错题，继续保持！' : '还没有收藏题目，点题目右上角的星号收藏。') + '</div>';
   } else if (isWrong) {
-    body = '<div class="redo-all"><button class="btn block orange" data-action="redo-wrong">全部错题重做（' + items.length + ' 题）</button></div>' +
-      shown.map(function(it){
-        var q = it.q;
-        return '<div class="list-item">' +
-          '<button class="redo-item" data-action="redo-one" data-id="' + q.id + '">' +
-            '<span class="list-tag">' + esc(it.ex.title) + ' · 第 ' + q.num + ' 题 · ' + esc(q.typeLabel || q.type || '') + '</span>' +
-            '<span class="list-stem">' + esc(q.stem) + '</span>' +
-            '<span class="redo-cta">重做这题 ›</span>' +
-          '</button>' +
-          questionImageHtml(q, 'list-img') +
-          '<details class="list-details"' + (S.openListId === ('wrong:' + q.id) ? ' open' : '') + '><summary>查看答案 / 解析</summary>' +
-            '<div class="list-body">' + answerTextFor(q) +
-            '<button class="mini-btn" data-action="unwrong" data-id="' + q.id + '">移出错题本</button></div>' +
-          '</details>' +
-        '</div>';
-      }).join('') + moreHtml;
+    var wrongRows = shown.map(function(it){
+      var q = it.q;
+      var meta = wrongMetaFor(q.id);
+      var reasonText = meta.errorReason ? wrongReasonLabel(meta.errorReason) : '未标记错因';
+      return '<div class="list-item">' +
+        '<button class="redo-item" data-action="redo-one" data-id="' + q.id + '">' +
+          '<span class="list-tag">' + esc(it.ex.title) + ' · 第 ' + q.num + ' 题 · ' + esc(q.typeLabel || q.type || '') + '</span>' +
+          '<span class="list-stem">' + esc(q.stem) + '</span>' +
+          '<span class="redo-cta">重做这题 ›</span>' +
+        '</button>' +
+        '<div class="wrong-meta">' +
+          '<span class="wrong-count">错过 ' + meta.wrongCount + ' 次</span>' +
+          (meta.lastWrongAt ? '<span>最近 ' + esc(fmtDateTime(meta.lastWrongAt)) + '</span>' : '') +
+          '<span class="wrong-reason-tag' + (meta.errorReason ? '' : ' none') + '">' + esc(reasonText) + '</span>' +
+        '</div>' +
+        questionImageHtml(q, 'list-img') +
+        '<details class="list-details"' + (S.openListId === ('wrong:' + q.id) ? ' open' : '') + '><summary>查看答案 / 解析</summary>' +
+          '<div class="list-body">' +
+            wrongReasonPickerHtml(q) +
+            answerTextFor(q) +
+            '<button class="mini-btn" data-action="unwrong" data-id="' + q.id + '">移出错题本</button>' +
+          '</div>' +
+        '</details>' +
+      '</div>';
+    }).join('');
+    body = filterCard + redoAllHtml +
+      (shown.length ? wrongRows + moreHtml
+        : '<div class="empty"><span class="big">🔎</span>当前筛选没有错题。' +
+          (wrongFiltersActive() ? '<div><button class="mini-btn" data-action="clear-wrong-filters">清除筛选</button></div>' : '') + '</div>');
   } else {
     body = shown.map(function(it){
       var q = it.q;
@@ -5958,7 +6539,7 @@ function renderList(kind){
   }
   return '<div class="app">' +
     '<div class="topbar"><button class="icon-btn" data-action="home">←</button>' +
-      '<div class="top-title"><div>' + title + '</div><span>共 ' + items.length + ' 题</span></div>' +
+      '<div class="top-title"><div>' + title + '</div><span>共 ' + baseItems.length + ' 题</span></div>' +
       '<button class="chip" data-action="home">首页</button></div>' +
     body +
   '</div>';
@@ -6933,7 +7514,7 @@ function renderImport(){
         '<button class="btn ghost" data-action="choose-backup">导入备份（JSON）</button>' +
       '</div>' +
       '<input class="hidden" id="backupFile" type="file" accept=".json,application/json" data-backup-file>' +
-      '<div class="self-hint">备份包含导入的试卷、做题进度、错题本、复习计划、题目笔记、手写笔记、AI 解析、答题打卡、收藏、历史成绩、背题标记和设置；AI 接口配置（含 API Key）也会包含，请不要分享备份文件。</div>' +
+      '<div class="self-hint">备份包含导入的试卷、各试卷的未完成进度、做题进度、错题本（含错因和错误次数）、复习计划、备考计划、题目笔记、手写笔记、AI 解析、答题打卡、收藏、历史成绩、背题标记和设置；AI 接口配置（含 API Key）也会包含，请不要分享备份文件。</div>' +
       '<div class="self-hint">上次备份：' + (lastBackupAt ? fmtDateTime(lastBackupAt) : '还没有备份') + '。</div>' +
     '</div>' +
     '<div class="mini-card">' +
@@ -7173,7 +7754,7 @@ function confirmPreview(){
     target.title = editingExam.title;
     target.questions = editingExam.questions;
     target.minutes = editingExam.minutes;
-    S.examId = target.id;
+    attachExamSession(target.id);
     S.importTitle = ''; S.importText = ''; S.importRawText = ''; S.importName = ''; S.importMsg = ''; S.docxImages = {};
     S.previewExams = null; S.previewMsg = ''; S.previewNotice = ''; S.previewAiLoading = false; S.previewReturn = ''; S.previewEditId = null; S.editRef = null; S.editMsg = '';
     persist();
@@ -7191,7 +7772,7 @@ function confirmPreview(){
     titles.push(title);
     store.custom.push(ex);
   });
-  S.examId = exams[0].id;
+  attachExamSession(exams[0].id);
   S.importTitle = ''; S.importText = ''; S.importRawText = ''; S.importName = ''; S.importMsg = ''; S.docxImages = {};
   S.previewExams = null; S.previewMsg = ''; S.previewNotice = ''; S.previewAiLoading = false; S.previewReturn = ''; S.previewEditId = null; S.editRef = null; S.editMsg = '';
   persist();
@@ -7367,6 +7948,12 @@ function backupFileStamp(ts){
 }
 function exportBackup(){
   var exportedAt = Date.now();
+  syncActiveSession();
+  if (store.settings) {
+    store.settings.examId = S.examId;
+    store.settings.mode = S.mode;
+    store.settings.lastSessionKey = S.session ? sessionKeyFor(S.session) : '';
+  }
   var dataSettings = {};
   var src = store.settings || {};
   for (var sk in src) if (Object.prototype.hasOwnProperty.call(src, sk)) dataSettings[sk] = src[sk];
@@ -7374,7 +7961,7 @@ function exportBackup(){
   var payload = {
     app:'千题渡', version:2, exportedAt:new Date(exportedAt).toISOString(),
     custom:store.custom, records:store.records, wrongs:Array.from(store.wrongs), favs:Array.from(store.favs),
-    session:S.session, history:store.history, settings:dataSettings, recite:store.recite, review:store.review, notes:store.notes, daily:store.daily, drawings:store.drawings, aiExplains:store.aiExplains, ai:store.ai
+    session:S.session, sessions:store.sessions, history:store.history, settings:dataSettings, recite:store.recite, review:store.review, notes:store.notes, daily:store.daily, drawings:store.drawings, aiExplains:store.aiExplains, ai:store.ai
   };
   var filename = '千题渡-完整备份-' + backupFileStamp(exportedAt) + '.json';
   S.backupMsg = '';
@@ -7407,19 +7994,29 @@ function backupIdsAreUnsafe(data){
     return !!ex && typeof ex === 'object' && !Array.isArray(ex) &&
       safeBackupId(ex.id) && safeQuestions(ex.questions);
   }
+  function sessionUnsafe(sess){
+    if (!sess || typeof sess !== 'object' || Array.isArray(sess)) return true;
+    if (!safeBackupId(sess.id) || !safeBackupId(sess.examId)) return true;
+    if (sess.mode != null && ['practice','exam','recite'].indexOf(sess.mode) < 0) return true;
+    if (sess.idx != null && (typeof sess.idx !== 'number' || !isFinite(sess.idx) || sess.idx < 0)) return true;
+    if (sess.paper && !safeExam(sess.paper)) return true;
+    if (sess.order != null && (!Array.isArray(sess.order) || !sess.order.every(safeBackupId))) return true;
+    if (sess.answers != null && (typeof sess.answers !== 'object' || Array.isArray(sess.answers))) return true;
+    return false;
+  }
   if (Array.isArray(data.custom) && !data.custom.every(safeExam)) return true;
   if (Array.isArray(data.history) && !data.history.every(function(item){
     return !!item && typeof item === 'object' && !Array.isArray(item) &&
       safeBackupId(item.id) && safeQuestions(item.questions || []);
   })) return true;
-  if (data.session) {
-    if (typeof data.session !== 'object' || Array.isArray(data.session)) return true;
-    if (!safeBackupId(data.session.id) || !safeBackupId(data.session.examId)) return true;
-    if (data.session.mode != null && ['practice','exam','recite'].indexOf(data.session.mode) < 0) return true;
-    if (data.session.idx != null && (typeof data.session.idx !== 'number' || !isFinite(data.session.idx) || data.session.idx < 0)) return true;
-    if (data.session.paper && !safeExam(data.session.paper)) return true;
-    if (data.session.order != null && (!Array.isArray(data.session.order) || !data.session.order.every(safeBackupId))) return true;
-    if (data.session.answers != null && (typeof data.session.answers !== 'object' || Array.isArray(data.session.answers))) return true;
+  if (data.session && sessionUnsafe(data.session)) return true;
+  if (data.sessions != null) {
+    if (typeof data.sessions !== 'object' || Array.isArray(data.sessions)) return true;
+    var sessionKeys = Object.keys(data.sessions);
+    for (var si = 0; si < sessionKeys.length; si++) {
+      if (!/^(?:e|p):[A-Za-z0-9_.-]{1,120}$/.test(sessionKeys[si])) return true;
+      if (sessionUnsafe(data.sessions[sessionKeys[si]])) return true;
+    }
   }
   if (Array.isArray(data.wrongs) && !data.wrongs.every(safeBackupId)) return true;
   if (Array.isArray(data.favs) && !data.favs.every(safeBackupId)) return true;
@@ -7439,7 +8036,7 @@ function acceptBackupText(text){
     var data = JSON.parse(String(text || ''));
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('不是有效的千题渡备份文件');
     if (data.app && data.app !== '千题渡') throw new Error('这不是千题渡的备份文件');
-    var backupFields = ['records','history','session','settings','recite','review','notes','daily','drawings','aiExplains','ai','wrongs','favs'];
+    var backupFields = ['records','history','session','sessions','settings','recite','review','notes','daily','drawings','aiExplains','ai','wrongs','favs'];
     var hasBackupField = false;
     for (var bi = 0; bi < backupFields.length; bi++) {
       if (Object.prototype.hasOwnProperty.call(data, backupFields[bi])) { hasBackupField = true; break; }
@@ -7464,8 +8061,17 @@ function applyBackupData(data){
   if (data.records && typeof data.records === 'object') store.records = data.records;
   if (Array.isArray(data.wrongs)) store.wrongs = new Set(data.wrongs);
   if (Array.isArray(data.favs)) store.favs = new Set(data.favs);
-  if (has('session')) store.session = data.session || null;
-  if (store.session && (!store.session.answers || typeof store.session.answers !== 'object' || Array.isArray(store.session.answers))) store.session.answers = {};
+  if (has('sessions') || has('session')) {
+    store.sessions = {};
+    if (data.sessions && typeof data.sessions === 'object' && !Array.isArray(data.sessions)) {
+      Object.keys(data.sessions).forEach(function(k){
+        var s = cleanStoredSession(data.sessions[k]);
+        var sk = s ? sessionKeyFor(s) : '';
+        if (sk) store.sessions[sk] = s;
+      });
+    }
+    store.session = has('session') && data.session ? cleanStoredSession(data.session) : null;
+  }
   if (Array.isArray(data.history)) store.history = data.history;
   if (data.settings && typeof data.settings === 'object') store.settings = data.settings;
   if (store.settings.historyImages !== true) stripHistoryImages(store.history);
@@ -7475,6 +8081,8 @@ function applyBackupData(data){
   if (data.daily && typeof data.daily === 'object') store.daily = data.daily;
   if (data.drawings && typeof data.drawings === 'object') store.drawings = data.drawings;
   if (data.aiExplains && typeof data.aiExplains === 'object') store.aiExplains = data.aiExplains;
+  normalizeExamDateSettings();
+  normalizeWrongMeta();
   migrateDailyFromRecords();
   if (data.ai && typeof data.ai === 'object') {
     store.ai = {
@@ -7485,22 +8093,12 @@ function applyBackupData(data){
     };
   }
   cleanupOrphanProgress();
-  S.session = store.session;
+  normalizeSessions();
+  chooseInitialSession();
   S.shufflePractice = store.settings.shufflePractice !== false;
   S.shuffleExam = !!store.settings.shuffleExam;
   S.examMinutes = Number(store.settings.examMinutes) || 30;
   applyDisplaySettings();
-  if (S.session) {
-    S.mode = S.session.mode;
-    if (examOf(S.session.examId)) S.examId = S.session.examId;
-    var bex = S.session.paper || examOf(S.session.examId);
-    S.idx = bex ? Math.min(S.session.idx || 0, bex.questions.length - 1) : 0;
-  }
-  if (S.session && !S.session.paper && !examOf(S.session.examId)) { store.session = null; S.session = null; }
-  if (!S.session) {
-    if (store.settings.examId && examOf(store.settings.examId)) S.examId = store.settings.examId;
-    if (['practice', 'exam', 'recite'].indexOf(store.settings.mode) >= 0) S.mode = store.settings.mode;
-  }
   S.ocrFrom = Math.max(1, Math.min(500, Number(store.settings.ocrFrom) || 1));
   S.ocrTo = Math.max(S.ocrFrom, Math.min(500, Number(store.settings.ocrTo) || 10));
   if (!examOf(S.examId)) S.examId = firstExamId();
@@ -7528,8 +8126,16 @@ function removeCustom(id){
     delete store.aiExplains[q.id];
   });
   store.custom = store.custom.filter(function(e){ return e.id !== id; });
-  if (store.session && store.session.examId === id) { store.session = null; S.session = null; }
-  if (S.examId === id) S.examId = firstExamId();
+  try { if (store.settings && store.settings.examDates) delete store.settings.examDates[id]; } catch(e) {}
+  var removedLoaded = false;
+  Object.keys(store.sessions || {}).forEach(function(k){
+    var s = store.sessions[k];
+    if (!s || s.paper || s.examId !== id) return;
+    if (S.session === s) removedLoaded = true;
+    delete store.sessions[k];
+  });
+  if (removedLoaded) S.session = null;
+  if (S.examId === id) attachExamSession(firstExamId());
   S.sheet = false;
   persist();
   render();
@@ -7757,7 +8363,14 @@ function handleMainClick(e){
     render();
     return;
   }
-  if (act === 'pick-exam') { S.examPickerOpen = false; S.examPickerSearch = ''; S.examId = el.dataset.id; S.confirmStart = false; persist(); render(); return; }
+  if (act === 'pick-exam') {
+    S.examPickerOpen = false;
+    S.examPickerSearch = '';
+    attachExamSession(el.dataset.id);
+    persist();
+    render();
+    return;
+  }
   if (act === 'pick-mode') {
     S.mode = el.dataset.mode;
     S.confirmStart = false;
@@ -7785,8 +8398,26 @@ function handleMainClick(e){
     setTimeout(function(){ S.shufflePulse = ''; }, 520);
     return;
   }
+  if (act === 'clear-exam-date') {
+    try {
+      if (S.examId && store.settings && store.settings.examDates) delete store.settings.examDates[S.examId];
+    } catch(e) {}
+    persist();
+    render();
+    return;
+  }
   if (act === 'filter-scope') {
+    ensureFilterState();
     S.filter.scope = el.dataset.scope;
+    S.confirmStart = false;
+    S.filterMsg = '';
+    render();
+    return;
+  }
+  if (act === 'filter-mode') {
+    ensureFilterState();
+    var fm = el.dataset.mode;
+    S.filter.mode = (fm === 'exam' || fm === 'recite') ? fm : 'practice';
     S.confirmStart = false;
     S.filterMsg = '';
     render();
@@ -7802,11 +8433,6 @@ function handleMainClick(e){
   if (act === 'daily-review') {
     var due = dueReviewItems();
     if (!due.length) return;
-    if ((S.session || store.session) && !S.confirmStart) {
-      S.confirmStart = true;
-      render();
-      return;
-    }
     S.confirmStart = false;
     var dueCopies = due.map(function(it){
       var c = {};
@@ -7819,13 +8445,8 @@ function handleMainClick(e){
     return;
   }
   if (act === 'start-filter') {
-    if ((S.session || store.session) && !S.confirmStart) {
-      S.confirmStart = true;
-      render();
-      return;
-    }
     S.confirmStart = false;
-    startFilteredPractice();
+    startFilteredPaper();
     return;
   }
   if (act === 'open-tools') { S.toolsSheet = true; render(); return; }
@@ -7881,7 +8502,7 @@ function handleMainClick(e){
       return;
     }
     if (!canOverwrite(modeVerb(S.mode))) return;
-    if (!homeStartActiveMatch() && (S.session || store.session)) {
+    if (!homeStartActiveMatch() && findCurrentExamSession()) {
       S.confirmStart = false;
       S.homeStartDialog = 'overwrite';
       render();
@@ -7901,22 +8522,21 @@ function handleMainClick(e){
     return;
   }
   if (act === 'resume') {
-    var saved = S.session || store.session;
+    var saved = el.dataset.key ? (store.sessions && store.sessions[el.dataset.key]) : null;
+    if (!saved) saved = currentHomeSession() || S.session || store.session;
     if (!saved) return;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
     var srex = saved.paper || examOf(saved.examId);
-    if (!srex) { S.session = null; store.session = null; S.confirmStart = false; persist(); render(); return; }
+    if (!srex) { forgetSession(saved); store.session = S.session || null; S.confirmStart = false; persist(); render(); return; }
     S.confirmSubmit = false;
     S.confirmStart = false;
     S.confirmDeleteSession = false;
     S.confirmClearRecords = false;
-    S.session = saved;
-    if (examOf(saved.examId)) S.examId = saved.examId;
-    S.mode = saved.mode;
+    activateSession(saved);
     S.idx = Math.min(saved.idx || 0, srex.questions.length - 1);
     S.screen = saved.submitted ? 'result' : 'quiz';
     S.sheet = false;
-    render(); window.scrollTo(0, 0); return;
+    persist(); render(); window.scrollTo(0, 0); return;
   }
   if (act === 'home') {
     if (S.screen === 'guide') store.settings.guideSeen = true;
@@ -7949,7 +8569,7 @@ function handleMainClick(e){
     return;
   }
   if (act === 'weak-practice') {
-    S.filter = { scope:'all', examId:'all', type:el.dataset.type };
+    S.filter = { scope:'all', examId:'all', type:el.dataset.type, count:'all', customCount:20, mode:'practice' };
     S.filterMsg = '';
     S.filterTitle = '';
     S.confirmStart = false;
@@ -7961,11 +8581,15 @@ function handleMainClick(e){
     return;
   }
   if (act === 'delete-session') {
-    var ds = S.session || store.session;
+    var dsKey = el.dataset.key || '';
+    var ds = dsKey ? (store.sessions && store.sessions[dsKey]) : null;
+    if (!ds) ds = S.session || store.session;
     if (!ds) return;
-    if (!S.confirmDeleteSession) { S.confirmDeleteSession = true; render(); return; }
+    var dsConfirmKey = dsKey || sessionKeyFor(ds);
+    if (S.confirmDeleteSession !== dsConfirmKey) { S.confirmDeleteSession = dsConfirmKey; render(); return; }
     S.confirmDeleteSession = false;
-    S.session = null; store.session = null;
+    forgetSession(ds);
+    store.session = S.session || null;
     persist(); render(); window.scrollTo(0, 0); return;
   }
   if (act === 'delete-history') {
@@ -7984,12 +8608,6 @@ function handleMainClick(e){
     if (!ritem) return;
     var rqs = rkind === 'wrong' ? historyWrongQuestions(ritem) : (ritem.questions || []);
     if (!rqs.length) return;
-    if ((S.session || store.session) && S.confirmRedoHistory !== (rkind + ':' + ritem.id)) {
-      S.confirmRedoHistory = rkind + ':' + ritem.id;
-      S.confirmDeleteHistory = '';
-      render();
-      return;
-    }
     S.confirmRedoHistory = '';
     startHistoryPractice(ritem, rqs.map(hydrateHistoryQuestion), (rkind === 'wrong' ? '历史错题（' : '历史再练（') + rqs.length + '题）');
     return;
@@ -8000,6 +8618,7 @@ function handleMainClick(e){
     S.confirmDeleteSession = false;
     S.confirmDeleteHistory = '';
     S.confirmRedoHistory = '';
+    store.sessions = {};
     S.session = null; store.session = null;
     store.records = {};
     store.wrongs = new Set();
@@ -8213,11 +8832,6 @@ function handleMainClick(e){
     return;
   }
   if (act === 'search-one') {
-    if ((S.session || store.session) && !S.confirmStart) {
-      S.confirmStart = true;
-      render();
-      return;
-    }
     S.confirmStart = false;
     startRedo([el.dataset.id], '搜题练习', 'search');
     return;
@@ -8317,6 +8931,44 @@ function handleMainClick(e){
     if (store.favs.has(favId)) store.favs.delete(favId); else store.favs.add(favId);
     persist(); refreshQuizFav(favId); return;
   }
+  if (act === 'wrong-reason') {
+    var wrId = el.dataset.id;
+    if (!wrId) return;
+    var wrRec = store.records[wrId];
+    if (!wrRec || typeof wrRec !== 'object') {
+      wrRec = store.records[wrId] = { correct:false, t:Date.now(), answered:false, wrongCount:1, lastWrongAt:Date.now(), errorReason:'' };
+    }
+    if (!(Number(wrRec.wrongCount) > 0)) wrRec.wrongCount = 1;
+    wrRec.errorReason = (el.dataset.reason && wrongReasonInfo(el.dataset.reason)) ? el.dataset.reason : '';
+    S.openListId = 'wrong:' + wrId;
+    persist(); render(); return;
+  }
+  if (act === 'wrong-sort') {
+    var sortWf = ensureWrongFilter();
+    sortWf.sort = ['source','recent','count'].indexOf(el.dataset.sort) >= 0 ? el.dataset.sort : 'source';
+    render(); return;
+  }
+  if (act === 'wrong-repeat') {
+    var repeatWf = ensureWrongFilter();
+    repeatWf.repeat = !repeatWf.repeat;
+    S.listLimit = 30;
+    render(); return;
+  }
+  if (act === 'clear-wrong-filters') {
+    var clearWf = ensureWrongFilter();
+    clearWf.reason = 'all';
+    clearWf.repeat = false;
+    S.listLimit = 30;
+    render(); return;
+  }
+  if (act === 'redo-wrong-filtered') {
+    var filteredWrong = filterWrongItems(wrongbookItems());
+    if (!filteredWrong.length) return;
+    var filteredIds = filteredWrong.map(function(it){ return it.q.id; });
+    S.openListId = '';
+    startRedo(filteredIds, '错题筛选重做（' + filteredIds.length + '题）', 'wrong');
+    return;
+  }
   if (act === 'unwrong') {
     store.wrongs.delete(el.dataset.id);
     delete store.review[el.dataset.id];
@@ -8415,7 +9067,8 @@ function handleMainClick(e){
     if ((sess.mode === 'practice' || sess.mode === 'recite') && S.idx === ex.questions.length - 1) {
       var redoReturn = sess.returnTo || 'home';
       saveHistory(sess, ex);
-      S.session = null; store.session = null; S.confirmSubmit = false;
+      forgetSession(sess);
+      S.confirmSubmit = false;
       S.screen = redoReturn; S.sheet = false; persist(); render(); window.scrollTo(0, 0); return;
     }
     if (S.idx < ex.questions.length - 1) {
@@ -8457,6 +9110,13 @@ document.getElementById('app').addEventListener('input', function(e){
     return;
   }
   if (ta.dataset.filterTitle !== undefined) { S.filterTitle = ta.value; S.filterMsg = ''; return; }
+  if (ta.dataset.filterCountCustom !== undefined) {
+    ensureFilterState();
+    S.filter.customCount = Math.max(1, Math.min(999, parseInt(ta.value, 10) || 20));
+    S.confirmStart = false;
+    S.filterMsg = '';
+    return;
+  }
   if (ta.dataset.aiTitle !== undefined) { S.ai.title = ta.value; return; }
   if (ta.dataset.aiSubject !== undefined) { S.ai.subject = ta.value; return; }
   if (ta.dataset.aiExtra !== undefined) { S.ai.extra = ta.value; return; }
@@ -8611,6 +9271,42 @@ document.getElementById('app').addEventListener('change', function(e){
     S.filter.type = inp.value;
     S.confirmStart = false;
     S.filterMsg = '';
+    render();
+    return;
+  }
+  if (inp && inp.matches && inp.matches('[data-wrong-reason-filter]')) {
+    var reasonWf = ensureWrongFilter();
+    var rv = String(inp.value || 'all');
+    reasonWf.reason = (rv === 'all' || rv === 'none' || wrongReasonInfo(rv)) ? rv : 'all';
+    S.listLimit = 30;
+    render();
+    return;
+  }
+  if (inp && inp.matches && inp.matches('[data-filter-count]')) {
+    ensureFilterState();
+    S.filter.count = String(inp.value || 'all');
+    S.confirmStart = false;
+    S.filterMsg = '';
+    render();
+    return;
+  }
+  if (inp && inp.matches && inp.matches('[data-filter-count-custom]')) {
+    ensureFilterState();
+    S.filter.customCount = Math.max(1, Math.min(999, parseInt(inp.value, 10) || 20));
+    S.confirmStart = false;
+    S.filterMsg = '';
+    render();
+    return;
+  }
+  if (inp && inp.matches && inp.matches('[data-exam-date]')) {
+    if (!store.settings || typeof store.settings !== 'object') store.settings = {};
+    if (!store.settings.examDates || typeof store.settings.examDates !== 'object' || Array.isArray(store.settings.examDates)) store.settings.examDates = {};
+    var edv = String(inp.value || '');
+    if (S.examId) {
+      if (!edv) delete store.settings.examDates[S.examId];
+      else if (parseExamDate(edv) !== null) store.settings.examDates[S.examId] = edv;
+    }
+    persist();
     render();
     return;
   }
