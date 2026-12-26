@@ -476,8 +476,17 @@ public class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                safeTopPx = insets.getSystemWindowInsetTop();
-                safeBottomPx = insets.getSystemWindowInsetBottom();
+                // 安全区只跟随状态栏/导航栏；键盘(IME) inset 不能再塞进 --safe-bottom，
+                // 否则 adjustResize 已经缩小的 WebView 里，底部栏还会被再抬高一次键盘高度，
+                // 表现为输入时“上一题/下一题”跑到屏幕中间盖住输入框。
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                    safeTopPx = bars.top;
+                    safeBottomPx = bars.bottom;
+                } else {
+                    safeTopPx = insets.getSystemWindowInsetTop();
+                    safeBottomPx = insets.getStableInsetBottom();
+                }
                 dispatchSafeArea();
                 return insets;
             }

@@ -6272,7 +6272,8 @@ function reviewCard(q, sess, pos, readonly){
   }
   if (!noteOpen && store.notes && store.notes[q.id]) content += '<div class="note-view"><b>✎ 我的笔记</b><div>' + esc(store.notes[q.id]) + '</div></div>';
   content += aiExplainHtml(q.id, true);
-  return '<div class="review-item">' + head + (ans.flag ? '<span class="flag-mark">⚑ 已标记</span>' : '') + badge + inlineNoteEditorHtml(q.id, noteOpen) + handwritingHtml(q.id, drawOpen) + content + '</div>';
+  return '<div class="review-item">' + head + (ans.flag ? '<span class="flag-mark">⚑ 已标记</span>' : '') + badge + '</div>' +
+    inlineNoteEditorHtml(q.id, noteOpen) + handwritingHtml(q.id, drawOpen) + content + '</div>';
 }
 
 function reviewStatusClass(q, sess){
