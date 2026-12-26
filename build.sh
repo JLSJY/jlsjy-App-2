@@ -85,6 +85,19 @@ mkdir -p app/src/main/res/mipmap-xhdpi
 mkdir -p app/src/main/res/mipmap-xxhdpi
 mkdir -p app/src/main/res/mipmap-xxxhdpi
 cp "$HTML_FILE" app/src/main/assets/index.html
+python3 - <<'PYCSP'
+import base64, hashlib, re
+p = 'app/src/main/assets/index.html'
+s = open(p, encoding='utf-8').read()
+m = re.search(r'<script>([\s\S]*?)</script>', s)
+if m and 'http-equiv="Content-Security-Policy"' not in s:
+    h = base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode()
+    csp = ("default-src 'none'; script-src 'sha256-" + h + "'; style-src 'unsafe-inline'; "
+           "img-src 'self' file: data: blob: https:; font-src 'self' data:; connect-src 'none'; "
+           "object-src 'none'; base-uri 'none'; form-action 'none'")
+    s = s.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">', 1)
+    open(p, 'w', encoding='utf-8').write(s)
+PYCSP
 if [ -f guide-api.jpg ]; then cp guide-api.jpg app/src/main/assets/guide-api.jpg; fi
 rm -f app/src/main/res/drawable/splash.jpg app/src/main/res/drawable-night/splash.jpg
 convert "$SPLASH_LIGHT_FILE" -auto-orient -resize '2880x2880>' -quality 90 app/src/main/res/drawable-nodpi/splash_tablet.jpg
@@ -198,7 +211,7 @@ EOF
 cat > app/src/main/res/values/styles.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_bg">#EEF7FF</color>
+    <color name="splash_bg">#F7F6F2</color>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/splash_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -211,7 +224,7 @@ EOF
 cat > app/src/main/res/values-night/styles.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_bg">#0A1A34</color>
+    <color name="splash_bg">#151918</color>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/splash_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -371,6 +384,7 @@ public class MainActivity extends Activity {
     private ImageView splashView;
     private FrameLayout root;
     private boolean pageLoaded = false;
+    private volatile String currentPageUrl = "file:///android_asset/index.html";
     private boolean splashHidden = false;
     private boolean splashDelayPending = false;
     private long splashStartAt = 0;
@@ -493,6 +507,7 @@ public class MainActivity extends Activity {
             .connectTimeout(6, TimeUnit.SECONDS)
             .readTimeout(18, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
             .build();
 
     static OkHttpClient updateDownloadClient() {
@@ -500,6 +515,7 @@ public class MainActivity extends Activity {
                 .connectTimeout(12, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
                 .writeTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(0, TimeUnit.MILLISECONDS)
                 .build();
     }
 
@@ -573,20 +589,34 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 try {
-                    Uri uri = request.getUrl();
+                    if (request != null && !request.isForMainFrame()) return true;
+                    Uri uri = request == null ? null : request.getUrl();
                     if (uri == null) return true;
                     String scheme = uri.getScheme();
-                    if ("about".equals(scheme)) return false;
+                    if ("about".equals(scheme)) return "about:blank".equals(uri.toString()) ? false : true;
                     if ("file".equals(scheme) && uri.toString().startsWith("file:///android_asset/")) return false;
                 } catch (Exception ignored) {}
                 return true;
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                currentPageUrl = url;
+                pageLoaded = false;
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                currentPageUrl = url;
                 pageLoaded = true;
                 maybeHideSplash();
                 dispatchSafeArea();
+                view.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        if (webView != null && pageLoaded) dispatchSafeArea();
+                    }
+                }, 350L);
             }
         });
 
@@ -649,30 +679,47 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode == REQUEST_SAVE) {
-            boolean saved = false;
-            boolean hadPending = pendingText != null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingText != null) {
-                OutputStream os = null;
-                try {
-                    os = getContentResolver().openOutputStream(data.getData());
-                    if (os != null) {
-                        os.write(pendingText.getBytes(StandardCharsets.UTF_8));
-                        saved = true;
-                        Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(this, "保存失败：无法打开文件", Toast.LENGTH_LONG).show();
-                    }
-                } catch (Exception e) {
-                    Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
-                } finally {
-                    if (os != null) {
-                        try { os.close(); } catch (Exception ignored) {}
-                    }
-                }
-            }
+            final String content = pendingText;
+            final Uri targetUri = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
             pendingName = null;
             pendingText = null;
-            if (hadPending) reportTextSaved(saved);
+            if (content == null) return;
+            if (targetUri == null) {
+                reportTextSaved(false);
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    boolean saved = false;
+                    String errMsg = "";
+                    OutputStream os = null;
+                    try {
+                        os = getContentResolver().openOutputStream(targetUri, "wt");
+                        if (os == null) os = getContentResolver().openOutputStream(targetUri);
+                        if (os == null) throw new Exception("无法打开文件");
+                        os.write(content.getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+                        saved = true;
+                    } catch (Exception e) {
+                        errMsg = e.getMessage() == null ? "" : e.getMessage();
+                    } finally {
+                        if (os != null) {
+                            try { os.close(); } catch (Exception ignored) {}
+                        }
+                    }
+                    final boolean okSaved = saved;
+                    final String errFinal = errMsg;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (okSaved) Toast.makeText(MainActivity.this, "已保存", Toast.LENGTH_SHORT).show();
+                            else Toast.makeText(MainActivity.this, "保存失败" + (errFinal.isEmpty() ? "" : "：" + errFinal), Toast.LENGTH_LONG).show();
+                            reportTextSaved(okSaved);
+                        }
+                    });
+                }
+            }).start();
         }
     }
 
@@ -754,6 +801,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        dispatchSafeArea();
         registerUpdateDownloadReceiver();
         cleanupLegacyUpdateCache();
         resumePendingUpdateDownload();
@@ -902,22 +950,44 @@ public class MainActivity extends Activity {
         return urls;
     }
 
-    private boolean sendUpdateUi(final JSONObject event) {
-        if (event == null || webView == null || !pageLoaded) return false;
+    private boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
+        if (event == null || webView == null || !pageLoaded || isFinishing() || isDestroyed()) return false;
+        final String script = "(typeof window.__onUpdateEvent === 'function' && window.__onUpdateEvent(" + event.toString() + ") === true)";
         try {
-            final String script = "window.__onUpdateEvent && window.__onUpdateEvent(" + event.toString() + ")";
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        if (webView != null) webView.evaluateJavascript(script, null);
-                    } catch (Exception ignored) {}
+                        if (webView == null) {
+                            if (fallback != null) fallback.run();
+                            return;
+                        }
+                        webView.evaluateJavascript(script, new ValueCallback<String>() {
+                            @Override
+                            public void onReceiveValue(String value) {
+                                if (!"true".equals(value) && fallback != null && !isFinishing() && !isDestroyed()) {
+                                    try { fallback.run(); } catch (Exception ignored) {}
+                                }
+                            }
+                        });
+                    } catch (Exception e) {
+                        if (fallback != null && !isFinishing() && !isDestroyed()) {
+                            try { fallback.run(); } catch (Exception ignored) {}
+                        }
+                    }
                 }
             });
             return true;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private void dispatchUpdateEvent(final JSONObject event, final Runnable nativeFallback) {
+        try {
+            boolean posted = sendUpdateUi(event, nativeFallback);
+            if (!posted && nativeFallback != null && !isFinishing() && !isDestroyed()) nativeFallback.run();
+        } catch (Exception ignored) {}
     }
 
     private String updateSourceLabel(List<String> urls, int index) {
@@ -991,7 +1061,11 @@ public class MainActivity extends Activity {
                     ev.put("message", "更新正在后台下载，完成后会提示安装。");
                     ev.put("retry", false);
                 } catch (Exception ignored) {}
-                if (!sendUpdateUi(ev)) Toast.makeText(this, "更新正在后台下载，完成后会提示安装", Toast.LENGTH_SHORT).show();
+                dispatchUpdateEvent(ev, new Runnable() {
+                    @Override public void run() {
+                        Toast.makeText(MainActivity.this, "更新正在后台下载，完成后会提示安装", Toast.LENGTH_SHORT).show();
+                    }
+                });
             }
             return;
         }
@@ -1032,7 +1106,7 @@ public class MainActivity extends Activity {
                             info = parsed;
                             break;
                         }
-                    } catch (Exception ignored) {
+                    } catch (Throwable ignored) {
                     }
                 }
                 final JSONObject result = info;
@@ -1049,7 +1123,7 @@ public class MainActivity extends Activity {
                                 if (invalid) {
                                     showUpdateInfoDialog("检查更新失败", "更新服务器返回的版本信息无效，请稍后再试。", true, "error");
                                 } else {
-                                    showUpdateInfoDialog("检查更新失败", "无法连接更新服务器，已自动尝试 GitHub 官方和镜像线路。\n请检查网络后重试。", true, "error");
+                                    showUpdateInfoDialog("检查更新失败", "无法连接 GitHub 更新服务器获取版本信息。\n镜像加速仅用于安装包下载，请检查网络后重试。", true, "error");
                                 }
                             }
                             return;
@@ -1095,7 +1169,14 @@ public class MainActivity extends Activity {
             ev.put("mirror", isUpdateMirrorEnabled());
             ev.put("size", packageSize);
         } catch (Exception ignored) {}
-        if (sendUpdateUi(ev)) return;
+        final String notesFinal = n;
+        dispatchUpdateEvent(ev, new Runnable() {
+            @Override public void run() { showNativeUpdateDialog(latestCode, latestName, notesFinal); }
+        });
+    }
+
+    private void showNativeUpdateDialog(final int latestCode, final String latestName, String n) {
+        if (isFinishing() || isDestroyed()) return;
         if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
         if (updateDialog != null) {
             try { updateDialog.dismiss(); } catch (Exception ignored) {}
@@ -1132,14 +1213,23 @@ public class MainActivity extends Activity {
             ev.put("retry", retry);
             ev.put("currentVersion", BuildConfig.VERSION_NAME);
         } catch (Exception ignored) {}
-        if (sendUpdateUi(ev)) return;
+        final String tFinal = title == null ? "更新提示" : title;
+        final String mFinal = message == null ? "" : message;
+        final boolean retryFinal = retry;
+        dispatchUpdateEvent(ev, new Runnable() {
+            @Override public void run() { showNativeUpdateInfoDialog(tFinal, mFinal, retryFinal); }
+        });
+    }
+
+    private void showNativeUpdateInfoDialog(String title, String message, boolean retry) {
         if (isFinishing() || isDestroyed()) return;
         if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
-        final AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(message)
-                .setPositiveButton("知道了", null)
-                .create();
+                .setPositiveButton("知道了", null);
+        if (retry) builder.setNegativeButton("重试", (dialog, which) -> checkForUpdate(true));
+        final AlertDialog dialog = builder.create();
         dialog.setOnDismissListener(d -> {
             if (updateInfoDialog == dialog) updateInfoDialog = null;
         });
@@ -1907,6 +1997,18 @@ public class MainActivity extends Activity {
 
     private void installApk(File apk) {
         try {
+            if (apk == null || !apk.isFile()) {
+                Toast.makeText(this, "安装包不存在，请重新下载", Toast.LENGTH_LONG).show();
+                return;
+            }
+            PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), apkSignatureFlags());
+            long ver = (info == null) ? 0 : (Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
+            if (info == null || !getPackageName().equals(info.packageName) || !hasTrustedSignature(info) || ver <= BuildConfig.VERSION_CODE) {
+                pendingInstallApk = null;
+                try { apk.delete(); } catch (Exception ignored) {}
+                Toast.makeText(this, "安装包校验未通过，已拒绝安装", Toast.LENGTH_LONG).show();
+                return;
+            }
             if (!getPackageManager().canRequestPackageInstalls()) {
                 pendingInstallApk = apk;
                 Toast.makeText(this, "请允许千题渡安装未知应用，授权后返回会自动继续", Toast.LENGTH_LONG).show();
@@ -2431,7 +2533,7 @@ public class MainActivity extends Activity {
         private boolean callerTrusted() {
             if (webView == null) return false;
             try {
-                String url = webView.getUrl();
+                String url = currentPageUrl;
                 return url != null && url.startsWith("file:///android_asset/");
             } catch (Exception e) {
                 return false;
@@ -2453,15 +2555,15 @@ public class MainActivity extends Activity {
         }
 
         private String readStoreText(File f) throws Exception {
-            FileInputStream in = new FileInputStream(f);
+            InputStreamReader reader = new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8);
             try {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[64 * 1024];
+                StringBuilder sb = new StringBuilder((int) Math.min(Integer.MAX_VALUE - 8, f.length() + 1024));
+                char[] buf = new char[8192];
                 int n;
-                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+                while ((n = reader.read(buf)) != -1) sb.append(buf, 0, n);
+                return sb.toString();
             } finally {
-                try { in.close(); } catch (Exception ignored) {}
+                try { reader.close(); } catch (Exception ignored) {}
             }
         }
 
@@ -2470,7 +2572,7 @@ public class MainActivity extends Activity {
         // JS-bridge transaction limit and never depend on localStorage's small quota.
         @JavascriptInterface
         public int storeLoadOpen(int which) {
-            if (!callerTrusted()) return -1;
+            if (!callerTrusted()) return -2;
             synchronized (storeLock) {
                 try {
                     File f = storeFileFor(which == 1 ? 1 : 0);
@@ -2484,11 +2586,15 @@ public class MainActivity extends Activity {
                         storeReadText = null;
                         return -1;
                     }
+                    if (f.length() > 256L * 1024 * 1024) {
+                        storeReadText = null;
+                        return -2;
+                    }
                     storeReadText = readStoreText(f);
                     return storeReadText.length();
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     storeReadText = null;
-                    return -1;
+                    return -2;
                 }
             }
         }
@@ -2559,6 +2665,7 @@ public class MainActivity extends Activity {
                 if (storeWriteStream == null) return "没有开始保存";
                 try {
                     storeWriteStream.flush();
+                    try { storeWriteStream.getFD().sync(); } catch (java.io.SyncFailedException ignored) {}
                     storeWriteStream.close();
                     storeWriteStream = null;
                     storeReadText = null;
@@ -2877,10 +2984,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void saveText(final String name, final String text) {
-            if (!callerTrusted()) return;
-            pendingName = name;
-            pendingText = text;
+        public boolean saveText(final String name, final String text) {
+            if (!callerTrusted()) return false;
+            synchronized (Bridge.this) {
+                if (pendingText != null) return false;
+                pendingName = name;
+                pendingText = text;
+            }
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2893,13 +3003,16 @@ public class MainActivity extends Activity {
                     try {
                         startActivityForResult(intent, REQUEST_SAVE);
                     } catch (Exception e) {
-                        pendingName = null;
-                        pendingText = null;
+                        synchronized (Bridge.this) {
+                            pendingName = null;
+                            pendingText = null;
+                        }
                         reportTextSaved(false);
                         Toast.makeText(MainActivity.this, "无法打开保存位置", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
+            return true;
         }
 
         @JavascriptInterface
@@ -2938,8 +3051,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void aiRequest(final String url, final String key, final String body) {
-            if (!callerTrusted()) return;
+        public boolean aiRequest(final String url, final String key, final String body) {
+            if (!callerTrusted()) return false;
             new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -2971,6 +3084,7 @@ public class MainActivity extends Activity {
                     sendAiResult(error.isEmpty() && status >= 200 && status < 300, status, response, error);
                 }
             }).start();
+            return true;
         }
     }
 }
@@ -3264,6 +3378,9 @@ public class UpdateService extends Service {
                         knownTotal = total;
                         prefs.edit().putLong("pending_total_bytes", total).apply();
                     }
+                    final long maxBytes = (knownTotal > 0L)
+                            ? Math.min(300L * 1024 * 1024, knownTotal + knownTotal / 5 + 1024 * 1024)
+                            : 256L * 1024 * 1024;
                     long downloaded = 0L;
                     long lastPrefsAt = 0L;
                     long lastUiAt = 0L;
@@ -3278,6 +3395,7 @@ public class UpdateService extends Service {
                             if (n == 0) continue;
                             out.write(buf, 0, n);
                             downloaded += n;
+                            if (downloaded > maxBytes) throw new Exception("安装包体积超出预期，已中止下载");
                             long now = System.currentTimeMillis();
                             if (now - lastPrefsAt >= 300L) {
                                 lastPrefsAt = now;
