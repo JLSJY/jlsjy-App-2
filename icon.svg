@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="288pt" height="288pt" viewBox="0 0 288 288" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-27T01:14:51.025935</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 288 
+L 288 288 
+L 288 0 
+L 0 0 
+z
+" style="fill: #246b63"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 85.7088 201.78432 
+L 92.337231 199.713906 
+L 96.236308 198.734994 
+L 99.355569 198.164507 
+L 102.474831 197.822982 
+L 105.204185 197.729336 
+L 107.933538 197.832307 
+L 111.0528 198.18391 
+L 114.172062 198.763247 
+L 117.681231 199.6411 
+L 122.360123 201.063858 
+L 132.107815 204.105346 
+L 135.616985 204.943261 
+L 138.736246 205.477726 
+L 141.855508 205.778574 
+L 144.584862 205.834828 
+L 147.314215 205.694682 
+L 150.433477 205.303167 
+L 153.552738 204.689077 
+L 157.061908 203.781014 
+L 162.130708 202.2096 
+L 170.318769 199.6411 
+L 174.217846 198.679501 
+L 177.337108 198.126903 
+L 180.456369 197.805646 
+L 183.185723 197.730679 
+L 185.915077 197.852265 
+L 189.034338 198.223905 
+L 192.1536 198.820751 
+L 195.662769 199.713906 
+L 200.341662 201.147868 
+L 202.2912 201.78432 
+L 202.2912 201.78432 
+" clip-path="url(#pd14d2a2289)" style="fill: none; stroke: #7cd0c3; stroke-width: 7.09632; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 85.7088 224.59392 
+L 92.337231 226.664334 
+L 96.236308 227.643246 
+L 99.355569 228.213733 
+L 102.474831 228.555258 
+L 105.204185 228.648904 
+L 107.933538 228.545933 
+L 111.0528 228.19433 
+L 114.172062 227.614993 
+L 117.681231 226.73714 
+L 122.360123 225.314382 
+L 132.107815 222.272894 
+L 135.616985 221.434979 
+L 138.736246 220.900514 
+L 141.855508 220.599666 
+L 144.584862 220.543412 
+L 147.314215 220.683558 
+L 150.433477 221.075073 
+L 153.552738 221.689163 
+L 157.061908 222.597226 
+L 162.130708 224.16864 
+L 170.318769 226.73714 
+L 174.217846 227.698739 
+L 177.337108 228.251337 
+L 180.456369 228.572594 
+L 183.185723 228.647561 
+L 185.915077 228.525975 
+L 189.034338 228.154335 
+L 192.1536 227.557489 
+L 195.662769 226.664334 
+L 200.341662 225.230372 
+L 202.2912 224.59392 
+L 202.2912 224.59392 
+" clip-path="url(#pd14d2a2289)" style="fill: none; stroke: #f7f6f2; stroke-width: 7.09632; stroke-linecap: round"/>
+   </g>
+   <g id="patch_2">
+    <path d="M 60.87168 131.83488 
+L 144 157.68576 
+L 227.12832 131.83488 
+L 185.56416 181.50912 
+L 102.43584 181.50912 
+z
+" clip-path="url(#pd14d2a2289)" style="fill: #f7f6f2"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 115.61472 90.27072 
+L 137.41056 113.08032 
+L 177.96096 70.5024 
+" clip-path="url(#pd14d2a2289)" style="fill: none; stroke: #7cd0c3; stroke-width: 20.2752; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 144 157.68576 
+L 144 181.50912 
+" clip-path="url(#pd14d2a2289)" style="fill: none; stroke: #246b63; stroke-width: 3.54816"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pd14d2a2289">
+   <rect x="0" y="0" width="288" height="288"/>
+  </clipPath>
+ </defs>
+</svg>
