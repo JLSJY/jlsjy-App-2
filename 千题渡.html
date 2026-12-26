@@ -518,7 +518,17 @@ textarea:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px 
 .review-item{
   background:linear-gradient(180deg,#fff 0%,#fdfdff 100%);border:1px solid var(--border);
   border-radius:24px;padding:18px 16px;box-shadow:0 6px 16px rgba(32,52,110,.055);margin-bottom:14px;
+  width:100%;max-width:100%;box-sizing:border-box;
 }
+.review-zoom{width:100%;transform-origin:top center;transition:transform .08s linear;will-change:transform}
+.zoom-chip{
+  position:fixed;left:50%;bottom:calc(92px + var(--safe-bottom,0px));transform:translateX(-50%);z-index:35;
+  border:1px solid rgba(226,232,244,.95);background:rgba(255,255,255,.96);color:#42506b;
+  border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;box-shadow:0 8px 22px rgba(20,35,80,.18);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+body.dark .zoom-chip{background:rgba(24,32,49,.96);border-color:#2b3650;color:#e7edff}
+body.low-memory .zoom-chip,body.perf-lite .zoom-chip{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .review-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .flag-mark{font-size:10.5px;font-weight:800;color:#f0a020;background:#fff7e8;border:1px solid #ffe0a6;border-radius:999px;padding:2px 7px;white-space:nowrap}
 .res-badge{margin-left:auto;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
@@ -759,7 +769,7 @@ html.vt-theme::view-transition-new(root){animation:themeReveal .46s cubic-bezier
 .draw-btn.primary{margin-left:auto}
 .draw-color{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d7deec;padding:0}
 .draw-color.on{box-shadow:0 0 0 2px var(--primary)}
-.draw-canvas{display:block;width:100%;height:200px;margin-top:6px;border:1px solid #d9e2f1;border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
+.draw-canvas{display:block;width:100%;height:clamp(280px,58vh,520px);margin-top:6px;border:1px solid #d9e2f1;border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
 .hand-hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
 .hand-note{margin:10px 0 2px;padding:9px 10px;border:1px solid #dfe6f2;border-radius:14px;background:#fff}
 .hand-note-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
@@ -1573,26 +1583,67 @@ body.low-memory .update-progress,body.perf-lite .update-progress{-webkit-backdro
 <div id="app"></div>
 <div id="tabbarRoot"></div>
 <script>
-const DB = {"exams":[]}
-;
+const DB = {"exams":[]};
 const KEY = 'physiology_quiz_v1';
 var APP_SHARE_URL = 'https://github.com/JLSJY/jlsjy-App-2/releases/latest';
 /* 千题渡是固定布局的离线 App：禁止页面被双指捏合/双击/鼠标滚轮放大，
    避免整页内容突然被放大后导航、答题按钮错位。原生 WebView 也关闭了缩放，
    这里再补一层网页侧兜底，兼顾不同厂商 WebView 内核。 */
 (function lockPageZoom(){
+  var pinchStartDist = 0, pinchStartScale = 1;
+  function touchDist(touches){
+    if (!touches || touches.length < 2) return 0;
+    var a = touches[0], b = touches[1];
+    var dx = (Number(a.clientX) || 0) - (Number(b.clientX) || 0);
+    var dy = (Number(a.clientY) || 0) - (Number(b.clientY) || 0);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function canReviewZoom(){
+    try { return typeof S !== 'undefined' && S && S.screen === 'review' && !S.sheet; } catch(err) { return false; }
+  }
+  function applyReviewZoom(scale){
+    if (!isFinite(scale)) return;
+    scale = Math.max(0.5, Math.min(1, scale));
+    try { S.reviewZoom = scale; } catch(err) {}
+    try {
+      var layer = document.getElementById ? document.getElementById('reviewZoom') : null;
+      if (layer && layer.style) layer.style.transform = 'scale(' + scale.toFixed(3) + ')';
+      var chip = document.getElementById ? document.getElementById('reviewZoomChip') : null;
+      if (chip) {
+        if (chip.style) chip.style.display = scale < 0.999 ? '' : 'none';
+        chip.textContent = '缩放 ' + Math.round(scale * 100) + '% · 还原';
+      }
+    } catch(err) {}
+  }
   function blockMultiTouch(e){
     if (e && e.touches && e.touches.length > 1) {
       try { e.preventDefault(); } catch(err) {}
+      if (pinchStartDist > 0 && canReviewZoom()) {
+        var d = touchDist(e.touches);
+        if (d > 0) applyReviewZoom(pinchStartScale * d / pinchStartDist);
+      }
     }
+  }
+  function startPinch(e){
+    if (e && e.touches && e.touches.length === 2 && canReviewZoom()) {
+      pinchStartDist = touchDist(e.touches);
+      pinchStartScale = Number(S.reviewZoom) || 1;
+    } else if (!e || !e.touches || e.touches.length < 2) {
+      pinchStartDist = 0;
+    }
+  }
+  function endPinch(e){
+    if (!e || !e.touches || e.touches.length < 2) pinchStartDist = 0;
   }
   function blockGesture(e){
     try { if (e) e.preventDefault(); } catch(err) {}
   }
   try {
     var opts = { passive:false };
-    document.addEventListener('touchstart', blockMultiTouch, opts);
+    document.addEventListener('touchstart', function(e){ startPinch(e); blockMultiTouch(e); }, opts);
     document.addEventListener('touchmove', blockMultiTouch, opts);
+    document.addEventListener('touchend', endPinch, opts);
+    document.addEventListener('touchcancel', endPinch, opts);
     document.addEventListener('gesturestart', blockGesture, opts);
     document.addEventListener('gesturechange', blockGesture, opts);
     document.addEventListener('gestureend', blockGesture, opts);
@@ -1601,7 +1652,14 @@ var APP_SHARE_URL = 'https://github.com/JLSJY/jlsjy-App-2/releases/latest';
   try {
     if (window.addEventListener) {
       window.addEventListener('wheel', function(e){
-        if (e && (e.ctrlKey || e.metaKey)) blockGesture(e);
+        if (e && (e.ctrlKey || e.metaKey)) {
+          if (canReviewZoom()) {
+            try { e.preventDefault(); } catch(err) {}
+            applyReviewZoom((Number(S.reviewZoom) || 1) * ((e.deltaY || 0) > 0 ? 0.92 : 1.08));
+          } else {
+            blockGesture(e);
+          }
+        }
       }, { passive:false });
     }
   } catch(e) {}
@@ -2196,7 +2254,7 @@ function quickEntryIds(){
 
 var GUIDE_IMAGE = 'guide-api.jpg';
 
-const S = { screen:'home', onboardStep:0, examId:'A', mode:'practice', idx:0, session:null, sheet:false, sheetOpening:false, toolsSheet:false, aiPresetOpen:false, examPickerOpen:false, examPickerSearch:'', shufflePulse:'', importTitle:'', importText:'', importRawText:'', importName:'', importMsg:'', importBusy:false, importAiLoading:false, importPending:null, docxImages:{}, imageTarget:null, storageError:false, confirmDeleteId:'', confirmSubmit:false, confirmStart:false, confirmDeleteSession:false, confirmClearRecords:false, confirmDeleteHistory:'', confirmRedoHistory:'', shufflePractice:true, shuffleExam:false, examMinutes:30, backTo:'home', searchText:'', searchFilter:{ examId:'all', type:'all', scope:'all' }, filter:{ scope:'all', examId:'all', type:'all' }, filterTitle:'', filterMsg:'', listLimit:30, ocrFrom:1, ocrTo:10, backupData:null, backupMsg:'', previewExams:null, previewMsg:'', previewNotice:'', previewAiLoading:false, previewReturn:'', storageBytes:0, appVersion:'', imageCompressBusy:false, imageCompressDone:0, imageCompressTotal:0, imageCompressMsg:'', memMsg:'', previewEditId:null, editRef:null, editMsg:'', noteEditingId:'', drawEditingId:'', sharedPreview:false, drawTool:'pen', drawColor:'#1f2b42', drawUndo:[], explain:{ qid:'', loading:false, error:'' }, ai:{ title:'', subject:'', source:'custom', counts:{ single:5, multi:0, judge:2, term:2, fill:0, essay:1, calc:0 }, difficulty:'中等', extra:'', msg:'', loading:false, testing:false, testMsg:'', testOk:false, progress:'', tasks:null, taskIndex:0, rawQuestions:[], expected:0 } };
+const S = { screen:'home', onboardStep:0, examId:'A', mode:'practice', idx:0, reviewIdx:0, reviewZoom:1, session:null, sheet:false, sheetOpening:false, toolsSheet:false, aiPresetOpen:false, examPickerOpen:false, examPickerSearch:'', shufflePulse:'', importTitle:'', importText:'', importRawText:'', importName:'', importMsg:'', importBusy:false, importAiLoading:false, importPending:null, docxImages:{}, imageTarget:null, storageError:false, confirmDeleteId:'', confirmSubmit:false, confirmStart:false, confirmDeleteSession:false, confirmClearRecords:false, confirmDeleteHistory:'', confirmRedoHistory:'', shufflePractice:true, shuffleExam:false, examMinutes:30, backTo:'home', searchText:'', searchFilter:{ examId:'all', type:'all', scope:'all' }, filter:{ scope:'all', examId:'all', type:'all' }, filterTitle:'', filterMsg:'', listLimit:30, ocrFrom:1, ocrTo:10, backupData:null, backupMsg:'', previewExams:null, previewMsg:'', previewNotice:'', previewAiLoading:false, previewReturn:'', storageBytes:0, appVersion:'', imageCompressBusy:false, imageCompressDone:0, imageCompressTotal:0, imageCompressMsg:'', memMsg:'', previewEditId:null, editRef:null, editMsg:'', noteEditingId:'', drawEditingId:'', sharedPreview:false, drawTool:'pen', drawColor:'#1f2b42', drawUndo:[], explain:{ qid:'', loading:false, error:'' }, ai:{ title:'', subject:'', source:'custom', counts:{ single:5, multi:0, judge:2, term:2, fill:0, essay:1, calc:0 }, difficulty:'中等', extra:'', msg:'', loading:false, testing:false, testMsg:'', testOk:false, progress:'', tasks:null, taskIndex:0, rawQuestions:[], expected:0 } };
 
 var store = { favs:new Set(), wrongs:new Set(), records:{}, session:null, custom:[], history:[], settings:{}, recite:{}, review:{}, notes:{}, daily:{}, drawings:{}, aiExplains:{}, ai:{ preset:'zhipu', base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4-flash', key:'' } };
 var historyImagesPruned = false;
@@ -3502,7 +3560,7 @@ function handwritingHtml(qid, open){
         '<button class="draw-btn primary" data-action="hand-done">完成</button>' +
       '</div>' +
       '<canvas id="drawCanvas" class="draw-canvas"></canvas>' +
-      '<div class="hand-hint">用手指或手写笔直接写画，抬起笔自动保存；切到下一题也会保留。</div>' +
+      '<div class="hand-hint">用手指或手写笔直接写画，抬起笔自动保存；切到下一题也会保留。双指捏合可缩小答案页和画布。</div>' +
     '</div>';
   }
   var data = store.drawings && store.drawings[qid];
@@ -3529,31 +3587,59 @@ function initDrawCanvas(){
   if (!canvas || !canvas.getContext) return;
   var rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
   if (!rect || !rect.width || !rect.height) { setTimeout(initDrawCanvas, 80); return; }
+  /* The review content can be zoomed by two fingers. Keep the drawing surface
+     at its layout size and map pointer coordinates back through the current
+     visual scale, so strokes stay in the right place at any zoom level. */
+  var layoutW = Number(canvas.offsetWidth) || rect.width;
+  var layoutH = Number(canvas.offsetHeight) || rect.height;
   var dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(rect.width * dpr);
-  canvas.height = Math.round(rect.height * dpr);
+  canvas.width = Math.round(layoutW * dpr);
+  canvas.height = Math.round(layoutH * dpr);
   var ctx = null;
   try { ctx = canvas.getContext('2d', { alpha:false, desynchronized:true }); } catch(_) { ctx = null; }
   if (!ctx) ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, rect.width, rect.height);
+  ctx.fillRect(0, 0, layoutW, layoutH);
   var saved = store.drawings && store.drawings[qid];
   saved = safeImageSrc(saved);
   if (saved) {
     var img = new Image();
-    img.onload = function(){ try { ctx.drawImage(img, 0, 0, rect.width, rect.height); } catch(e) {} };
+    img.onload = function(){
+      try {
+        var iw = Number(img.naturalWidth || img.width) || layoutW;
+        var ih = Number(img.naturalHeight || img.height) || layoutH;
+        var scale = Math.min(layoutW / iw, layoutH / ih);
+        var dw = iw * scale, dh = ih * scale;
+        ctx.drawImage(img, (layoutW - dw) / 2, (layoutH - dh) / 2, dw, dh);
+      } catch(e) {}
+    };
     img.src = saved;
   }
-  var drawing = false, last = null;
+  var drawing = false, last = null, activeTouches = {};
   var rectCache = rect, pendingMoves = [], rafPending = false;
   function updateRect(){
     try { rectCache = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : rect; } catch(_) { rectCache = rect; }
   }
+  function activeTouchCount(){
+    var n = 0;
+    for (var k in activeTouches) if (Object.prototype.hasOwnProperty.call(activeTouches, k)) n++;
+    return n;
+  }
+  function releaseTouchPointer(e){
+    if (!e || e.pointerType !== 'touch') return;
+    try { delete activeTouches[e.pointerId]; } catch(_) {}
+  }
   function pos(e){
     var r = rectCache || rect;
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    var lw = Number(canvas.offsetWidth) || r.width;
+    var lh = Number(canvas.offsetHeight) || r.height;
+    var sx = (r.width && lw) ? r.width / lw : 1;
+    var sy = (r.height && lh) ? r.height / lh : 1;
+    if (!isFinite(sx) || sx <= 0) sx = 1;
+    if (!isFinite(sy) || sy <= 0) sy = 1;
+    return { x: (e.clientX - r.left) / sx, y: (e.clientY - r.top) / sy };
   }
   function style(){
     ctx.lineCap = 'round';
@@ -3590,6 +3676,10 @@ function initDrawCanvas(){
     save();
   }
   canvas.addEventListener('pointerdown', function(e){
+    if (e.pointerType === 'touch') {
+      activeTouches[e.pointerId] = true;
+      if (activeTouchCount() > 1) { end(); return; }
+    }
     e.preventDefault();
     var blankUndo = !(store.drawings && store.drawings[qid]) && S.drawUndo && S.drawUndo.length === 0;
     pushDrawUndo(canvas, blankUndo);
@@ -3606,6 +3696,7 @@ function initDrawCanvas(){
   });
   canvas.addEventListener('pointermove', function(e){
     if (!drawing) return;
+    if (activeTouchCount() > 1) return;
     e.preventDefault();
     var coalesced = null;
     try { coalesced = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch(_) { coalesced = null; }
@@ -3627,9 +3718,9 @@ function initDrawCanvas(){
       flushMoves();
     }
   });
-  canvas.addEventListener('pointerup', end);
-  canvas.addEventListener('pointercancel', end);
-  canvas.addEventListener('pointerleave', function(){ if (drawing) end(); });
+  canvas.addEventListener('pointerup', function(e){ releaseTouchPointer(e); end(); });
+  canvas.addEventListener('pointercancel', function(e){ releaseTouchPointer(e); end(); });
+  canvas.addEventListener('pointerleave', function(e){ if (e && e.pointerType === 'touch') releaseTouchPointer(e); if (drawing) end(); });
   canvas.addEventListener('touchstart', function(e){ e.preventDefault(); }, { passive:false });
 }
 function renderLearn(){
@@ -5327,19 +5418,62 @@ function reviewCard(q, sess, pos, readonly){
   return '<div class="review-item">' + head + (ans.flag ? '<span class="flag-mark">⚑ 已标记</span>' : '') + badge + inlineNoteEditorHtml(q.id, noteOpen) + handwritingHtml(q.id, drawOpen) + content + '</div>';
 }
 
+function reviewStatusClass(q, sess){
+  var a = (sess.answers || {})[q.id];
+  if (!a) return '';
+  if (isObjective(q)) return a.choice ? (a.choice === q.answer ? 'ok' : 'bad') : '';
+  if (a.self === 'right') return 'ok';
+  if (a.self === 'wrong') return 'bad';
+  return (a.text && a.text.trim()) ? 'done' : '';
+}
+function renderReviewSheet(){
+  var sess = S.session, ex = sessionExam();
+  var grid = ex.questions.map(function(q, i){
+    var st = reviewStatusClass(q, sess);
+    return '<button class="gcell ' + st + (i === S.reviewIdx ? ' cur' : '') + '" data-action="review-jump" data-idx="' + i + '">' + (i + 1) + '</button>';
+  }).join('');
+  return '<div class="overlay' + (S.sheetOpening ? ' opening' : '') + '"><div class="sheet' + (S.sheetOpening ? ' opening' : '') + '">' +
+    '<div class="sheet-handle" aria-hidden="true"></div>' +
+    '<div class="sheet-head"><b>答题卡</b><span>' + esc(ex.title) + ' · ' + ex.questions.length + ' 题</span>' +
+    '<button class="icon-btn" data-action="sheet">×</button></div>' +
+    '<div class="legend"><span><i style="background:#18a058"></i>答对</span><span><i style="background:#e5484d"></i>答错</span><span><i style="background:#3f6fff"></i>已作答 / 待自评</span><span><i style="background:#e8ecf4"></i>未作答</span></div>' +
+    '<div class="grid">' + grid + '</div>' +
+  '</div></div>';
+}
 function renderReview(){
   var sess = S.session, ex = sessionExam();
+  if (!sess || !ex || !ex.questions.length) { S.screen = 'home'; return renderHome(); }
   var sc = computeScore(sess, ex);
   var pct = sc.max ? Math.round(sc.total / sc.max * 100) : 0;
-  var items = ex.questions.map(function(q, i){ return reviewCard(q, sess, i + 1); }).join('');
-  return '<div class="app">' +
+  var total = ex.questions.length;
+  var idx = Math.max(0, Math.min(total - 1, Number(S.reviewIdx) || 0));
+  S.reviewIdx = idx;
+  var q = ex.questions[idx];
+  var zoom = (Number(S.reviewZoom) || 1);
+  if (zoom > 1) zoom = 1;
+  if (zoom < 0.5) zoom = 0.5;
+  var last = idx === total - 1;
+  var chipStyle = zoom < 0.999 ? '' : ' style="display:none"';
+  return '<div class="app with-bar">' +
     '<div class="topbar"><button class="icon-btn" data-action="result">←</button>' +
       '<div class="top-title"><div>答案与解析</div><span>' + esc(ex.title) + ' · 当前总分 ' + sc.total + ' / ' + sc.max + '</span></div>' +
+      '<button class="chip" data-action="sheet">答题卡</button>' +
       '<button class="chip" data-action="home">首页</button></div>' +
-    '<div class="mini-card" style="margin-bottom:12px"><div class="mini-title">客观题 ' + sc.obj + '/' + sc.objTotal +
-      '<span>主观题自评 ' + sc.subj + '/' + sc.subjTotal + '</span></div>' +
-      '<div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
-    items +
+    '<div class="progress-row"><span>第 <b>' + (idx + 1) + '</b> / ' + total + ' 题</span>' +
+      '<div class="pbar"><i style="width:' + Math.round((idx + 1) / total * 100) + '%"></i></div>' +
+      '<span>' + (last ? '最后一题' : '') + '</span></div>' +
+    '<div class="review-zoom" id="reviewZoom" style="transform:scale(' + zoom.toFixed(3) + ')">' +
+      '<div class="mini-card" style="margin-bottom:12px"><div class="mini-title">客观题 ' + sc.obj + '/' + sc.objTotal +
+        '<span>主观题自评 ' + sc.subj + '/' + sc.subjTotal + '</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
+      reviewCard(q, sess, idx + 1) +
+    '</div>' +
+    '<div class="bottombar"><div class="inner">' +
+      '<button class="navbtn" id="reviewPrev" data-action="review-prev"' + (idx === 0 ? ' disabled' : '') + '>上一题</button>' +
+      '<button class="navbtn primary" id="reviewNext" data-action="' + (last ? 'result' : 'review-next') + '">' + (last ? '返回成绩' : '下一题') + '</button>' +
+    '</div></div>' +
+    '<button class="zoom-chip" id="reviewZoomChip" data-action="zoom-reset"' + chipStyle + '>缩放 ' + Math.round(zoom * 100) + '% · 还原</button>' +
+    (S.sheet ? renderReviewSheet() : '') +
   '</div>';
 }
 
@@ -7458,7 +7592,40 @@ function handleMainClick(e){
     return;
   }
   if (act === 'result') { S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = []; S.screen = 'result'; render(); window.scrollTo(0, 0); return; }
-  if (act === 'review') { S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = []; S.screen = 'review'; render(); window.scrollTo(0, 0); return; }
+  if (act === 'review') {
+    S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    S.reviewIdx = 0; S.reviewZoom = 1; S.sheet = false;
+    S.screen = 'review'; render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'review-prev') {
+    if (S.screen !== 'review') return;
+    S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    if ((Number(S.reviewIdx) || 0) > 0) S.reviewIdx = (Number(S.reviewIdx) || 0) - 1;
+    S.sheet = false; render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'review-next') {
+    if (S.screen !== 'review' || !S.session) return;
+    var rex = sessionExam();
+    var rtotal = rex && rex.questions ? rex.questions.length : 0;
+    S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    if ((Number(S.reviewIdx) || 0) < rtotal - 1) S.reviewIdx = (Number(S.reviewIdx) || 0) + 1;
+    S.sheet = false; render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'review-jump') {
+    if (S.screen !== 'review' || !S.session) return;
+    var rjx = parseInt(el.dataset.idx, 10);
+    if (!isFinite(rjx)) rjx = 0;
+    var rjex = sessionExam();
+    var rjmax = rjex && rjex.questions ? rjex.questions.length - 1 : 0;
+    S.reviewIdx = Math.max(0, Math.min(rjmax, rjx));
+    S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    S.sheet = false; render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'zoom-reset') {
+    S.reviewZoom = 1;
+    render();
+    return;
+  }
   if (act === 'restart') {
     if (S.session && S.session.paper) startPaperSession(S.session.paper, S.session.mode);
     else if (S.session) startSession(S.session.mode);
@@ -8476,7 +8643,8 @@ function updateNoticeHtml(info){
     body = '<div class="update-label">更新内容</div>' +
       '<div class="update-notes">' + esc(notes) + '</div>' +
       '<div class="update-meta">下载线路：' + (info.mirror ? '镜像加速（失败自动切回官方）' : 'GitHub 官方（连不上会自动尝试镜像）') + '<br>' +
-      '下载时 App 内会显示进度；允许通知后，通知栏也会显示后台下载进度。<br>' +
+      (Number(info.size) > 0 ? '安装包大小：' + fmtBytes(Number(info.size)) + '<br>' : '') +
+      '下载时 App 内会显示进度和百分比；允许通知后，通知栏也会显示后台下载进度。<br>' +
       '下载完成后会校验版本和签名；题库、做题记录和 API Key 不会丢失。</div>';
   } else {
     body = '<div class="update-message">' + esc(String(info.message || '')) + '</div>';
@@ -8602,6 +8770,9 @@ function showUpdateProgress(info){
     if (!title || !pct || !track || !fill || !sub) return;
     var state = String(info.state || '');
     var percent = Number(info.percent);
+    var downloaded = Number(info.downloaded) || 0;
+    var total = Number(info.total) || 0;
+    if ((!isFinite(percent) || percent < 0) && total > 0 && downloaded > 0) percent = downloaded * 100 / total;
     var known = state !== 'preparing' && isFinite(percent) && percent >= 0;
     if (known) {
       percent = Math.max(0, Math.min(100, Math.round(percent)));
@@ -8616,9 +8787,10 @@ function showUpdateProgress(info){
       fill.style.width = '';
     }
     var versionName = String(info.versionName || '');
+    var bytes = downloaded > 0 ? (' · 已下载 ' + fmtBytes(downloaded) + (total > 0 ? ' / ' + fmtBytes(total) : '')) : '';
     sub.textContent = state === 'preparing'
       ? '正在准备下载…'
-      : ((versionName ? ('千题渡 ' + versionName + ' · ') : '') + '可以继续用 App，下载会在后台继续');
+      : ((versionName ? ('千题渡 ' + versionName + ' · ') : '') + '可以继续用 App，下载会在后台继续' + bytes);
   } catch(e) {}
 }
 function refreshUpdateProgress(){
@@ -8651,6 +8823,17 @@ window.__androidBack = function(){
     if (S.noteEditingId || S.drawEditingId) {
       S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
       render();
+      return true;
+    }
+    if (S.screen === 'review' && (Number(S.reviewZoom) || 1) < 0.999) {
+      S.reviewZoom = 1;
+      render();
+      return true;
+    }
+    if (S.screen === 'review' && (Number(S.reviewIdx) || 0) > 0) {
+      S.reviewIdx = (Number(S.reviewIdx) || 0) - 1;
+      render();
+      window.scrollTo(0, 0);
       return true;
     }
     var hasConfirm = S.confirmSubmit || S.confirmStart || S.confirmDeleteSession || S.confirmClearRecords || S.confirmDeleteId || S.confirmDeleteHistory || S.confirmRedoHistory;

@@ -741,6 +741,56 @@ public class MainActivity extends Activity {
         return urls;
     }
 
+    private long probeUpdateSize(String url) {
+        if (url == null || url.isEmpty()) return 0L;
+        try {
+            Request req = new Request.Builder()
+                    .url(url)
+                    .head()
+                    .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
+                    .build();
+            try (Response resp = UPDATE_CLIENT.newCall(req).execute()) {
+                if (resp.isSuccessful()) {
+                    String cl = resp.header("Content-Length");
+                    if (cl != null) {
+                        try {
+                            long n = Long.parseLong(cl.trim());
+                            if (n > 0L) return n;
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        try {
+            Request req = new Request.Builder()
+                    .url(url)
+                    .header("Range", "bytes=0-0")
+                    .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
+                    .build();
+            try (Response resp = UPDATE_CLIENT.newCall(req).execute()) {
+                String cr = resp.header("Content-Range");
+                if (cr != null) {
+                    int slash = cr.lastIndexOf('/');
+                    if (slash >= 0 && slash + 1 < cr.length()) {
+                        String tail = cr.substring(slash + 1).trim();
+                        if (!tail.isEmpty() && !"*".equals(tail)) {
+                            long n = Long.parseLong(tail);
+                            if (n > 0L) return n;
+                        }
+                    }
+                }
+                if (resp.code() == 200) {
+                    String cl = resp.header("Content-Length");
+                    if (cl != null) {
+                        long n = Long.parseLong(cl.trim());
+                        if (n > 0L) return n;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return 0L;
+    }
+
     private List<String> updateCheckUrls() {
         ArrayList<String> urls = new ArrayList<String>();
         String base = updateBaseUrl();
@@ -927,18 +977,20 @@ public class MainActivity extends Activity {
                         }
                         SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
                         if (!report && prefs.getInt("skipped_version", -1) == latestCode) return;
-                        showUpdateDialog(latestCode, latestName, result.optString("notes", ""));
+                        showUpdateDialog(latestCode, latestName, result.optString("notes", ""), result.optLong("size", 0L));
                     }
                 });
             }
         }).start();
     }
 
-    private void showUpdateDialog(final int latestCode, final String latestName, String notes) {
+    private void showUpdateDialog(final int latestCode, final String latestName, String notes, long size) {
         if (isFinishing() || isDestroyed()) return;
+        final long packageSize = Math.max(0L, size);
         try {
             getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
                     .putString("pending_version_name", latestName == null ? "" : latestName)
+                    .putLong("pending_apk_size", packageSize)
                     .apply();
         } catch (Exception ignored) {}
         String n = notes == null ? "" : notes.trim();
@@ -951,6 +1003,7 @@ public class MainActivity extends Activity {
             ev.put("notes", n);
             ev.put("currentVersion", BuildConfig.VERSION_NAME);
             ev.put("mirror", isUpdateMirrorEnabled());
+            ev.put("size", packageSize);
         } catch (Exception ignored) {}
         if (sendUpdateUi(ev)) return;
         if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
@@ -1127,10 +1180,13 @@ public class MainActivity extends Activity {
         }
         final int target = pendingDownloadTargetVersion;
         try {
-            getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
+            SharedPreferences updatePrefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+            long knownSize = updatePrefs.getLong("pending_apk_size", 0L);
+            updatePrefs.edit()
                     .putBoolean("pending_mirror", mirror)
                     .putInt("pending_source_index", 0)
                     .putInt("pending_target_version", target)
+                    .putLong("pending_total_bytes", knownSize > 0L ? knownSize : 0L)
                     .commit();
         } catch (Exception ignored) {}
         enqueueUpdateDownload(0, urls, target);
@@ -1180,6 +1236,27 @@ public class MainActivity extends Activity {
                     .putInt("pending_target_version", targetVersionCode)
                     .commit();
             startUpdateProgressService(id);
+            try {
+                final SharedPreferences probePrefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+                if (probePrefs.getLong("pending_total_bytes", 0L) <= 0L) {
+                    final long probeId = id;
+                    final String probeUrl = urls.get(sourceIndex);
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                long probed = probeUpdateSize(probeUrl);
+                                if (probed > 0L) {
+                                    SharedPreferences p = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+                                    if (p.getLong("pending_download_id", -1L) == probeId) {
+                                        p.edit().putLong("pending_total_bytes", probed).apply();
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                    }).start();
+                }
+            } catch (Exception ignored) {}
             if (sourceIndex == 0) {
                 Toast.makeText(this, "更新已转入后台下载（" + updateSourceLabel(urls, sourceIndex) + "），完成后会提示安装。", Toast.LENGTH_LONG).show();
             }
@@ -1203,6 +1280,8 @@ public class MainActivity extends Activity {
                     .remove("pending_source_index")
                     .remove("pending_target_version")
                     .remove("pending_mirror")
+                    .remove("pending_total_bytes")
+                    .remove("pending_apk_size")
                     .apply();
         } catch (Exception ignored) {}
     }
@@ -2001,6 +2080,12 @@ public class MainActivity extends Activity {
                 } else if (status == DownloadManager.STATUS_FAILED) {
                     state = "failed";
                 }
+                if (total <= 0L) {
+                    try {
+                        long expectedTotal = prefs.getLong("pending_total_bytes", 0L);
+                        if (expectedTotal > 0L) total = expectedTotal;
+                    } catch (Exception ignored) {}
+                }
                 int percent = -1;
                 if (total > 0L) {
                     percent = (int) Math.max(0L, Math.min(100L, downloaded * 100L / total));
@@ -2246,6 +2331,12 @@ public class UpdateService extends Service {
                     try { stopForeground(Service.STOP_FOREGROUND_REMOVE); } catch (Exception ignored) {}
                     stopSelf();
                     return;
+                }
+                if (total <= 0L) {
+                    try {
+                        long expectedTotal = getSharedPreferences("qiantidu_update", MODE_PRIVATE).getLong("pending_total_bytes", 0L);
+                        if (expectedTotal > 0L) total = expectedTotal;
+                    } catch (Exception ignored) {}
                 }
                 int percent = -1;
                 if (total > 0L) {
