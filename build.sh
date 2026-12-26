@@ -8,18 +8,24 @@ if [ -z "${KEYSTORE_BASE64:-}" ]; then
   echo "Missing KEYSTORE_BASE64. Add it in GitHub Settings > Secrets and variables > Actions." >&2
   exit 1
 fi
-if [ -z "${KEYSTORE_PASSWORD:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
-  echo "Missing KEYSTORE_PASSWORD or KEY_PASSWORD (GitHub Actions secrets)." >&2
+if [ -z "${KEYSTORE_PASSWORD:-}" ] || [ -z "${KEY_ALIAS:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+  echo "Missing KEYSTORE_PASSWORD, KEY_ALIAS or KEY_PASSWORD (GitHub Actions secrets)." >&2
   exit 1
 fi
-printf '%s' "$KEYSTORE_BASE64" | base64 -d > jlsjy.p12
+cleanup_signing_key() { rm -f jlsjy.p12; }
+trap cleanup_signing_key EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+OLD_UMASK="$(umask)"
+umask 077
+printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n \t' | base64 -d > jlsjy.p12
 if [ ! -s jlsjy.p12 ]; then
   echo "Failed to decode KEYSTORE_BASE64." >&2
   exit 1
 fi
 chmod 600 jlsjy.p12 2>/dev/null || true
-cleanup_signing_key() { rm -f jlsjy.p12; }
-trap cleanup_signing_key EXIT
+umask "$OLD_UMASK"
 
 # Generate the Android project files.
 HTML_FILE=""
@@ -86,11 +92,11 @@ convert "$SPLASH_DARK_FILE" -auto-orient -resize '2880x2880>' -quality 90 app/sr
 convert "$SPLASH_PHONE_LIGHT_FILE" -auto-orient -resize '2880x2880>' -quality 90 app/src/main/res/drawable-nodpi/splash_phone.jpg
 convert "$SPLASH_PHONE_DARK_FILE" -auto-orient -resize '2880x2880>' -quality 90 app/src/main/res/drawable-nodpi/splash_phone_dark.jpg
 
-convert "$ICON_FILE" -resize 48x48 app/src/main/res/mipmap-mdpi/ic_launcher.png
-convert "$ICON_FILE" -resize 72x72 app/src/main/res/mipmap-hdpi/ic_launcher.png
-convert "$ICON_FILE" -resize 96x96 app/src/main/res/mipmap-xhdpi/ic_launcher.png
-convert "$ICON_FILE" -resize 144x144 app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-convert "$ICON_FILE" -resize 192x192 app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+convert "$ICON_FILE" -auto-orient -resize '48x48^' -gravity center -extent 48x48 app/src/main/res/mipmap-mdpi/ic_launcher.png
+convert "$ICON_FILE" -auto-orient -resize '72x72^' -gravity center -extent 72x72 app/src/main/res/mipmap-hdpi/ic_launcher.png
+convert "$ICON_FILE" -auto-orient -resize '96x96^' -gravity center -extent 96x96 app/src/main/res/mipmap-xhdpi/ic_launcher.png
+convert "$ICON_FILE" -auto-orient -resize '144x144^' -gravity center -extent 144x144 app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+convert "$ICON_FILE" -auto-orient -resize '192x192^' -gravity center -extent 192x192 app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
 cat > settings.gradle <<'EOF'
 pluginManagement {
@@ -127,7 +133,8 @@ plugins {
 }
 
 def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
-def updateRepo = System.getenv("GITHUB_REPOSITORY") ?: ""
+def updateRepoRaw = System.getenv("GITHUB_REPOSITORY") ?: ""
+def updateRepo = (updateRepoRaw ==~ /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/) ? updateRepoRaw : ""
 
 android {
     namespace 'com.jlsjy.app'
@@ -139,7 +146,7 @@ android {
         targetSdk 34
         versionCode buildNumber
         versionName "1.0." + buildNumber
-        buildConfigField "String", "UPDATE_REPO", "\"${updateRepo}\""
+        buildConfigField "String", "UPDATE_REPO", groovy.json.JsonOutput.toJson(updateRepo)
         // Keep the APK small: the tablet/phone builds are 64-bit ARM. The
         // Chinese OCR model below already recognizes both Chinese and Latin,
         // so the separate Latin-only ML Kit artifact is not needed.
@@ -153,7 +160,7 @@ android {
             storeFile rootProject.file("jlsjy.p12")
             storeType "PKCS12"
             storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias (System.getenv("KEY_ALIAS") ?: "qiantidu")
+            keyAlias System.getenv("KEY_ALIAS")
             keyPassword System.getenv("KEY_PASSWORD")
         }
     }
@@ -166,7 +173,7 @@ android {
     }
 
     lint {
-        checkReleaseBuilds false
+        checkReleaseBuilds true
         abortOnError false
     }
 
@@ -221,7 +228,6 @@ cat > app/src/main/AndroidManifest.xml <<'EOF'
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <application
@@ -229,7 +235,7 @@ cat > app/src/main/AndroidManifest.xml <<'EOF'
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:hardwareAccelerated="true"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
@@ -263,7 +269,7 @@ cat > app/src/main/res/xml/file_paths.xml <<'EOF'
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="updates" path="updates/" />
     <cache-path name="shared" path="shared/" />
-    <external-files-path name="update_apk" path="Download/" />
+    <external-files-path name="update_apk" path="Download/qiantidu.apk" />
 </paths>
 EOF
 
@@ -280,6 +286,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.ComponentCallbacks2;
 import android.content.pm.PackageInfo;
@@ -346,8 +353,10 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import okhttp3.Chain;
 import okhttp3.Dns;
 import okhttp3.HttpUrl;
+import okhttp3.Interceptor;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -393,6 +402,8 @@ public class MainActivity extends Activity {
     private long watchLastProgressAt = 0L;
     private static final long UPDATE_STALL_TIMEOUT_MS = 25000L;
     private File pendingInstallApk;
+    private long pendingInstallPromptAt = 0L;
+    private AlertDialog jsAlertDialog;
     private static final int REQUEST_FILE = 1001;
     private static final int REQUEST_SAVE = 1002;
     private static final int REQUEST_NOTIFY = 1003;
@@ -408,18 +419,47 @@ public class MainActivity extends Activity {
             .readTimeout(6, TimeUnit.SECONDS)
             .writeTimeout(6, TimeUnit.SECONDS)
             .build();
+    private static boolean isNonPublicIp(InetAddress addr) {
+        if (addr == null) return true;
+        if (addr.isAnyLocalAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress()
+                || addr.isSiteLocalAddress() || addr.isMulticastAddress()) return true;
+        byte[] raw = addr.getAddress();
+        if (raw != null && raw.length == 4) {
+            int b0 = raw[0] & 0xff, b1 = raw[1] & 0xff;
+            if (b0 == 0) return true;
+            if (b0 == 100 && b1 >= 64 && b1 <= 127) return true;
+            if (b0 == 198 && (b1 == 18 || b1 == 19)) return true;
+        }
+        if (raw != null && raw.length == 16) {
+            int b0 = raw[0] & 0xff;
+            if (b0 == 0xfc || b0 == 0xfd) return true;
+        }
+        return false;
+    }
+
+    private static List<InetAddress> filterPublicAddresses(List<InetAddress> addrs) throws UnknownHostException {
+        List<InetAddress> out = new ArrayList<InetAddress>();
+        if (addrs != null) {
+            for (int i = 0; i < addrs.size(); i++) {
+                InetAddress a = addrs.get(i);
+                if (!isNonPublicIp(a)) out.add(a);
+            }
+        }
+        if (out.isEmpty()) throw new UnknownHostException("解析结果指向内网或本机地址，已拒绝连接");
+        return out;
+    }
+
     private static final Dns AI_DNS = new Dns() {
         @Override
         public List<InetAddress> lookup(String hostname) throws UnknownHostException {
-            try {
-                List<InetAddress> system = Dns.SYSTEM.lookup(hostname);
-                if (system != null && !system.isEmpty()) return system;
-            } catch (Exception ignored) { }
+            List<InetAddress> system = null;
+            try { system = Dns.SYSTEM.lookup(hostname); } catch (Exception ignored) { }
+            if (system != null && !system.isEmpty()) return filterPublicAddresses(system);
             Exception last = null;
             for (String dohHost : new String[]{"223.5.5.5", "223.6.6.6"}) {
                 try {
                     List<InetAddress> addrs = dohLookup(hostname, dohHost);
-                    if (addrs != null && !addrs.isEmpty()) return addrs;
+                    if (addrs != null && !addrs.isEmpty()) return filterPublicAddresses(addrs);
                 } catch (Exception e) {
                     last = e;
                 }
@@ -430,8 +470,20 @@ public class MainActivity extends Activity {
             throw uhe;
         }
     };
+    private static final Interceptor AI_SSRF_GUARD = new Interceptor() {
+        @Override
+        public Response intercept(Chain chain) throws java.io.IOException {
+            Request req = chain.request();
+            if (!"https".equalsIgnoreCase(req.url().scheme()) || !isAllowedAiUrl(req.url().toString())) {
+                throw new java.io.IOException("API 地址必须为公网 https:// 地址（禁止明文与内网地址）");
+            }
+            return chain.proceed(req);
+        }
+    };
     private static final OkHttpClient AI_CLIENT = new OkHttpClient.Builder()
             .dns(AI_DNS)
+            .addNetworkInterceptor(AI_SSRF_GUARD)
+            .followSslRedirects(false)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(180, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
@@ -556,10 +608,19 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-                new AlertDialog.Builder(MainActivity.this)
-                        .setMessage(message)
-                        .setPositiveButton("确定", null)
-                        .show();
+                try {
+                    if (jsAlertDialog != null && jsAlertDialog.isShowing()) jsAlertDialog.dismiss();
+                    jsAlertDialog = new AlertDialog.Builder(MainActivity.this)
+                            .setMessage(message)
+                            .setPositiveButton("确定", null)
+                            .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                                @Override
+                                public void onDismiss(DialogInterface dialog) {
+                                    if (jsAlertDialog == dialog) jsAlertDialog = null;
+                                }
+                            })
+                            .show();
+                } catch (Exception ignored) {}
                 result.cancel();
                 return true;
             }
@@ -636,19 +697,24 @@ public class MainActivity extends Activity {
             super.onBackPressed();
             return;
         }
-        if (webView.canGoBack()) {
-            webView.goBack();
-            return;
-        }
         try {
-            webView.evaluateJavascript("window.__androidBack ? window.__androidBack() : false", new ValueCallback<String>() {
+            webView.evaluateJavascript("window.__androidBack ? !!window.__androidBack() : false", new ValueCallback<String>() {
                 @Override
                 public void onReceiveValue(String value) {
+                    if (isFinishing() || isDestroyed()) return;
                     if ("true".equals(value) || "\"true\"".equals(value)) return;
-                    if (!isFinishing() && !isDestroyed()) finish();
+                    if (webView != null && webView.canGoBack()) {
+                        webView.goBack();
+                        return;
+                    }
+                    finish();
                 }
             });
         } catch (Exception e) {
+            if (webView.canGoBack()) {
+                webView.goBack();
+                return;
+            }
             super.onBackPressed();
         }
     }
@@ -703,6 +769,9 @@ public class MainActivity extends Activity {
                     File f = pendingInstallApk;
                     pendingInstallApk = null;
                     installApk(f);
+                } else if (System.currentTimeMillis() - pendingInstallPromptAt > 30000L) {
+                    pendingInstallPromptAt = System.currentTimeMillis();
+                    Toast.makeText(this, "尚未允许安装未知应用：请到「设置 → 应用 → 千题渡 → 安装未知应用」开启权限后返回，即可继续安装更新。", Toast.LENGTH_LONG).show();
                 }
             } catch (Exception ignored) {}
         }
@@ -827,21 +896,9 @@ public class MainActivity extends Activity {
         ArrayList<String> urls = new ArrayList<String>();
         String base = updateBaseUrl();
         if (base.isEmpty()) return urls;
-        String official = base + "version.json";
-        boolean mirrorFirst = isUpdateMirrorEnabled();
-        if (mirrorFirst) {
-            for (int i = 0; i < UPDATE_MIRROR_PREFIXES.length; i++) {
-                String prefix = UPDATE_MIRROR_PREFIXES[i];
-                if (prefix != null && !prefix.isEmpty()) urls.add(prefix + official);
-            }
-            urls.add(official);
-        } else {
-            urls.add(official);
-            for (int i = 0; i < UPDATE_MIRROR_PREFIXES.length; i++) {
-                String prefix = UPDATE_MIRROR_PREFIXES[i];
-                if (prefix != null && !prefix.isEmpty()) urls.add(prefix + official);
-            }
-        }
+        // version.json is the update trust anchor: never accept it from third-party mirrors.
+        // Mirrors are only used for APK binaries, which are verified by package name and signature.
+        urls.add(base + "version.json");
         return urls;
     }
 
@@ -1218,7 +1275,6 @@ public class MainActivity extends Activity {
         }
         final ArrayList<String> urls = new ArrayList<String>(list);
         final int target = pendingDownloadTargetVersion;
-        pendingDownloadTargetVersion = target;
         // Cancel any old system DownloadManager task and its record. New updates are
         // downloaded by the app itself so the HarmonyOS system download manager is
         // no longer involved.
@@ -1516,7 +1572,7 @@ public class MainActivity extends Activity {
             IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
             filter.addAction(UpdateService.ACTION_UPDATE_DONE);
             if (Build.VERSION.SDK_INT >= 33) {
-                registerReceiver(updateDownloadReceiver, filter, Context.RECEIVER_EXPORTED);
+                registerReceiver(updateDownloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
             } else {
                 registerReceiver(updateDownloadReceiver, filter);
             }
@@ -1685,6 +1741,7 @@ public class MainActivity extends Activity {
                     .remove("pending_source_index")
                     .remove("pending_mirror")
                     .remove("pending_download_id")
+                    .remove("last_download_id")
                     .apply();
         } catch (Exception ignored) {}
         try { stopUpdateProgressService(); } catch (Exception ignored) {}
@@ -1720,6 +1777,10 @@ public class MainActivity extends Activity {
                     .remove("pending_version_name")
                     .remove("pending_total_bytes")
                     .remove("pending_apk_size")
+                    .remove("pending_source_index")
+                    .remove("pending_mirror")
+                    .remove("pending_download_id")
+                    .remove("last_download_id")
                     .apply();
             File apk = updateApkFile();
             if (apk == null || !apk.exists() || apk.length() == 0) {
@@ -1873,6 +1934,7 @@ public class MainActivity extends Activity {
         cancelUpdateStallWatchdog();
         if (updateDialog != null) { try { updateDialog.dismiss(); } catch (Exception ignored) {} updateDialog = null; }
         if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
+        if (jsAlertDialog != null) { try { jsAlertDialog.dismiss(); } catch (Exception ignored) {} jsAlertDialog = null; }
         pendingInstallApk = null;
         if (webView != null) {
             final WebView wb = webView;
@@ -2152,6 +2214,7 @@ public class MainActivity extends Activity {
                     obj.put("status", status);
                     obj.put("body", body == null ? "" : body);
                     obj.put("error", error == null ? "" : error);
+                    if (webView == null || isFinishing() || isDestroyed()) return;
                     String script = "window._aiResult && window._aiResult(" + obj.toString() + ")";
                     webView.evaluateJavascript(script, null);
                 } catch (Exception e) { }
@@ -2168,6 +2231,7 @@ public class MainActivity extends Activity {
                     obj.put("ok", ok);
                     obj.put("text", text == null ? "" : text);
                     obj.put("error", error == null ? "" : error);
+                    if (webView == null || isFinishing() || isDestroyed()) return;
                     String script = "window._ocrResult && window._ocrResult(" + obj.toString() + ")";
                     webView.evaluateJavascript(script, null);
                 } catch (Exception e) { }
@@ -2183,12 +2247,28 @@ public class MainActivity extends Activity {
     }
 
     private String recognizeImage(Uri uri) throws Exception {
+        android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        InputStream bis = null;
+        try {
+            bis = getContentResolver().openInputStream(uri);
+            if (bis == null) throw new Exception("打不开图片");
+            BitmapFactory.decodeStream(bis, null, bounds);
+        } finally {
+            if (bis != null) { try { bis.close(); } catch (Exception ignored) {} }
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new Exception("图片解析失败");
+        int sample = 1;
+        int maxSide = Math.max(bounds.outWidth, bounds.outHeight);
+        while (maxSide / (sample * 2) >= 2200) sample *= 2;
+        android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+        opts.inSampleSize = sample;
         InputStream is = null;
         Bitmap bitmap = null;
         try {
             is = getContentResolver().openInputStream(uri);
             if (is == null) throw new Exception("打不开图片");
-            bitmap = BitmapFactory.decodeStream(is);
+            bitmap = BitmapFactory.decodeStream(is, null, opts);
         } finally {
             if (is != null) { try { is.close(); } catch (Exception ignored) {} }
         }
@@ -2213,7 +2293,7 @@ public class MainActivity extends Activity {
                 work = scaled;
             }
             recognizer = TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
-            Text result = Tasks.await(recognizer.process(InputImage.fromBitmap(work, 0)));
+            Text result = Tasks.await(recognizer.process(InputImage.fromBitmap(work, 0)), 45, TimeUnit.SECONDS);
             return result.getText();
         } finally {
             if (recognizer != null) { try { recognizer.close(); } catch (Exception ignored) {} }
@@ -2233,13 +2313,18 @@ public class MainActivity extends Activity {
             int start = Math.max(0, from - 1);
             int end = to > 0 ? Math.min(total, to) : Math.min(total, start + 10);
             if (start >= total) throw new Exception("PDF 页码超出范围，共 " + total + " 页");
+            if (end - start > 50) end = start + 50;
             if (end <= start) end = Math.min(total, start + 1);
             for (int i = start; i < end; i++) {
                 PdfRenderer.Page page = renderer.openPage(i);
                 Bitmap bitmap = null;
                 try {
-                    int width = 1400;
-                    int height = Math.max(1, Math.round(width * (float) page.getHeight() / page.getWidth()));
+                    int pageWidth = page.getWidth();
+                    int pageHeight = page.getHeight();
+                    if (pageWidth <= 0 || pageHeight <= 0) throw new Exception("PDF 页面尺寸无效");
+                    float scale = Math.min(1400f / pageWidth, 2400f / pageHeight);
+                    int width = Math.max(1, Math.round(pageWidth * scale));
+                    int height = Math.max(1, Math.round(pageHeight * scale));
                     bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
                     Canvas canvas = new Canvas(bitmap);
                     canvas.drawColor(Color.WHITE);
@@ -2312,7 +2397,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static boolean isAllowedAiUrl(String raw) {
+        try {
+            Uri u = Uri.parse(raw);
+            if (!"https".equalsIgnoreCase(u.getScheme())) return false;
+            String host = u.getHost();
+            if (host == null || host.isEmpty()) return false;
+            if (u.getUserInfo() != null && !u.getUserInfo().isEmpty()) return false;
+            String h = host.toLowerCase(java.util.Locale.ROOT);
+            if (h.equals("localhost") || h.endsWith(".localhost") || h.endsWith(".local")) return false;
+            if (h.equals("127.0.0.1") || h.equals("0.0.0.0") || h.startsWith("0.") || h.equals("::1") || h.equals("[::1]")) return false;
+            if (h.matches("[0-9.]+") || h.indexOf(':') >= 0) {
+                String literal = (h.startsWith("[") && h.endsWith("]")) ? h.substring(1, h.length() - 1) : h;
+                InetAddress la = InetAddress.getByName(literal);
+                if (isNonPublicIp(la)) return false;
+                return true;
+            }
+            if (h.startsWith("10.") || h.startsWith("192.168.") || h.startsWith("169.254.")) return false;
+            if (h.startsWith("172.")) {
+                int dot = h.indexOf('.', 4);
+                if (dot > 0) {
+                    int second = Integer.parseInt(h.substring(4, dot));
+                    if (second >= 16 && second <= 31) return false;
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private class Bridge {
+        private boolean callerTrusted() {
+            if (webView == null) return false;
+            try {
+                String url = webView.getUrl();
+                return url != null && url.startsWith("file:///android_asset/");
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         private final Object storeLock = new Object();
         private FileOutputStream storeWriteStream = null;
         private String storeReadText = null;
@@ -2345,6 +2470,7 @@ public class MainActivity extends Activity {
         // JS-bridge transaction limit and never depend on localStorage's small quota.
         @JavascriptInterface
         public int storeLoadOpen(int which) {
+            if (!callerTrusted()) return -1;
             synchronized (storeLock) {
                 try {
                     File f = storeFileFor(which == 1 ? 1 : 0);
@@ -2369,6 +2495,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String storeLoadChunk(int start, int count) {
+            if (!callerTrusted()) return "";
             synchronized (storeLock) {
                 if (storeReadText == null) return "";
                 int len = storeReadText.length();
@@ -2387,6 +2514,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void storeLoadClose() {
+            if (!callerTrusted()) return;
             synchronized (storeLock) {
                 storeReadText = null;
             }
@@ -2394,6 +2522,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean storeSaveBegin() {
+            if (!callerTrusted()) return false;
             synchronized (storeLock) {
                 try {
                     if (storeWriteStream != null) {
@@ -2411,6 +2540,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean storeSaveChunk(String chunk) {
+            if (!callerTrusted()) return false;
             synchronized (storeLock) {
                 if (storeWriteStream == null) return false;
                 try {
@@ -2424,6 +2554,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String storeSaveCommit() {
+            if (!callerTrusted()) return "";
             synchronized (storeLock) {
                 if (storeWriteStream == null) return "没有开始保存";
                 try {
@@ -2452,6 +2583,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void storeSaveAbort() {
+            if (!callerTrusted()) return;
             synchronized (storeLock) {
                 try { if (storeWriteStream != null) storeWriteStream.close(); } catch (Exception ignored) {}
                 storeWriteStream = null;
@@ -2461,6 +2593,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public long storeFreeBytes() {
+            if (!callerTrusted()) return -1L;
             try {
                 return MainActivity.this.getFilesDir().getUsableSpace();
             } catch (Exception e) {
@@ -2470,6 +2603,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void haptic() {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2480,6 +2614,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void toast(final String message) {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2492,6 +2627,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void checkUpdate(final String mode) {
+            if (!callerTrusted()) return;
             final boolean manual = "manual".equals(mode);
             runOnUiThread(new Runnable() {
                 @Override
@@ -2503,6 +2639,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setUpdateMirror(final boolean enabled) {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2517,6 +2654,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String updateProgress() {
+            if (!callerTrusted()) return "";
             try {
                 SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
                 long id = prefs.getLong("pending_download_id", -1L);
@@ -2641,6 +2779,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void startUpdate(final int versionCode) {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2652,6 +2791,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void skipUpdate(final int versionCode) {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2666,16 +2806,19 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String appVersion() {
+            if (!callerTrusted()) return "";
             return BuildConfig.VERSION_NAME;
         }
 
         @JavascriptInterface
         public void shareApp() {
+            if (!callerTrusted()) return;
             shareAppAsync();
         }
 
         @JavascriptInterface
         public void shareAppLink() {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2686,11 +2829,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String screenRefreshInfo() {
+            if (!callerTrusted()) return "";
             return refreshInfoJson == null ? "" : refreshInfoJson;
         }
 
         @JavascriptInterface
         public void keepHighRefresh() {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2701,6 +2846,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void releaseMemory() {
+            if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -2714,6 +2860,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setChrome(final String color, final boolean dark) {
+            if (!callerTrusted()) return;
             int parsedBg;
             try {
                 parsedBg = Color.parseColor(color);
@@ -2731,6 +2878,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void saveText(final String name, final String text) {
+            if (!callerTrusted()) return;
             pendingName = name;
             pendingText = text;
             runOnUiThread(new Runnable() {
@@ -2756,11 +2904,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void ocrLastFile(final String name) {
+            if (!callerTrusted()) return;
             ocrLastFile(name, "1", "10");
         }
 
         @JavascriptInterface
         public void ocrLastFile(final String name, final String from, final String to) {
+            if (!callerTrusted()) return;
             final Uri uri = lastPickedUri;
             if (uri == null) {
                 sendOcrResult(false, "", "没有拿到文件");
@@ -2777,8 +2927,11 @@ public class MainActivity extends Activity {
                     try {
                         String result = recognizeUri(uri, name, pageFrom, pageTo);
                         sendOcrResult(true, result, "");
-                    } catch (Exception e) {
-                        sendOcrResult(false, "", e.getMessage() == null ? "OCR 识别失败" : e.getMessage());
+                    } catch (Throwable e) {
+                        String msg = (e instanceof OutOfMemoryError)
+                                ? "图片或 PDF 内存占用过大，请缩小页码范围后重试"
+                                : (e.getMessage() == null ? "OCR 识别失败" : e.getMessage());
+                        sendOcrResult(false, "", msg);
                     }
                 }
             }).start();
@@ -2786,6 +2939,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void aiRequest(final String url, final String key, final String body) {
+            if (!callerTrusted()) return;
             new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -2793,19 +2947,23 @@ public class MainActivity extends Activity {
                     String response = "";
                     String error = "";
                     try {
-                        Request.Builder rb = new Request.Builder()
-                                .url(url)
-                                .header("Accept", "application/json")
-                                .header("User-Agent", "Qiantidu/1.0")
-                                .post(RequestBody.create(body == null ? "" : body, JSON_MEDIA));
-                        if (key != null && !key.isEmpty()) {
-                            rb.header("Authorization", "Bearer " + key);
-                        }
-                        Request req = rb.build();
-                        try (Response resp = AI_CLIENT.newCall(req).execute()) {
-                            status = resp.code();
-                            ResponseBody rb2 = resp.body();
-                            response = rb2 == null ? "" : rb2.string();
+                        if (url == null || !isAllowedAiUrl(url)) {
+                            error = "API 地址必须为公网 https:// 地址（禁止明文与内网地址）";
+                        } else {
+                            Request.Builder rb = new Request.Builder()
+                                    .url(url)
+                                    .header("Accept", "application/json")
+                                    .header("User-Agent", "Qiantidu/1.0")
+                                    .post(RequestBody.create(body == null ? "" : body, JSON_MEDIA));
+                            if (key != null && !key.isEmpty()) {
+                                rb.header("Authorization", "Bearer " + key);
+                            }
+                            Request req = rb.build();
+                            try (Response resp = AI_CLIENT.newCall(req).execute()) {
+                                status = resp.code();
+                                ResponseBody rb2 = resp.body();
+                                response = rb2 == null ? "" : rb2.string();
+                            }
                         }
                     } catch (Exception e) {
                         error = e.getMessage() == null ? "网络请求失败" : e.getMessage();
@@ -3271,5 +3429,42 @@ public class UpdateService extends Service {
 }
 EOF
 
-# Build the signed release APK.
-gradle assembleRelease --no-daemon --stacktrace
+# Build the signed release APK with a pinned Gradle version (AGP 8.5.2 requires Gradle 8.7+).
+GRADLE_MIN_VERSION="8.7"
+GRADLE_DIST_SHA256="544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d"
+run_gradle() {
+  if [ -x ./gradlew ]; then
+    ./gradlew "$@"
+    return
+  fi
+  local gradle_bin=""
+  if command -v gradle >/dev/null 2>&1; then
+    local cur
+    cur="$(gradle --version 2>/dev/null | sed -n 's/^Gradle //p' | head -n 1)"
+    if [ -n "$cur" ] && [ "$(printf '%s\n%s\n' "$GRADLE_MIN_VERSION" "$cur" | sort -V | head -n 1)" = "$GRADLE_MIN_VERSION" ]; then
+      gradle_bin="gradle"
+    fi
+  fi
+  if [ -z "$gradle_bin" ]; then
+    local dir="/tmp/qiantidu-gradle-$GRADLE_MIN_VERSION"
+    local marker="$dir/.gradle-bin.sha256"
+    if [ ! -x "$dir/gradle-$GRADLE_MIN_VERSION/bin/gradle" ] || [ ! -f "$marker" ] || [ "$(cat "$marker" 2>/dev/null)" != "$GRADLE_DIST_SHA256" ]; then
+      echo "Installing Gradle $GRADLE_MIN_VERSION (with SHA-256 verification)..."
+      (
+        work="$(mktemp -d)" || exit 1
+        trap 'rm -rf "$work"' EXIT
+        trap 'exit 1' HUP INT TERM
+        curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$GRADLE_MIN_VERSION-bin.zip" -o "$work/gradle.zip" || exit 1
+        printf '%s  %s\n' "$GRADLE_DIST_SHA256" "$work/gradle.zip" | sha256sum -c - || exit 1
+        unzip -q "$work/gradle.zip" -d "$work/unpack" || exit 1
+        mkdir -p "$dir" || exit 1
+        rm -rf "$dir/gradle-$GRADLE_MIN_VERSION" || exit 1
+        mv "$work/unpack/gradle-$GRADLE_MIN_VERSION" "$dir/gradle-$GRADLE_MIN_VERSION" || exit 1
+        printf '%s' "$GRADLE_DIST_SHA256" > "$marker" || exit 1
+      ) || return 1
+    fi
+    gradle_bin="$dir/gradle-$GRADLE_MIN_VERSION/bin/gradle"
+  fi
+  "$gradle_bin" "$@"
+}
+run_gradle assembleRelease --no-daemon --stacktrace
