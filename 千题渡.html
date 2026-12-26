@@ -69,7 +69,7 @@ button:disabled{cursor:not-allowed}
   background:
     radial-gradient(120% 120% at 100% 0%, rgba(255,255,255,.24) 0%, rgba(255,255,255,0) 46%),
     linear-gradient(135deg,#4263ff 0%,#6258ff 52%,#8b5cf6 100%);
-  color:#fff;border-radius:30px;padding:24px var(--content-inset) 20px;position:relative;overflow:hidden;
+  color:#fff;border-radius:28px;padding:20px var(--content-inset) 16px;position:relative;overflow:hidden;
   box-shadow:0 12px 28px rgba(70,95,255,.22),inset 0 1px 0 rgba(255,255,255,.26);
 }
 .hero:after{
@@ -85,7 +85,7 @@ button:disabled{cursor:not-allowed}
   display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
   background:rgba(255,255,255,.16);font-size:10.5px;letter-spacing:1.4px;font-weight:700;opacity:.9;
 }
-.hero h1{margin:12px 0 6px;font-size:28px;line-height:1.2;letter-spacing:-.2px}
+.hero h1{margin:8px 0 4px;font-size:26px;line-height:1.2;letter-spacing:-.2px}
 .hero .sub{font-size:12.5px;opacity:.82}
 .hero-emblem{
   flex:none;width:64px;height:64px;border-radius:20px;
@@ -188,6 +188,16 @@ button:disabled{cursor:not-allowed}
 .mode-desc{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5;transition:color .18s ease}
 .mode-card.active .mode-desc{color:#596785}
 .mode-card.wide{grid-column:1 / -1}
+.mode-grid.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mode-grid.compact .mode-card{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:8px 6px;border-radius:15px;text-align:center;
+}
+.mode-grid.compact .mode-card:after{display:none}
+.mode-grid.compact .mode-ico{flex:none;width:24px;height:24px;border-radius:8px;margin:0;font-size:15px}
+.mode-grid.compact .mode-card.active .mode-ico{box-shadow:none}
+.mode-grid.compact .mode-title{font-size:13.5px;line-height:1.2}
+.mode-hint{margin-top:7px;padding:0 2px;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .setting-row{
   display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;
   padding:10px 14px;background:rgba(255,255,255,.82);border:1px solid var(--border);
@@ -622,8 +632,8 @@ body.low-memory .zoom-chip,body.perf-lite .zoom-chip{-webkit-backdrop-filter:non
   .app.with-bar{padding-bottom:132px}
   .topbar{padding:12px 8px}
   .chip{padding:8px 10px;font-size:12px}
-  .hero{padding:20px var(--content-inset) 18px;border-radius:26px}
-  .hero h1{font-size:24px}
+  .hero{padding:17px var(--content-inset) 15px;border-radius:24px}
+  .hero h1{font-size:23px}
   .hero-emblem{width:56px;height:56px;border-radius:17px}
   .stat b{font-size:21px}
   .section-title{font-size:14px}
@@ -656,7 +666,7 @@ body.low-memory .zoom-chip,body.perf-lite .zoom-chip{-webkit-backdrop-filter:non
 /* tablet two-column home */
 .home-cols{display:block}
 .home-main,.home-side{min-width:0}
-@media (min-width:1020px){
+@media (min-width:960px){
   body.two-col .app.home{max-width:1180px}
   body.two-col .home-cols{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:20px;align-items:start}
   body.two-col .home-side .quick{margin-top:0}
@@ -1184,13 +1194,13 @@ body.dark .sheet{
 .home-layout .stat-row{margin-top:14px}
 .home-layout .resume-card{margin-top:14px}
 .home-layout .daily-card{margin-top:12px}
-.home-layout .section-title{margin-top:26px}
-@media (min-width:1020px){
+.home-layout .section-title{margin-top:16px}
+@media (min-width:960px){
   body.two-col .home-layout{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:18px;align-items:stretch;margin-top:14px}
-  body.two-col .home-layout>.home-stats{grid-column:1;grid-row:1}
-  body.two-col .home-layout>.home-daily{grid-column:2;grid-row:1}
   body.two-col .home-layout>.home-resume{grid-column:1 / -1}
   body.two-col .home-layout>.home-setup{grid-column:1 / -1}
+  body.two-col .home-layout>.home-stats{grid-column:1}
+  body.two-col .home-layout>.home-daily{grid-column:2}
   body.two-col .home-layout .stat-row{margin-top:0;height:100%}
   body.two-col .home-layout .daily-card{margin-top:0;height:100%}
   body.two-col .home-layout .resume-card{margin-top:0}
@@ -1203,7 +1213,7 @@ body.dark .sheet{
 /* AI page: use the tablet width, single column on phones */
 .ai-grid{display:block}
 .ai-grid>.mini-card{margin-top:12px}
-@media (min-width:1020px){
+@media (min-width:960px){
   body.two-col .app.ai-page{max-width:1180px}
   body.two-col .ai-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:18px;align-items:start}
   body.two-col .ai-grid>.mini-card{margin-top:0}
@@ -1421,7 +1431,7 @@ body.dark .ai-tags span{background:rgba(255,255,255,.08);border-color:rgba(255,2
 .seg-ink{display:none!important}
 .seg button{transition:none!important}
 .seg button.active{background:#fff!important;color:#3f5cff!important;box-shadow:0 6px 16px rgba(20,30,90,.22)!important}
-.exam-switcher{display:flex;align-items:stretch;gap:8px;margin-top:20px}
+.exam-switcher{display:flex;align-items:stretch;gap:8px;margin-top:14px}
 .seg.exam-strip{
   display:flex;flex:1;min-width:0;margin-top:0;gap:8px;overflow-x:auto;overflow-y:hidden;
   scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
@@ -1463,7 +1473,7 @@ body.dark .exam-picker-option.selected .exam-picker-ico{background:linear-gradie
 }
 .home-nav-bg{
   position:absolute;left:0;right:0;top:6px;height:54px;border-radius:20px;
-  background:rgba(255,255,255,.78);
+  background:rgba(255,255,255,.96);
   border:1px solid rgba(255,255,255,.65);
   box-shadow:0 10px 28px rgba(32,52,110,.14),inset 0 1px 0 rgba(255,255,255,.6);
   -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
@@ -1478,7 +1488,7 @@ body.dark .exam-picker-option.selected .exam-picker-ico{background:linear-gradie
 .home-nav-copy b{font-size:15px;line-height:1.25;letter-spacing:-.1px;color:var(--ink);font-weight:850}
 .home-nav-copy span{display:block;font-size:10.5px;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.dark .home-nav-bg{
-  background:rgba(18,21,30,.72);
+  background:rgba(18,21,30,.94);
   border-color:rgba(255,255,255,.10);
   box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
 }
@@ -1629,6 +1639,7 @@ body.low-memory .home-start-overlay,body.perf-lite .home-start-overlay{-webkit-b
 const DB = {"exams":[]};
 const KEY = 'physiology_quiz_v1';
 var APP_SHARE_URL = 'https://github.com/JLSJY/jlsjy-App-2/releases/latest';
+var WIDE_TWO_COL_MIN = 960;
 
 /* ---------------- 大容量本地存储：App 私有文件 + 旧 localStorage 自动迁移 ---------------- */
 var NATIVE_STORE_CHUNK = 150000;
@@ -2488,7 +2499,7 @@ try {
   store.custom = Array.isArray(saved.custom) ? saved.custom : [];
   store.history = Array.isArray(saved.history) ? saved.history : [];
   store.settings = saved.settings || {};
-  if (store.settings.twoCol === undefined) store.settings.twoCol = (window.innerWidth || 0) >= 1020;
+  if (store.settings.twoCol !== 'off') store.settings.twoCol = 'auto';
   if (!Array.isArray(store.settings.quickEntries)) store.settings.quickEntries = ['ai','search','filter','guide'];
   if (store.settings.historyImages !== true) historyImagesPruned = stripHistoryImages(store.history);
   store.recite = saved.recite && typeof saved.recite === 'object' ? saved.recite : {};
@@ -3393,6 +3404,16 @@ window._setSafeArea = function(top, bottom){
     document.documentElement.style.setProperty('--safe-bottom', (Math.max(0, Number(bottom) || 0)) + 'px');
   } catch(e) {}
 };
+function wideTwoColEnabled(){
+  var mode = store.settings && store.settings.twoCol;
+  if (mode === 'off' || mode === false || mode === '0') return false;
+  var vw = Number(window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0);
+  return vw >= WIDE_TWO_COL_MIN;
+}
+function applyTwoColLayout(){
+  if (typeof document === 'undefined' || !document.body || !document.body.classList) return;
+  document.body.classList.toggle('two-col', wideTwoColEnabled());
+}
 function applyDisplaySettings(){
   if (typeof document === 'undefined' || !document.body || !document.body.classList) return;
   var settings = store.settings || {};
@@ -3401,7 +3422,7 @@ function applyDisplaySettings(){
   document.body.classList.toggle('dark', dark);
   document.body.classList.toggle('font-large', fontSize === 'large');
   document.body.classList.toggle('font-xl', fontSize === 'xlarge');
-  document.body.classList.toggle('two-col', !!settings.twoCol);
+  applyTwoColLayout();
   document.body.classList.toggle('low-memory', settings.lowMemory !== false);
   if (document.documentElement && document.documentElement.style) document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   var meta = document.querySelector && document.querySelector('meta[name="theme-color"]');
@@ -3599,9 +3620,10 @@ function renderSettings(){
           '<option value="xlarge"' + (font === 'xlarge' ? ' selected' : '') + '>特大</option>' +
         '</select></div>' +
         '<div class="setting-row"><span>平板双栏</span><select class="setting-select" data-display-two-col>' +
-          '<option value="0"' + (!store.settings.twoCol ? ' selected' : '') + '>关闭</option>' +
-          '<option value="1"' + (store.settings.twoCol ? ' selected' : '') + '>开启（宽屏）</option>' +
+          '<option value="auto"' + ((store.settings.twoCol !== 'off' && store.settings.twoCol !== false) ? ' selected' : '') + '>自动（宽屏）</option>' +
+          '<option value="off"' + ((store.settings.twoCol === 'off' || store.settings.twoCol === false) ? ' selected' : '') + '>关闭（保持单栏）</option>' +
         '</select></div>' +
+        '<div class="self-hint">自动：屏幕够宽时统计和今日学习左右并排，三张模式卡一行；关闭：始终单栏。</div>' +
       '</div>' +
     '</div>' +
     '<div class="settings-group">' +
@@ -4247,12 +4269,19 @@ function homeStartInfo(){
   }
   return { text:text, htmlText:esc(text), activeMatches:activeMatches, blocked:false, pending:0, modeWord:startWord };
 }
+function homeModeHintText(){
+  if (S.mode === 'recite') return '背题：直接显示答案和解析，适合考前快速过题';
+  if (S.mode === 'exam') return '考试：' + (S.shuffleExam ? '同题型内随机' : '整套做完') + '，交卷后统一对答案';
+  return '练习：' + (S.shufflePractice ? '同题型内随机' : '按原卷顺序') + ' · 确认后看对错和解析';
+}
 function updateHomeModeView(){
   if (!document.querySelector) return;
   var cards = document.querySelectorAll ? document.querySelectorAll('.mode-card[data-mode]') : [];
   for (var i = 0; i < cards.length; i++) {
     if (cards[i].classList) cards[i].classList.toggle('active', cards[i].dataset.mode === S.mode);
   }
+  var hint = document.querySelector ? document.querySelector('.mode-hint') : null;
+  if (hint) hint.textContent = homeModeHintText();
   var info = homeStartInfo();
   var btn = document.getElementById('homeStartFab');
   if (btn) {
@@ -4271,10 +4300,8 @@ function updateHomeShuffleView(){
     var on = pills[i].dataset.target === 'exam' ? S.shuffleExam : S.shufflePractice;
     if (pills[i].classList) pills[i].classList.toggle('on', !!on);
   }
-  var practiceDesc = document.querySelector('.mode-card[data-mode="practice"] .mode-desc');
-  if (practiceDesc) practiceDesc.textContent = (S.shufflePractice ? '同题型内随机' : '按原卷顺序') + ' · 确认后看对错和解析';
-  var examDesc = document.querySelector('.mode-card[data-mode="exam"] .mode-desc');
-  if (examDesc) examDesc.textContent = (S.shuffleExam ? '同题型内随机' : '整套做完') + '，交卷后统一对答案';
+  var hint = document.querySelector('.mode-hint');
+  if (hint) hint.textContent = homeModeHintText();
 }
 function renderEmptyHome(){
   var storageWarning = storageWarningHtml();
@@ -4485,13 +4512,16 @@ function renderHome(){
   var dueItems = dueReviewItems();
   var storageWarning = storageWarningHtml();
   var dailyPct = Math.min(100, Math.round(todayDone / dailyGoal * 100));
+  var dailyActions = dueItems.length
+    ? '<div class="record-actions"><button class="btn" data-action="daily-review">' +
+        (S.confirmStart ? '确认' : '') + '今日复习（' + dueItems.length + '题）' +
+      '</button></div>'
+    : '';
   var dailyHtml = '<div class="mini-card daily-card">' +
     '<div class="mini-title">今日学习<span>目标 ' + dailyGoal + ' 题</span></div>' +
     '<div class="daily-row"><b>' + todayDone + ' / ' + dailyGoal + '</b><span>今日已练</span></div>' +
     '<div class="bar"><i style="width:' + dailyPct + '%"></i></div>' +
-    '<div class="record-actions"><button class="btn" data-action="daily-review"' + (dueItems.length ? '' : ' disabled') + '>' +
-      (dueItems.length ? ((S.confirmStart ? '确认' : '') + '今日复习（' + dueItems.length + '题）') : '今日无到期错题') +
-    '</button></div>' +
+    dailyActions +
   '</div>';
   var resume = S.session || store.session;
   var resumeHtml = '';
@@ -4516,7 +4546,6 @@ function renderHome(){
   var allExamBtn = es.length > 2
     ? '<button type="button" class="exam-all-btn" data-action="open-exam-picker" aria-label="查看全部试卷">全部</button>'
     : '';
-  var modeCheck = '<span class="mode-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4.5 4.5L19 7"/></svg></span>';
   var collapseCover = !prefersReducedMotion();
   var coverNav = collapseCover
     ? '<div class="home-nav" id="homeNav" aria-hidden="true">' +
@@ -4539,26 +4568,24 @@ function renderHome(){
     '</div>' +
     storageWarning +
     '<div class="home-layout">' +
+      (resumeHtml ? '<div class="home-resume">' + resumeHtml + '</div>' : '') +
+      '<div class="home-setup">' +
+        '<div class="section-title">模式 <small>已做 ' + examDone + '/' + ex.questions.length + ' 题</small></div>' +
+        '<div class="mode-grid compact" role="group" aria-label="选择模式">' +
+          '<button type="button" class="mode-card ' + (S.mode === 'practice' ? 'active' : '') + '" data-action="pick-mode" data-mode="practice" aria-label="练习模式">' +
+            '<div class="mode-ico" aria-hidden="true">⚡</div><div class="mode-title">练习</div></button>' +
+          '<button type="button" class="mode-card ' + (S.mode === 'exam' ? 'active' : '') + '" data-action="pick-mode" data-mode="exam" aria-label="考试模式">' +
+            '<div class="mode-ico" aria-hidden="true">📝</div><div class="mode-title">考试</div></button>' +
+          '<button type="button" class="mode-card ' + (S.mode === 'recite' ? 'active' : '') + '" data-action="pick-mode" data-mode="recite" aria-label="背题模式">' +
+            '<div class="mode-ico" aria-hidden="true">📖</div><div class="mode-title">背题</div></button>' +
+        '</div>' +
+        '<div class="mode-hint" id="modeHint">' + esc(homeModeHintText()) + '</div>' +
+      '</div>' +
       '<div class="home-stats">' +
         '<div class="stat-row" data-action="screen" data-screen="stats" role="button" aria-label="查看学习分析">' +
           '<div class="stat"><b data-count="' + done + '">' + done + '</b><span>已练题数</span></div>' +
           '<div class="stat"><b data-count="' + acc + '" data-suffix="%">' + acc + '%</b><span>正确率</span></div>' +
           '<div class="stat"><b data-count="' + store.wrongs.size + '">' + store.wrongs.size + '</b><span>错题本</span></div>' +
-        '</div>' +
-      '</div>' +
-      (resumeHtml ? '<div class="home-resume">' + resumeHtml + '</div>' : '') +
-      '<div class="home-setup">' +
-        '<div class="section-title">选择模式 <small>' + esc(ex.title) + ' · 已做 ' + examDone + '/' + ex.questions.length + ' 题</small></div>' +
-        '<div class="mode-grid">' +
-          '<button class="mode-card ' + (S.mode === 'practice' ? 'active' : '') + '" data-action="pick-mode" data-mode="practice">' +
-            '<div class="mode-ico">⚡</div><div class="mode-title">练习模式</div>' +
-            '<div class="mode-desc">' + (S.shufflePractice ? '同题型内随机' : '按原卷顺序') + ' · 确认后看对错和解析</div>' + modeCheck + '</button>' +
-          '<button class="mode-card ' + (S.mode === 'exam' ? 'active' : '') + '" data-action="pick-mode" data-mode="exam">' +
-            '<div class="mode-ico">📝</div><div class="mode-title">考试模式</div>' +
-            '<div class="mode-desc">' + (S.shuffleExam ? '同题型内随机' : '整套做完') + '，交卷后统一对答案</div>' + modeCheck + '</button>' +
-          '<button class="mode-card wide ' + (S.mode === 'recite' ? 'active' : '') + '" data-action="pick-mode" data-mode="recite">' +
-            '<div class="mode-ico">📖</div><div class="mode-title">背题模式</div>' +
-            '<div class="mode-desc">直接显示答案和解析，适合考前快速过题</div>' + modeCheck + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="home-daily">' + dailyHtml + '</div>' +
@@ -8568,7 +8595,7 @@ document.getElementById('app').addEventListener('change', function(e){
     return;
   }
   if (inp && inp.matches && inp.matches('[data-display-two-col]')) {
-    store.settings.twoCol = inp.value === '1';
+    store.settings.twoCol = (inp.value === 'off' || inp.value === '0') ? 'off' : 'auto';
     persist();
     applyDisplaySettings();
     return;
@@ -8869,6 +8896,7 @@ if (document.addEventListener) {
 if (window.addEventListener) {
   window.addEventListener('pagehide', flushPendingPersist);
   window.addEventListener('resize', function(){
+    applyTwoColLayout();
     if (S.screen === 'home') positionSegInk();
   });
 }
@@ -9028,12 +9056,13 @@ if (document.addEventListener && window.requestAnimationFrame) {
 if (window.addEventListener) {
   window.addEventListener('scroll', scheduleHomeNavUpdate, { passive: true });
   window.addEventListener('resize', function(){
+    applyTwoColLayout();
     homeNavCache = null;
     scheduleHomeNavUpdate();
   }, { passive: true });
   window.addEventListener('orientationchange', function(){
     homeNavCache = null;
-    setTimeout(updateHomeNav, 140);
+    setTimeout(function(){ applyTwoColLayout(); updateHomeNav(); }, 140);
   });
 }
 
