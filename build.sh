@@ -301,6 +301,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Display;
@@ -335,6 +336,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -385,6 +387,11 @@ public class MainActivity extends Activity {
     private boolean manualCheckPending = false;
     private boolean updateDownloading = false;
     private int pendingDownloadTargetVersion = 0;
+    private long lastHighRefreshRequestAt = 0L;
+    private long watchDownloadId = -1L;
+    private long watchLastBytes = -1L;
+    private long watchLastProgressAt = 0L;
+    private static final long UPDATE_STALL_TIMEOUT_MS = 25000L;
     private File pendingInstallApk;
     private static final int REQUEST_FILE = 1001;
     private static final int REQUEST_SAVE = 1002;
@@ -736,8 +743,16 @@ public class MainActivity extends Activity {
                 String prefix = UPDATE_MIRROR_PREFIXES[i];
                 if (prefix != null && !prefix.isEmpty()) urls.add(prefix + official);
             }
+            urls.add(official);
+        } else {
+            // 关闭镜像加速只是不优先走镜像，不代表官方卡住时永远不换线路。
+            // 官方线路长时间没有进度时由下载看门狗切换到下面的镜像线路。
+            urls.add(official);
+            for (int i = 0; i < UPDATE_MIRROR_PREFIXES.length; i++) {
+                String prefix = UPDATE_MIRROR_PREFIXES[i];
+                if (prefix != null && !prefix.isEmpty()) urls.add(prefix + official);
+            }
         }
-        urls.add(official);
         return urls;
     }
 
@@ -833,9 +848,10 @@ public class MainActivity extends Activity {
 
     private String updateSourceLabel(List<String> urls, int index) {
         if (urls == null || index < 0 || index >= urls.size()) return "更新线路";
-        if (index == urls.size() - 1) return "GitHub 官方线路";
         try {
-            String host = Uri.parse(urls.get(index)).getHost();
+            String url = urls.get(index);
+            if (url != null && url.startsWith("https://github.com/")) return "GitHub 官方线路";
+            String host = Uri.parse(url).getHost();
             if (host != null && !host.isEmpty()) return "镜像 " + host;
         } catch (Exception ignored) {}
         return "镜像线路";
@@ -1105,12 +1121,13 @@ public class MainActivity extends Activity {
         try {
             SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
             long id = prefs.getLong("last_download_id", -1L);
-            if (id <= 0) return;
-            DownloadManager dm = updateDownloadManager();
-            if (dm != null) {
-                try { dm.remove(id); } catch (Exception ignored) {}
+            if (id > 0) {
+                DownloadManager dm = updateDownloadManager();
+                if (dm != null) {
+                    try { dm.remove(id); } catch (Exception ignored) {}
+                }
             }
-            prefs.edit().remove("last_download_id").apply();
+            prefs.edit().remove("last_download_id").remove("pending_download_id").apply();
         } catch (Exception ignored) {}
     }
 
@@ -1213,7 +1230,7 @@ public class MainActivity extends Activity {
         pendingDownloadTargetVersion = targetVersionCode;
         try {
             if (apk.exists()) apk.delete();
-            final boolean official = sourceIndex == urls.size() - 1;
+            final boolean official = urls.get(sourceIndex).startsWith("https://github.com/");
             // The progress notification is posted by our own UpdateService. Keep the
             // DownloadManager notification hidden so there is only one progress bar and
             // the system cannot offer an unverified install entry on completion.
@@ -1236,6 +1253,7 @@ public class MainActivity extends Activity {
                     .putInt("pending_target_version", targetVersionCode)
                     .commit();
             startUpdateProgressService(id);
+            startUpdateStallWatchdog(id);
             try {
                 final SharedPreferences probePrefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
                 if (probePrefs.getLong("pending_total_bytes", 0L) <= 0L) {
@@ -1277,11 +1295,40 @@ public class MainActivity extends Activity {
         removeLastUpdateDownloadRecord();
         try {
             getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
+                    .remove("pending_download_id")
                     .remove("pending_source_index")
                     .remove("pending_target_version")
                     .remove("pending_mirror")
                     .remove("pending_total_bytes")
                     .remove("pending_apk_size")
+                    .remove("pending_version_name")
+                    .apply();
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Drop a pending update whose target version is already installed. This is
+     * the common case after the user installs a newer APK while an older
+     * DownloadManager task is still sitting in "waiting/running" at 0 bytes;
+     * without this cleanup the old "正在下载更新" state survives every launch.
+     */
+    private void cleanupStaleUpdateDownload(long id) {
+        updateDownloading = false;
+        updateDownloadId = -1L;
+        pendingDownloadTargetVersion = 0;
+        cancelUpdateStallWatchdog();
+        try {
+            DownloadManager dm = updateDownloadManager();
+            if (dm != null && id > 0L) {
+                try { dm.remove(id); } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+        stopUpdateProgressService();
+        cleanupCompletedUpdate();
+        try {
+            getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
+                    .remove("pending_download_id")
+                    .remove("pending_version_name")
                     .apply();
         } catch (Exception ignored) {}
     }
@@ -1309,16 +1356,86 @@ public class MainActivity extends Activity {
             File apk = updateApkFile();
             if (apk != null) apk.delete();
         } catch (Exception ignored) {}
+        cancelUpdateStallWatchdog();
         removeLastUpdateDownloadRecord();
         updateDownloading = false;
         if (tryNextUpdateSource()) return;
         String finalMessage = message;
-        try {
-            if (getSharedPreferences("qiantidu_update", MODE_PRIVATE).getBoolean("pending_mirror", false)) {
-                finalMessage += "\n已尝试镜像和 GitHub 官方线路。";
-            }
-        } catch (Exception ignored) {}
+        finalMessage += "\n已尝试 GitHub 官方线路和镜像线路。";
         showUpdateInfoDialog(title, finalMessage);
+    }
+
+    private final Runnable updateStallWatchdog = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                long id = watchDownloadId;
+                if (id <= 0L || !updateDownloading || root == null) return;
+                DownloadManager dm = updateDownloadManager();
+                if (dm == null) return;
+                int status = -1;
+                long downloaded = 0L;
+                Cursor c = null;
+                try {
+                    c = dm.query(new DownloadManager.Query().setFilterById(id));
+                    if (c != null && c.moveToFirst()) {
+                        status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                        downloaded = c.getLong(c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    }
+                } finally {
+                    if (c != null) { try { c.close(); } catch (Exception ignored) {} }
+                }
+                if (status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED) {
+                    // The download-complete receiver (or the next onResume) takes over.
+                    return;
+                }
+                long now = SystemClock.elapsedRealtime();
+                if (downloaded > watchLastBytes) {
+                    watchLastBytes = downloaded;
+                    watchLastProgressAt = now;
+                }
+                if (status == DownloadManager.STATUS_PENDING
+                        || status == DownloadManager.STATUS_RUNNING
+                        || status == DownloadManager.STATUS_PAUSED) {
+                    if (watchLastProgressAt <= 0L) watchLastProgressAt = now;
+                    if (now - watchLastProgressAt >= UPDATE_STALL_TIMEOUT_MS) {
+                        int target = updateTargetVersion();
+                        if (target > 0 && target <= BuildConfig.VERSION_CODE) {
+                            cleanupStaleUpdateDownload(id);
+                        } else {
+                            // Cancel the stuck system task, then let the normal
+                            // failure path switch to the next mirror / show an error.
+                            updateDownloading = false;
+                            try { dm.remove(id); } catch (Exception ignored) {}
+                            watchDownloadId = -1L;
+                            failUpdateAttempt("更新下载超时", "后台下载长时间没有进度，已取消这次下载。");
+                        }
+                        return;
+                    }
+                }
+                root.postDelayed(this, 2500L);
+            } catch (Throwable ignored) {
+                try { if (root != null) root.postDelayed(this, 4000L); } catch (Throwable ignored2) {}
+            }
+        }
+    };
+
+    private void startUpdateStallWatchdog(long id) {
+        cancelUpdateStallWatchdog();
+        if (id <= 0L || root == null) return;
+        try {
+            watchDownloadId = id;
+            watchLastBytes = -1L;
+            watchLastProgressAt = SystemClock.elapsedRealtime();
+            root.postDelayed(updateStallWatchdog, 2500L);
+        } catch (Throwable ignored) {}
+    }
+
+    private void cancelUpdateStallWatchdog() {
+        try { if (root != null) root.removeCallbacks(updateStallWatchdog); } catch (Throwable ignored) {}
+        watchDownloadId = -1L;
+        watchLastBytes = -1L;
+        watchLastProgressAt = 0L;
     }
 
     private void registerUpdateDownloadReceiver() {
@@ -1355,11 +1472,17 @@ public class MainActivity extends Activity {
 
     private void resumePendingUpdateDownload() {
         try {
-            long id = getSharedPreferences("qiantidu_update", MODE_PRIVATE).getLong("pending_download_id", -1L);
+            SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+            long id = prefs.getLong("pending_download_id", -1L);
             if (id <= 0) id = updateDownloadId;
             if (id <= 0) {
                 stopUpdateProgressService();
                 if (!updateDownloading) cleanupOldUpdateApk();
+                return;
+            }
+            int target = prefs.getInt("pending_target_version", 0);
+            if (target > 0 && target <= BuildConfig.VERSION_CODE) {
+                cleanupStaleUpdateDownload(id);
                 return;
             }
             updateDownloadId = id;
@@ -1376,6 +1499,11 @@ public class MainActivity extends Activity {
             if (id <= 0) { updateDownloading = false; return; }
             DownloadManager dm = updateDownloadManager();
             if (dm == null) { updateDownloading = false; return; }
+            int pendingTarget = updateTargetVersion();
+            if (pendingTarget > 0 && pendingTarget <= BuildConfig.VERSION_CODE) {
+                cleanupStaleUpdateDownload(id);
+                return;
+            }
             int status = -1;
             int reason = 0;
             Cursor c = null;
@@ -1392,10 +1520,12 @@ public class MainActivity extends Activity {
                     || status == DownloadManager.STATUS_RUNNING
                     || status == DownloadManager.STATUS_PAUSED) {
                 updateDownloading = true;
+                startUpdateStallWatchdog(id);
                 return;
             }
             updateDownloading = false;
             updateDownloadId = -1L;
+            cancelUpdateStallWatchdog();
             prefs.edit().remove("pending_download_id").apply();
             stopUpdateProgressService();
             final int target = updateTargetVersion();
@@ -1562,6 +1692,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         unregisterDisplayListener();
         unregisterUpdateDownloadReceiver();
+        cancelUpdateStallWatchdog();
         if (updateDialog != null) { try { updateDialog.dismiss(); } catch (Exception ignored) {} updateDialog = null; }
         if (updateInfoDialog != null) { try { updateInfoDialog.dismiss(); } catch (Exception ignored) {} updateInfoDialog = null; }
         pendingInstallApk = null;
@@ -1659,6 +1790,23 @@ public class MainActivity extends Activity {
 
     private static float modeRefreshRate(Display.Mode mode) {
         return mode == null ? 0f : mode.getRefreshRate();
+    }
+
+    /**
+     * Re-ask for the highest supported refresh rate during real interaction.
+     * Some systems lower an idle window to 60Hz; asking again when the user
+     * touches or scrolls keeps scrolling and animations at the panel's best
+     * rate without fighting the system while the screen is genuinely idle.
+     */
+    private void requestMaxRefreshRate() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastHighRefreshRequestAt < 700L) return;
+        lastHighRefreshRequestAt = now;
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null && pm.isPowerSaveMode()) return;
+        } catch (Throwable ignored) {}
+        applyMaxRefreshRate();
     }
 
     /**
@@ -1987,6 +2135,161 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        private final Object storeLock = new Object();
+        private FileOutputStream storeWriteStream = null;
+        private String storeReadText = null;
+
+        private File storeFileFor(int which) {
+            File dir = MainActivity.this.getFilesDir();
+            if (which == 1) return new File(dir, "qiantidu-store.bak.json");
+            return new File(dir, "qiantidu-store.json");
+        }
+
+        private File storeTmpFileFor() {
+            return new File(MainActivity.this.getFilesDir(), "qiantidu-store.tmp");
+        }
+
+        private String readStoreText(File f) throws Exception {
+            FileInputStream in = new FileInputStream(f);
+            try {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            } finally {
+                try { in.close(); } catch (Exception ignored) {}
+            }
+        }
+
+        // The main data store is a JSON file in the app's private directory. JS reads and
+        // writes it in chunks so large question banks with images never hit the WebView
+        // JS-bridge transaction limit and never depend on localStorage's small quota.
+        @JavascriptInterface
+        public int storeLoadOpen(int which) {
+            synchronized (storeLock) {
+                try {
+                    File f = storeFileFor(which == 1 ? 1 : 0);
+                    if (!f.isFile() || f.length() <= 0) {
+                        if (which != 1) {
+                            File bak = storeFileFor(1);
+                            if (bak.isFile() && bak.length() > 0) f = bak;
+                        }
+                    }
+                    if (!f.isFile() || f.length() <= 0) {
+                        storeReadText = null;
+                        return -1;
+                    }
+                    storeReadText = readStoreText(f);
+                    return storeReadText.length();
+                } catch (Exception e) {
+                    storeReadText = null;
+                    return -1;
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public String storeLoadChunk(int start, int count) {
+            synchronized (storeLock) {
+                if (storeReadText == null) return "";
+                int len = storeReadText.length();
+                if (start < 0 || start >= len || count <= 0) return "";
+                int want = Math.min(count, 1000000);
+                int end = Math.min(len, start + want);
+                if (end < len) {
+                    char pairChar = storeReadText.charAt(end - 1);
+                    int pairCode = (int) pairChar;
+                    if (pairCode >= 0xD800 && pairCode <= 0xDBFF) end--;
+                }
+                if (end <= start) end = Math.min(len, start + 1);
+                return storeReadText.substring(start, end);
+            }
+        }
+
+        @JavascriptInterface
+        public void storeLoadClose() {
+            synchronized (storeLock) {
+                storeReadText = null;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean storeSaveBegin() {
+            synchronized (storeLock) {
+                try {
+                    if (storeWriteStream != null) {
+                        try { storeWriteStream.close(); } catch (Exception ignored) {}
+                        storeWriteStream = null;
+                    }
+                    storeWriteStream = new FileOutputStream(storeTmpFileFor(), false);
+                    return true;
+                } catch (Exception e) {
+                    storeWriteStream = null;
+                    return false;
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public boolean storeSaveChunk(String chunk) {
+            synchronized (storeLock) {
+                if (storeWriteStream == null) return false;
+                try {
+                    storeWriteStream.write((chunk == null ? "" : chunk).getBytes(StandardCharsets.UTF_8));
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public String storeSaveCommit() {
+            synchronized (storeLock) {
+                if (storeWriteStream == null) return "没有开始保存";
+                try {
+                    storeWriteStream.flush();
+                    storeWriteStream.close();
+                    storeWriteStream = null;
+                    storeReadText = null;
+                    File tmp = storeTmpFileFor();
+                    if (!tmp.isFile() || tmp.length() <= 0) return "保存文件为空";
+                    File cur = storeFileFor(0);
+                    File bak = storeFileFor(1);
+                    if (bak.exists() && !bak.delete()) return "无法清理旧备份";
+                    if (cur.exists() && !cur.renameTo(bak)) return "无法备份旧数据";
+                    if (!tmp.renameTo(cur)) {
+                        if (!cur.exists() && bak.exists()) bak.renameTo(cur);
+                        return "无法保存数据";
+                    }
+                    return "";
+                } catch (Exception e) {
+                    try { if (storeWriteStream != null) storeWriteStream.close(); } catch (Exception ignored) {}
+                    storeWriteStream = null;
+                    return "保存失败";
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public void storeSaveAbort() {
+            synchronized (storeLock) {
+                try { if (storeWriteStream != null) storeWriteStream.close(); } catch (Exception ignored) {}
+                storeWriteStream = null;
+                try { storeTmpFileFor().delete(); } catch (Exception ignored) {}
+            }
+        }
+
+        @JavascriptInterface
+        public long storeFreeBytes() {
+            try {
+                return MainActivity.this.getFilesDir().getUsableSpace();
+            } catch (Exception e) {
+                return -1L;
+            }
+        }
+
         @JavascriptInterface
         public void haptic() {
             runOnUiThread(new Runnable() {
@@ -2049,6 +2352,20 @@ public class MainActivity extends Activity {
                     out.put("percent", -1);
                     return out.toString();
                 }
+                int target = prefs.getInt("pending_target_version", 0);
+                if (target > 0 && target <= BuildConfig.VERSION_CODE) {
+                    final long staleId = id;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            cleanupStaleUpdateDownload(staleId);
+                        }
+                    });
+                    out.put("active", false);
+                    out.put("state", "idle");
+                    out.put("percent", -1);
+                    return out.toString();
+                }
                 DownloadManager dm = updateDownloadManager();
                 if (dm == null) {
                     out.put("active", false);
@@ -2083,6 +2400,7 @@ public class MainActivity extends Activity {
                 if (total <= 0L) {
                     try {
                         long expectedTotal = prefs.getLong("pending_total_bytes", 0L);
+                        if (expectedTotal <= 0L) expectedTotal = prefs.getLong("pending_apk_size", 0L);
                         if (expectedTotal > 0L) total = expectedTotal;
                     } catch (Exception ignored) {}
                 }
@@ -2149,6 +2467,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String screenRefreshInfo() {
             return refreshInfoJson == null ? "" : refreshInfoJson;
+        }
+
+        @JavascriptInterface
+        public void keepHighRefresh() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    requestMaxRefreshRate();
+                }
+            });
         }
 
         @JavascriptInterface
@@ -2280,6 +2608,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.database.Cursor;
 import android.os.Build;
@@ -2334,7 +2663,9 @@ public class UpdateService extends Service {
                 }
                 if (total <= 0L) {
                     try {
-                        long expectedTotal = getSharedPreferences("qiantidu_update", MODE_PRIVATE).getLong("pending_total_bytes", 0L);
+                        SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+                        long expectedTotal = prefs.getLong("pending_total_bytes", 0L);
+                        if (expectedTotal <= 0L) expectedTotal = prefs.getLong("pending_apk_size", 0L);
                         if (expectedTotal > 0L) total = expectedTotal;
                     } catch (Exception ignored) {}
                 }

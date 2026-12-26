@@ -1574,9 +1574,52 @@ body.dark .update-progress{background:rgba(24,32,49,.96);border-color:#2b3650;bo
 body.dark .up-title{color:#e7edff}
 body.dark .up-track{background:#222c42}
 body.dark .up-close{color:#6c7a98}
+.update-progress.update-progress-inline{position:static;left:auto;bottom:auto;transform:none;width:auto;z-index:auto;margin-top:10px;padding:10px 12px 9px;border-radius:14px;background:rgba(244,247,255,.86);box-shadow:none;animation:none}
+body.dark .update-progress.update-progress-inline{background:rgba(24,32,49,.72);box-shadow:none}
 body.low-memory .update-progress,body.perf-lite .update-progress{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media (prefers-reduced-motion:reduce){.update-progress{animation:none}}
 @media (max-width:380px){.update-progress{bottom:calc(86px + var(--safe-bottom,0px));padding:9px 10px 10px}}
+
+/* Home floating start button: round, thumb-side, follows the last swipe's hand side. */
+.home-start-fab{
+  position:fixed;z-index:45;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(86px + var(--safe-bottom,0px));
+  width:64px;height:64px;padding:0;border:0;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:radial-gradient(120% 140% at 30% 0%,rgba(255,255,255,.32) 0%,rgba(255,255,255,0) 55%),linear-gradient(135deg,#4a78ff 0%,#6a5cff 58%,#8b5cf6 100%);
+  color:#fff;box-shadow:0 14px 30px rgba(74,96,255,.32),inset 0 1px 0 rgba(255,255,255,.28);
+  transform:translate3d(0,0,0);
+  transition:transform .38s cubic-bezier(.22,1.12,.36,1),box-shadow .22s ease,opacity .22s ease,background .22s ease;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  will-change:transform;overflow:hidden;font-family:inherit;line-height:1;
+}
+.home-start-fab.side-right{transform:translate3d(calc(100vw - 96px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),0,0)}
+.home-start-fab:active{transform:translate3d(0,0,0) scale(.96)}
+.home-start-fab.side-right:active{transform:translate3d(calc(100vw - 96px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),0,0) scale(.96);transition-duration:.06s}
+.fab-play{display:block;font-size:18px;line-height:1;margin-left:2px;text-shadow:0 1px 2px rgba(10,20,60,.18)}
+.fab-mode{display:block;font-size:11.5px;line-height:1.15;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.home-start-fab.blocked{background:linear-gradient(135deg,#9aa6bd 0%,#7e8aa5 100%);box-shadow:0 10px 24px rgba(60,80,120,.22)}
+.home-start-fab.blocked .fab-play{display:none}
+.home-start-fab.blocked .fab-mode{font-size:11px;letter-spacing:0}
+body.dark .home-start-fab{box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.2)}
+body.dark .home-start-fab.blocked{box-shadow:0 10px 24px rgba(0,0,0,.38)}
+body.low-memory .home-start-fab,body.perf-lite .home-start-fab{transition:transform .18s ease-out,opacity .18s ease}
+body.update-open .home-start-fab{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.home-start-fab{transition:transform .16s linear,opacity .16s ease}}
+#app.has-tab>.app.home.has-start-fab{padding-bottom:calc(176px + var(--safe-bottom,0px))}
+.home-start-overlay{z-index:70;padding:20px;background:rgba(8,14,30,.52);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.home-start-modal{
+  width:100%;max-width:360px;box-sizing:border-box;padding:22px 22px 18px;border-radius:24px;
+  background:var(--card);border:1px solid rgba(255,255,255,.6);
+  box-shadow:0 24px 60px rgba(12,20,40,.32);
+  animation:updateCardIn .28s cubic-bezier(.22,1.12,.36,1) both;
+}
+.hs-title{font-size:18px;font-weight:850;line-height:1.35;color:var(--ink);letter-spacing:.2px}
+.hs-text{margin-top:8px;font-size:13px;line-height:1.75;color:var(--muted);white-space:pre-line;word-break:break-word}
+.hs-actions{display:flex;gap:10px;margin-top:18px}
+.hs-actions .btn{flex:1;min-width:0;margin:0;padding:12px 10px;border-radius:14px;font-size:14px}
+body.dark .home-start-modal{background:linear-gradient(180deg,#182132 0%,#141b2a 100%);border-color:#2b3650;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+body.low-memory .home-start-overlay,body.perf-lite .home-start-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-reduced-motion:reduce){.home-start-modal{animation:none}}
 </style>
 </head>
 <body>
@@ -1586,6 +1629,171 @@ body.low-memory .update-progress,body.perf-lite .update-progress{-webkit-backdro
 const DB = {"exams":[]};
 const KEY = 'physiology_quiz_v1';
 var APP_SHARE_URL = 'https://github.com/JLSJY/jlsjy-App-2/releases/latest';
+
+/* ---------------- 大容量本地存储：App 私有文件 + 旧 localStorage 自动迁移 ---------------- */
+var NATIVE_STORE_CHUNK = 150000;
+var nativeStoreState = { gen:0, writing:false, pending:null, dirty:false };
+function nativeStoreBridge(){
+  try {
+    var a = window.AndroidApp;
+    if (!a) return null;
+    if (typeof a.storeLoadOpen !== 'function' || typeof a.storeLoadChunk !== 'function' ||
+        typeof a.storeLoadClose !== 'function' || typeof a.storeSaveBegin !== 'function' ||
+        typeof a.storeSaveChunk !== 'function' || typeof a.storeSaveCommit !== 'function' ||
+        typeof a.storeSaveAbort !== 'function') return null;
+    return a;
+  } catch(e) { return null; }
+}
+function storageErrorText(kind){
+  if (kind === 'quota') return '网页本地存储已满，最近的改动没有保存。请先导出完整备份，再压缩题图或清理旧记录。';
+  if (kind === 'disk') return '设备存储空间不足，最近的改动没有保存。请先导出完整备份，再清理旧记录。';
+  return '本机存储空间不足，最近的数据没有保存成功。请先导出完整备份再清理旧记录。';
+}
+function storageToastText(kind){
+  if (kind === 'quota') return '网页本地存储已满，最近的改动没有保存。请先导出完整备份，再清理旧记录。';
+  if (kind === 'disk') return '设备存储空间不足，最近的改动没有保存。请先导出完整备份，再清理旧记录。';
+  return '本机存储空间不足，最近的改动没有保存。请先导出备份，再清理题图或记录。';
+}
+function storageFailure(kind){
+  var wasError = !!S.storageError;
+  S.storageError = true;
+  S.storageErrorKind = kind || '';
+  if (!wasError) {
+    try {
+      if (window.AndroidApp && typeof window.AndroidApp.toast === 'function') {
+        window.AndroidApp.toast(storageToastText(kind));
+      }
+    } catch(e) {}
+    try {
+      setTimeout(function(){
+        var ae = document.activeElement;
+        var tag = ae && ae.tagName ? String(ae.tagName).toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (S.screen === 'home' || S.screen === 'settings' || S.screen === 'records' || S.screen === 'import') render();
+      }, 80);
+    } catch(e) {}
+  }
+}
+function nativeStoreRead(which){
+  var a = nativeStoreBridge();
+  if (!a) return null;
+  var len = -1;
+  try { len = Number(a.storeLoadOpen(which)) || -1; } catch(e) { len = -1; }
+  if (len <= 0) { try { a.storeLoadClose(); } catch(e) {} return null; }
+  var parts = [];
+  var pos = 0;
+  var guard = 0;
+  try {
+    while (pos < len && guard++ < 20000) {
+      var piece = a.storeLoadChunk(pos, NATIVE_STORE_CHUNK);
+      if (typeof piece !== 'string' || !piece.length) break;
+      parts.push(piece);
+      pos += piece.length;
+    }
+  } catch(e) { parts = null; }
+  try { a.storeLoadClose(); } catch(e) {}
+  if (!parts || pos < len) return null;
+  return parts.join('');
+}
+function nativeStoreReadAny(){
+  var raw = nativeStoreRead(0);
+  if (raw) { try { JSON.parse(raw); return raw; } catch(e) {} }
+  raw = nativeStoreRead(1);
+  if (raw) { try { JSON.parse(raw); return raw; } catch(e) {} }
+  return null;
+}
+function nativeStoreChunkEnd(json, pos, end){
+  if (end < json.length) {
+    var code = json.charCodeAt(end - 1);
+    if (code >= 0xD800 && code <= 0xDBFF) end--;
+  }
+  if (end <= pos) end = Math.min(json.length, pos + 1);
+  return end;
+}
+function nativeStoreWriteSync(json){
+  var a = nativeStoreBridge();
+  if (!a) return 'no-bridge';
+  var ok = false;
+  try { ok = !!a.storeSaveBegin(); } catch(e) { ok = false; }
+  if (!ok) return 'begin-failed';
+  var pos = 0;
+  var len = json.length;
+  try {
+    while (pos < len) {
+      var end = Math.min(len, pos + NATIVE_STORE_CHUNK);
+      end = nativeStoreChunkEnd(json, pos, end);
+      if (!a.storeSaveChunk(json.slice(pos, end))) {
+        try { a.storeSaveAbort(); } catch(e) {}
+        return 'chunk-failed';
+      }
+      pos = end;
+    }
+    var err = '';
+    try { err = String(a.storeSaveCommit() || ''); } catch(e) { err = 'commit-failed'; }
+    return err;
+  } catch(e) {
+    try { a.storeSaveAbort(); } catch(e2) {}
+    return 'io-failed';
+  }
+}
+function nativeStoreCancelPending(){
+  nativeStoreState.gen++;
+  var a = nativeStoreBridge();
+  try { if (a) a.storeSaveAbort(); } catch(e) {}
+  nativeStoreState.writing = false;
+  nativeStoreState.pending = null;
+}
+function nativeStorePump(){
+  var a = nativeStoreBridge();
+  var st = nativeStoreState;
+  if (!a) { st.pending = null; return; }
+  if (st.writing || st.pending === null) return;
+  var json = st.pending;
+  st.pending = null;
+  st.writing = true;
+  var gen = ++st.gen;
+  var pos = 0;
+  var len = json.length;
+  function finish(err){
+    if (gen !== st.gen) return;
+    st.writing = false;
+    if (err) {
+      st.pending = null;
+      st.dirty = true;
+      storageFailure('disk');
+      return;
+    }
+    st.dirty = st.pending !== null;
+    S.storageError = false;
+    S.storageErrorKind = '';
+    S.nativeStoreSaved = true;
+    if (st.pending !== null) nativeStorePump();
+  }
+  var started = false;
+  try { started = !!a.storeSaveBegin(); } catch(e) { started = false; }
+  if (!started) { finish('begin-failed'); return; }
+  function step(){
+    if (gen !== st.gen) return;
+    if (pos >= len) {
+      var err = '';
+      try { err = String(a.storeSaveCommit() || ''); } catch(e) { err = 'commit-failed'; }
+      finish(err);
+      return;
+    }
+    var end = Math.min(len, pos + NATIVE_STORE_CHUNK);
+    end = nativeStoreChunkEnd(json, pos, end);
+    var good = false;
+    try { good = !!a.storeSaveChunk(json.slice(pos, end)); } catch(e) { good = false; }
+    if (!good) {
+      try { a.storeSaveAbort(); } catch(e) {}
+      finish('chunk-failed');
+      return;
+    }
+    pos = end;
+    setTimeout(step, 0);
+  }
+  step();
+}
 /* 千题渡是固定布局的离线 App：禁止页面被双指捏合/双击/鼠标滚轮放大，
    避免整页内容突然被放大后导航、答题按钮错位。原生 WebView 也关闭了缩放，
    这里再补一层网页侧兜底，兼顾不同厂商 WebView 内核。 */
@@ -2254,13 +2462,23 @@ function quickEntryIds(){
 
 var GUIDE_IMAGE = 'guide-api.jpg';
 
-const S = { screen:'home', onboardStep:0, examId:'A', mode:'practice', idx:0, reviewIdx:0, reviewZoom:1, session:null, sheet:false, sheetOpening:false, toolsSheet:false, aiPresetOpen:false, examPickerOpen:false, examPickerSearch:'', shufflePulse:'', importTitle:'', importText:'', importRawText:'', importName:'', importMsg:'', importBusy:false, importAiLoading:false, importPending:null, docxImages:{}, imageTarget:null, storageError:false, confirmDeleteId:'', confirmSubmit:false, confirmStart:false, confirmDeleteSession:false, confirmClearRecords:false, confirmDeleteHistory:'', confirmRedoHistory:'', shufflePractice:true, shuffleExam:false, examMinutes:30, backTo:'home', searchText:'', searchFilter:{ examId:'all', type:'all', scope:'all' }, filter:{ scope:'all', examId:'all', type:'all' }, filterTitle:'', filterMsg:'', listLimit:30, ocrFrom:1, ocrTo:10, backupData:null, backupMsg:'', previewExams:null, previewMsg:'', previewNotice:'', previewAiLoading:false, previewReturn:'', storageBytes:0, appVersion:'', imageCompressBusy:false, imageCompressDone:0, imageCompressTotal:0, imageCompressMsg:'', memMsg:'', previewEditId:null, editRef:null, editMsg:'', noteEditingId:'', drawEditingId:'', sharedPreview:false, drawTool:'pen', drawColor:'#1f2b42', drawUndo:[], explain:{ qid:'', loading:false, error:'' }, ai:{ title:'', subject:'', source:'custom', counts:{ single:5, multi:0, judge:2, term:2, fill:0, essay:1, calc:0 }, difficulty:'中等', extra:'', msg:'', loading:false, testing:false, testMsg:'', testOk:false, progress:'', tasks:null, taskIndex:0, rawQuestions:[], expected:0 } };
+const S = { screen:'home', onboardStep:0, examId:'A', mode:'practice', idx:0, reviewIdx:0, reviewZoom:1, session:null, sheet:false, sheetOpening:false, toolsSheet:false, aiPresetOpen:false, examPickerOpen:false, examPickerSearch:'', shufflePulse:'', importTitle:'', importText:'', importRawText:'', importName:'', importMsg:'', importBusy:false, importAiLoading:false, importPending:null, docxImages:{}, imageTarget:null, storageError:false, storageErrorKind:'', storageInfoOpen:false, confirmStripHistory:false, confirmStripDrawings:false, nativeStoreSaved:false, nativeMigrateNeeded:false, confirmDeleteId:'', confirmSubmit:false, confirmStart:false, homeStartDialog:'', confirmDeleteSession:false, confirmClearRecords:false, confirmDeleteHistory:'', confirmRedoHistory:'', shufflePractice:true, shuffleExam:false, examMinutes:30, backTo:'home', searchText:'', searchFilter:{ examId:'all', type:'all', scope:'all' }, filter:{ scope:'all', examId:'all', type:'all' }, filterTitle:'', filterMsg:'', listLimit:30, ocrFrom:1, ocrTo:10, backupData:null, backupMsg:'', previewExams:null, previewMsg:'', previewNotice:'', previewAiLoading:false, previewReturn:'', storageBytes:0, appVersion:'', imageCompressBusy:false, imageCompressDone:0, imageCompressTotal:0, imageCompressMsg:'', memMsg:'', previewEditId:null, editRef:null, editMsg:'', noteEditingId:'', drawEditingId:'', sharedPreview:false, drawTool:'pen', drawColor:'#1f2b42', drawUndo:[], explain:{ qid:'', loading:false, error:'' }, ai:{ title:'', subject:'', source:'custom', counts:{ single:5, multi:0, judge:2, term:2, fill:0, essay:1, calc:0 }, difficulty:'中等', extra:'', msg:'', loading:false, testing:false, testMsg:'', testOk:false, progress:'', tasks:null, taskIndex:0, rawQuestions:[], expected:0 } };
 
 var store = { favs:new Set(), wrongs:new Set(), records:{}, session:null, custom:[], history:[], settings:{}, recite:{}, review:{}, notes:{}, daily:{}, drawings:{}, aiExplains:{}, ai:{ preset:'zhipu', base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4-flash', key:'' } };
 var historyImagesPruned = false;
+var loadedFromNativeStore = false;
+var savedRaw = null;
 try {
-  var savedRaw = localStorage.getItem(KEY) || '{}';
+  if (nativeStoreBridge()) {
+    try {
+      var nativeRaw = nativeStoreReadAny();
+      if (nativeRaw) { savedRaw = nativeRaw; loadedFromNativeStore = true; }
+    } catch(e) {}
+  }
+  if (!savedRaw) savedRaw = localStorage.getItem(KEY) || '{}';
   S.storageBytes = savedRaw.length;
+  S.nativeStoreSaved = loadedFromNativeStore;
+  S.nativeMigrateNeeded = !!(nativeStoreBridge() && !loadedFromNativeStore && savedRaw !== '{}');
   var saved = JSON.parse(savedRaw);
   savedRaw = null;
   store.favs = new Set(saved.favs || []);
@@ -2341,15 +2559,16 @@ if (S.session && S.session.mode === 'exam' && !S.session.submitted && !S.session
 }
 
 var persistTimer = null;
-function persist(){
+function persist(immediate){
   if (persistTimer !== null) { clearTimeout(persistTimer); persistTimer = null; }
   store.session = S.session;
   if (store.settings) {
     store.settings.examId = S.examId;
     store.settings.mode = S.mode;
   }
+  var persistJson;
   try {
-    var persistJson = JSON.stringify({
+    persistJson = JSON.stringify({
       favs: Array.from(store.favs),
       wrongs: Array.from(store.wrongs),
       records: store.records,
@@ -2365,20 +2584,41 @@ function persist(){
       aiExplains: store.aiExplains,
       ai: store.ai
     });
+  } catch(e) {
+    storageFailure('disk');
+    return;
+  }
+  S.storageBytes = persistJson.length;
+  if (nativeStoreBridge()) {
+    nativeStoreState.dirty = true;
+    if (immediate) {
+      nativeStoreCancelPending();
+      var writeErr = nativeStoreWriteSync(persistJson);
+      if (writeErr) storageFailure('disk');
+      else {
+        S.storageError = false;
+        S.storageErrorKind = '';
+        S.nativeStoreSaved = true;
+        nativeStoreState.dirty = false;
+      }
+      persistJson = null;
+      return;
+    }
+    nativeStoreState.pending = persistJson;
+    persistJson = null;
+    nativeStorePump();
+    return;
+  }
+  try {
     localStorage.setItem(KEY, persistJson);
     S.storageBytes = persistJson.length;
-    persistJson = null;
     S.storageError = false;
+    S.storageErrorKind = '';
+    if (!nativeStoreBridge()) S.nativeStoreSaved = false;
+    persistJson = null;
   } catch(e) {
-    var wasStorageError = S.storageError;
-    S.storageError = true;
-    if (!wasStorageError) {
-      try {
-        if (window.AndroidApp && typeof window.AndroidApp.toast === 'function') {
-          window.AndroidApp.toast('本机存储空间不足，最近的改动没有保存。请先导出备份，再清理题图或记录。');
-        }
-      } catch(e2) {}
-    }
+    var kind = (e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014)) ? 'quota' : 'disk';
+    storageFailure(kind);
   }
 }
 function persistSoon(){
@@ -2389,7 +2629,12 @@ function persistSoon(){
   }, 260);
 }
 function flushPendingPersist(){
+  var hadTimer = persistTimer !== null;
   if (persistTimer !== null) { clearTimeout(persistTimer); persistTimer = null; }
+  if (nativeStoreBridge()) {
+    if (hadTimer || nativeStoreState.dirty || nativeStoreState.pending !== null || nativeStoreState.writing) persist(true);
+    return;
+  }
   persist();
 }
 
@@ -2866,6 +3111,7 @@ function fmtDateTime(ts){
 }
 function fmtBytes(n){
   n = Number(n) || 0;
+  if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
   if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
   if (n >= 1024) return Math.round(n / 1024) + ' KB';
   return n + ' B';
@@ -2879,6 +3125,88 @@ function bankImageCount(){
     });
   });
   return n;
+}
+
+function storageWarningHtml(){
+  if (!S.storageError) return '';
+  return '<div class="record-warn storage-warn"><div>' + esc(storageErrorText(S.storageErrorKind || '')) + '</div>' +
+    '<div class="record-actions">' +
+      '<button class="mini-btn" data-action="export-backup">导出完整备份</button>' +
+      '<button class="mini-btn" data-action="storage-info">查看占用与清理</button>' +
+    '</div></div>';
+}
+function storageSaveModeText(){
+  if (!nativeStoreBridge()) return '网页本地存储（旧方式）';
+  return S.nativeStoreSaved ? 'App 本机文件（已启用）' : 'App 本机文件（准备中）';
+}
+function storageUsageReport(){
+  function sizeOf(v){ try { var s = JSON.stringify(v); return s ? s.length : 0; } catch(e) { return 0; } }
+  function countImages(qs){
+    var n = 0;
+    (qs || []).forEach(function(q){
+      if (!q) return;
+      if (Array.isArray(q.images) && q.images.length) n += q.images.length;
+      else if (q.image) n++;
+    });
+    return n;
+  }
+  var bankSize = 0, bankImages = 0;
+  (store.custom || []).forEach(function(e){
+    bankSize += sizeOf(e);
+    bankImages += countImages(e.questions);
+  });
+  var historySize = 0, historyImages = 0;
+  (store.history || []).forEach(function(h){
+    historySize += sizeOf(h);
+    historyImages += countImages(h.questions);
+  });
+  var drawingsSize = sizeOf(store.drawings);
+  var notesSize = sizeOf(store.notes) + sizeOf(store.aiExplains);
+  var recordsSize = sizeOf({ records:store.records, recite:store.recite, review:store.review, daily:store.daily, favs:Array.from(store.favs), wrongs:Array.from(store.wrongs), settings:store.settings });
+  var freeBytes = -1;
+  try {
+    var a = window.AndroidApp;
+    if (a && typeof a.storeFreeBytes === 'function') freeBytes = Number(a.storeFreeBytes());
+  } catch(e) { freeBytes = -1; }
+  return {
+    bankSize: bankSize, bankImages: bankImages,
+    historySize: historySize, historyImages: historyImages,
+    drawingsSize: drawingsSize, drawingsCount: Object.keys(store.drawings || {}).length,
+    notesSize: notesSize, recordsSize: recordsSize, freeBytes: freeBytes,
+    total: (S.storageBytes || 0)
+  };
+}
+function renderStorageSheet(){
+  var r = storageUsageReport();
+  function srow(label, value){
+    return '<div class="setting-row"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
+  }
+  return '<div class="overlay center"><div class="picker-sheet storage-sheet" role="dialog" aria-modal="true" aria-label="存储与数据">' +
+    '<div class="picker-head"><div><b>存储与数据</b><span>数据只在本机；先导出备份，再清理。</span></div>' +
+      '<button type="button" class="picker-close" data-action="close-storage-info" aria-label="关闭">×</button></div>' +
+    '<div class="mini-card">' +
+      srow('保存方式', storageSaveModeText()) +
+      srow('本机数据', fmtBytes(r.total)) +
+      srow('试卷与题图', fmtBytes(r.bankSize) + ' · 题图 ' + r.bankImages + ' 张') +
+      srow('历史记录', fmtBytes(r.historySize) + ' · 题图 ' + r.historyImages + ' 张') +
+      srow('手写笔记', fmtBytes(r.drawingsSize) + ' · ' + r.drawingsCount + ' 份') +
+      srow('笔记与 AI 解析', fmtBytes(r.notesSize)) +
+      srow('做题记录与设置', fmtBytes(r.recordsSize)) +
+      (r.freeBytes >= 0 ? srow('设备可用空间', fmtBytes(r.freeBytes)) : '') +
+    '</div>' +
+    (S.imageCompressMsg ? '<div class="record-warn">' + esc(S.imageCompressMsg) + '</div>' : '') +
+    (S.confirmStripHistory ? '<div class="record-warn">再点一次“确认清理”会删除历史记录里的题图，历史文字记录保留。</div>' : '') +
+    (S.confirmStripDrawings ? '<div class="record-warn">再点一次“确认清空”会删除全部手写笔记，操作不可撤销。</div>' : '') +
+    '<div class="record-actions">' +
+      '<button class="btn" data-action="export-backup">导出完整备份</button>' +
+      '<button class="btn ghost" data-action="compress-images"' + (S.imageCompressBusy ? ' disabled' : '') + '>' + (S.imageCompressBusy ? '压缩中…' : '压缩已有题图') + '</button>' +
+    '</div>' +
+    ((r.historyImages > 0 || r.drawingsCount > 0) ? '<div class="record-actions">' +
+      (r.historyImages > 0 ? '<button class="btn ghost danger" data-action="strip-history-images">' + (S.confirmStripHistory ? '确认清理历史题图' : '清理历史题图') + '</button>' : '') +
+      (r.drawingsCount > 0 ? '<button class="btn ghost danger" data-action="strip-drawings">' + (S.confirmStripDrawings ? '确认清空手写' : '清空全部手写') + '</button>' : '') +
+    '</div>' : '') +
+    '<div class="picker-foot">App 本机文件保存在应用私有目录，不再受网页本地存储的容量限制；卸载 App 或清除应用数据会一起删除，请定期导出备份。</div>' +
+  '</div></div>';
 }
 function fmtDuration(ms){
   var total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
@@ -3102,6 +3430,22 @@ function refreshHzText(v){
   if (!n) return '--';
   return (Math.round(n * 10) / 10) + 'Hz';
 }
+function requestHighRefresh(){
+  try {
+    if (window.AndroidApp && typeof window.AndroidApp.keepHighRefresh === 'function') window.AndroidApp.keepHighRefresh();
+  } catch(e) {}
+}
+if (document.addEventListener) {
+  var lastHighRefreshAsk = 0;
+  var askHighRefresh = function(){
+    var now = Date.now();
+    if (now - lastHighRefreshAsk < 900) return;
+    lastHighRefreshAsk = now;
+    requestHighRefresh();
+  };
+  document.addEventListener('pointerdown', askHighRefresh, { passive:true, capture:true });
+  document.addEventListener('scroll', askHighRefresh, { passive:true, capture:true });
+}
 function setThemeWithReveal(theme, x, y){
   theme = theme === 'dark' ? 'dark' : (theme === 'light' ? 'light' : 'auto');
   var oldDark = displayThemeDark();
@@ -3243,7 +3587,7 @@ function renderSettings(){
   }).join('');
   return '<div class="app settings-page">' +
     '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 性能 / 数据 / 备份 / 分享</p></div>' +
-    (S.storageError ? '<div class="record-warn">本机存储空间不足，最近的数据没有保存成功。请删除一些题图，或先导出完整备份再清理旧记录。</div>' : '') +
+    storageWarningHtml() +
     (due ? '<div class="backup-reminder"><span>数据只在本机，已经很久没有备份了</span><button class="mini-btn" data-action="export-backup">立即备份</button></div>' : '') +
     '<div class="settings-group">' +
       '<div class="settings-group-title">显示</div>' +
@@ -3274,12 +3618,14 @@ function renderSettings(){
           '<button class="toggle-pill ' + (highImage ? 'on' : '') + '" data-action="set-image-quality" data-quality="high">高清</button>' +
         '</div></div>' +
         '<div class="self-hint">省内存约 1280px，高清约 1600px；只影响之后导入或压缩的题图。</div>' +
-        '<div class="self-hint">本地数据约 ' + esc(storageText) + ' · 已导入题图 ' + imageCount + ' 张 · 历史 ' + store.history.length + ' 条</div>' +
+        '<div class="self-hint">本地数据约 ' + esc(storageText) + ' · 已导入题图 ' + imageCount + ' 张 · 手写 ' + Object.keys(store.drawings || {}).length + ' 份 · 历史 ' + store.history.length + ' 条</div>' +
+        '<div class="self-hint">保存方式：' + esc(storageSaveModeText()) + '；数据只在本机，请定期导出完整备份。</div>' +
         (S.imageCompressMsg ? '<div class="record-warn">' + esc(S.imageCompressMsg) + '</div>' : '') +
         (S.memMsg ? '<div class="record-warn">' + esc(S.memMsg) + '</div>' : '') +
         '<div class="record-actions">' +
           '<button class="btn ghost" data-action="compress-images"' + (S.imageCompressBusy ? ' disabled' : '') + '>' + (S.imageCompressBusy ? '压缩中 ' + S.imageCompressDone + '/' + S.imageCompressTotal : '压缩已有题图') + '</button>' +
           '<button class="btn ghost" data-action="release-memory">释放临时内存</button>' +
+          '<button class="btn ghost" data-action="storage-info">查看占用与清理</button>' +
         '</div>' +
         '<div class="self-hint">压缩已有题图会重新编码题库图片，可能损失少量清晰度；不会改动题目文字和答案。</div>' +
       '</div>' +
@@ -3350,6 +3696,15 @@ function renderSettings(){
         '<div class="setting-row"><span>镜像加速</span><div class="setting-pills"><button class="toggle-pill ' + (mirrorUpdate ? 'on' : '') + '" data-action="toggle-update-mirror">' + (mirrorUpdate ? '开' : '关') + '</button></div></div>' +
         '<div class="self-hint">开启后版本检查和更新包会优先走第三方 GitHub 镜像，失败自动切回官方线路；关闭时默认走官方，官方连不上也会自动尝试镜像。下载完成会校验版本和签名，校验不通过不会安装。</div>' +
         '<div class="record-actions"><button class="btn ghost" data-action="check-update">检查更新</button></div>' +
+        '<div class="update-progress update-progress-inline hidden" id="updateProgressInline" role="status" aria-live="polite">' +
+          '<div class="up-head">' +
+            '<span class="up-badge" aria-hidden="true">↓</span>' +
+            '<b class="up-title">正在下载更新</b>' +
+            '<span class="up-percent"></span>' +
+          '</div>' +
+          '<div class="up-track"><i></i></div>' +
+          '<div class="up-sub"></div>' +
+        '</div>' +
         '<div class="self-hint">当前版本：' + esc(S.appVersion || '未知') + '。更新包来自 GitHub Release 的 qiantidu.apk；仓库需要公开。</div>' +
       '</div>' +
     '</div>' +
@@ -3852,35 +4207,45 @@ function renderDiscover(){
 }
 
 /* ---------------- HOME ---------------- */
+function homeStartSide(){
+  return store.settings && store.settings.homeStartSide === 'left' ? 'left' : 'right';
+}
+function homeStartActiveMatch(){
+  var resume = S.session || store.session;
+  if (!resume || resume.submitted || resume.paper) return null;
+  var rex = resume.paper || examOf(resume.examId);
+  if (!rex) return null;
+  return (resume.examId === S.examId && resume.mode === S.mode) ? resume : null;
+}
+function startHomeSession(){
+  var active = homeStartActiveMatch();
+  if (active) {
+    S.confirmSubmit = false;
+    S.confirmStart = false;
+    S.session = active;
+    S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    S.idx = Math.min(active.idx || 0, examOf(active.examId).questions.length - 1);
+    S.screen = 'quiz'; S.sheet = false; render(); window.scrollTo(0, 0); return;
+  }
+  S.confirmStart = false;
+  startSession(S.mode);
+}
 function homeStartInfo(){
   var ex = examOf(S.examId);
   var pending = pendingAnswerCount(ex);
+  var startWord = modeVerb(S.mode);
   if (pending) {
     var ptext = '本卷有 ' + pending + ' 题待补答案';
-    var phint = '<div class="record-warn">这套卷还有 ' + pending + ' 题没有答案，补全后才能开始练习。' +
-      '<div class="record-actions"><button class="mini-btn" data-action="edit-current-exam">去补答案</button></div></div>';
-    return { text:ptext, htmlText:esc(ptext), hint:phint, activeMatches:false, blocked:true, pending:pending };
+    return { text:ptext, htmlText:esc(ptext), activeMatches:false, blocked:true, pending:pending, modeWord:startWord };
   }
   var resume = S.session || store.session;
-  var activeMatches = false;
-  if (resume) {
-    var rex = resume.paper || examOf(resume.examId);
-    if (rex) activeMatches = !resume.submitted && !resume.paper && resume.examId === S.examId && resume.mode === S.mode;
-  }
-  var startWord = modeVerb(S.mode);
+  var activeMatches = !!homeStartActiveMatch();
   var text = (activeMatches ? '继续' : '开始') + startWord + ' · ' + (ex ? ex.title : '');
   if (S.mode === 'exam') {
     var minutesShown = (activeMatches && resume && resume.examMinutes) ? resume.examMinutes : examMinutesFor(S.examId);
     text += ' · ' + minutesShown + ' 分钟';
   }
-  var hint = '';
-  if (resume && !activeMatches) {
-    text = S.confirmStart ? ('确认开始新' + startWord) : text;
-    hint = '<div class="record-warn">' + (S.confirmStart
-      ? '再点一次会覆盖现有做题记录' + (resume.submitted ? '（含上次成绩）' : '') + '；可先去「做题记录」删除。'
-      : '已有做题记录，开始新' + startWord + '会覆盖它。可先继续上次进度，或到「做题记录」里删除。') + '</div>';
-  }
-  return { text:text, htmlText:esc(text), hint:hint, activeMatches:activeMatches };
+  return { text:text, htmlText:esc(text), activeMatches:activeMatches, blocked:false, pending:0, modeWord:startWord };
 }
 function updateHomeModeView(){
   if (!document.querySelector) return;
@@ -3889,23 +4254,13 @@ function updateHomeModeView(){
     if (cards[i].classList) cards[i].classList.toggle('active', cards[i].dataset.mode === S.mode);
   }
   var info = homeStartInfo();
-  var btn = document.getElementById('homeStartBtn');
+  var btn = document.getElementById('homeStartFab');
   if (btn) {
-    btn.textContent = info.text;
-    btn.disabled = !!info.blocked;
-  }
-  var hint = document.getElementById('homeStartHint');
-  if (hint) {
-    if (hint._hideTimer) { clearTimeout(hint._hideTimer); hint._hideTimer = null; }
-    if (info.hint) {
-      hint.innerHTML = info.hint;
-      if (hint.classList) hint.classList.add('show');
-    } else {
-      if (hint.classList) hint.classList.remove('show');
-      hint._hideTimer = setTimeout(function(){
-        if (hint && (!hint.classList || !hint.classList.contains('show'))) hint.innerHTML = '';
-        if (hint) hint._hideTimer = null;
-      }, 240);
+    if (btn.classList) btn.classList.toggle('blocked', !!info.blocked);
+    var modeEl = btn.querySelector ? btn.querySelector('.fab-mode') : null;
+    if (modeEl) modeEl.textContent = info.blocked ? '待补答案' : info.modeWord;
+    if (btn.setAttribute) {
+      btn.setAttribute('aria-label', info.blocked ? '待补答案，点击查看' : info.text);
     }
   }
 }
@@ -3922,9 +4277,7 @@ function updateHomeShuffleView(){
   if (examDesc) examDesc.textContent = (S.shuffleExam ? '同题型内随机' : '整套做完') + '，交卷后统一对答案';
 }
 function renderEmptyHome(){
-  var storageWarning = S.storageError
-    ? '<div class="record-warn">本机存储空间不足，最近的数据没有保存成功。请先导出完整备份再清理旧记录。</div>'
-    : '';
+  var storageWarning = storageWarningHtml();
   var history = store.history.length;
   return '<div class="app home">' +
     '<div class="hero">' +
@@ -4073,6 +4426,50 @@ function renderOnboarding(){
     '</div>' +
   '</div>';
 }
+function renderHomeStartFab(){
+  var info = homeStartInfo();
+  var side = homeStartSide();
+  var modeText = info.blocked ? '待补答案' : info.modeWord;
+  var label = info.blocked ? '待补答案，点击查看' : info.text;
+  return '<button type="button" class="home-start-fab side-' + side + (info.blocked ? ' blocked' : '') + '" id="homeStartFab" data-action="start" aria-label="' + esc(label) + '">' +
+    '<span class="fab-play" aria-hidden="true">▶</span>' +
+    '<span class="fab-mode">' + esc(modeText) + '</span>' +
+  '</button>';
+}
+function homeStartOverlayOpen(){
+  return !!(S.sheet || S.toolsSheet || S.aiPresetOpen || S.examPickerOpen || S.homeStartDialog || S.storageInfoOpen);
+}
+function renderHomeStartDialog(){
+  if (S.homeStartDialog === 'pending') {
+    var pending = pendingAnswerCount(examOf(S.examId));
+    return '<div class="overlay center home-start-overlay">' +
+      '<div class="home-start-modal" role="dialog" aria-modal="true" aria-label="还不能开始">' +
+        '<div class="hs-title">还不能开始</div>' +
+        '<div class="hs-text">这套卷还有 ' + pending + ' 题没有答案，补全后才能开始' + esc(modeVerb(S.mode)) + '。</div>' +
+        '<div class="hs-actions">' +
+          '<button type="button" class="btn ghost" data-action="home-start-cancel">取消</button>' +
+          '<button type="button" class="btn" data-action="edit-current-exam">去补答案</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  if (S.homeStartDialog === 'overwrite') {
+    var active = S.session || store.session;
+    var word = modeVerb(S.mode);
+    var extra = active && active.submitted ? '（含上次成绩）' : '';
+    return '<div class="overlay center home-start-overlay">' +
+      '<div class="home-start-modal" role="dialog" aria-modal="true" aria-label="确认开始">' +
+        '<div class="hs-title">开始新' + esc(word) + '？</div>' +
+        '<div class="hs-text">已有做题记录，开始新' + esc(word) + '会覆盖它' + extra + '。\n如果只是接着做，请取消后点「继续上次进度」；要重新开始就点「开始并覆盖」。</div>' +
+        '<div class="hs-actions">' +
+          '<button type="button" class="btn ghost" data-action="home-start-cancel">取消</button>' +
+          '<button type="button" class="btn" data-action="home-start-confirm">开始并覆盖</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  return '';
+}
 function renderHome(){
   var ex = examOf(S.examId);
   var es = allExams();
@@ -4086,9 +4483,7 @@ function renderHome(){
   var dailyGoal = Math.max(1, Number(store.settings.dailyGoal) || 20);
   var todayDone = todayDoneCount();
   var dueItems = dueReviewItems();
-  var storageWarning = S.storageError
-    ? '<div class="record-warn">本机存储空间不足，最近的数据没有保存成功。请删除一些题图，或先导出完整备份再清理旧记录。</div>'
-    : '';
+  var storageWarning = storageWarningHtml();
   var dailyPct = Math.min(100, Math.round(todayDone / dailyGoal * 100));
   var dailyHtml = '<div class="mini-card daily-card">' +
     '<div class="mini-title">今日学习<span>目标 ' + dailyGoal + ' 题</span></div>' +
@@ -4121,9 +4516,6 @@ function renderHome(){
   var allExamBtn = es.length > 2
     ? '<button type="button" class="exam-all-btn" data-action="open-exam-picker" aria-label="查看全部试卷">全部</button>'
     : '';
-  var startInfo = homeStartInfo();
-  var startText = startInfo.htmlText;
-  var startHint = startInfo.hint;
   var modeCheck = '<span class="mode-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4.5 4.5L19 7"/></svg></span>';
   var collapseCover = !prefersReducedMotion();
   var coverNav = collapseCover
@@ -4133,7 +4525,7 @@ function renderHome(){
       '</div>'
     : '';
 
-  return '<div class="app home' + (collapseCover ? ' home-collapse' : '') + '">' +
+  return '<div class="app home has-start-fab' + (collapseCover ? ' home-collapse' : '') + '">' +
     coverNav +
     '<div class="hero">' +
       '<div class="hero-top"><div><div class="eyebrow">千题渡 · 离线刷题</div><h1>千题渡</h1>' +
@@ -4168,8 +4560,6 @@ function renderHome(){
             '<div class="mode-ico">📖</div><div class="mode-title">背题模式</div>' +
             '<div class="mode-desc">直接显示答案和解析，适合考前快速过题</div>' + modeCheck + '</button>' +
         '</div>' +
-        '<div class="start-row"><button class="btn block" id="homeStartBtn" data-action="start"' + (startInfo.blocked ? ' disabled' : '') + '>' + startText + '</button></div>' +
-        '<div id="homeStartHint"' + (startHint ? ' class="show"' : '') + '>' + startHint + '</div>' +
       '</div>' +
       '<div class="home-daily">' + dailyHtml + '</div>' +
     '</div>' +
@@ -6242,7 +6632,7 @@ function compressBankImages(){
       S.imageCompressMsg = '已压缩 ' + targets.length + ' 张题图';
       targets = null;
       try { persist(); } catch(e) {}
-      if (S.screen === 'settings') render();
+      if (S.screen === 'settings' || S.storageInfoOpen) render();
       return;
     }
     var t = targets[S.imageCompressDone];
@@ -6257,7 +6647,7 @@ function compressBankImages(){
       }
       S.imageCompressDone++;
       S.imageCompressMsg = '正在压缩 ' + S.imageCompressDone + '/' + targets.length + '…';
-      if (S.screen === 'settings' && (S.imageCompressDone % 3 === 0 || S.imageCompressDone === targets.length)) render();
+      if ((S.screen === 'settings' || S.storageInfoOpen) && (S.imageCompressDone % 3 === 0 || S.imageCompressDone === targets.length)) render();
       setTimeout(step, 20);
     });
   }
@@ -6877,14 +7267,18 @@ function render(){
   var showTab = ['onboarding', 'quiz', 'result', 'review', 'preview', 'edit'].indexOf(S.screen) < 0;
   var tabbarRoot = tabbarRootEl();
   if (showTab && !tabbarRoot) html += renderTabBar();
+  if (S.screen === 'home' && allExams().length && !homeStartOverlayOpen()) html += renderHomeStartFab();
   if (S.aiPresetOpen && (S.screen === 'ai' || S.screen === 'ai-config')) html += renderAiPresetSheet();
   if (S.examPickerOpen && S.screen === 'home') html += renderExamPickerSheet();
+  if (S.screen === 'home' && S.homeStartDialog) html += renderHomeStartDialog();
+  if (S.storageInfoOpen) html += renderStorageSheet();
   if (app.classList) {
     app.classList.toggle('home-enter', S.screen === 'home' && screenChanged);
     app.classList.toggle('has-tab', showTab);
   }
   app.innerHTML = html;
   if (tabbarRoot) syncPersistentTabBar(tabbarRoot, showTab);
+  if (S.screen === 'settings') refreshUpdateProgress();
   if (S.screen === 'home') { positionSegInk(); scrollExamStripToActive(); scheduleHomeNavUpdate(); }
   if (S.drawEditingId) setTimeout(initDrawCanvas, 0);
   if (S.screen === 'home' && screenChanged) startHomeCountUp();
@@ -7165,7 +7559,7 @@ function handleMainClick(e){
   var target = e.target;
   if (target && target.nodeType === 3) target = target.parentElement;
   if (target && target.classList && target.classList.contains('overlay')) {
-    S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; S.examPickerOpen = false; S.examPickerSearch = ''; render(); return;
+    S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; S.examPickerOpen = false; S.examPickerSearch = ''; S.homeStartDialog = ''; S.storageInfoOpen = false; S.confirmStripHistory = false; S.confirmStripDrawings = false; render(); return;
   }
   var el = target && target.closest ? target.closest('[data-action]') : null;
   if (!el) return;
@@ -7296,6 +7690,7 @@ function handleMainClick(e){
   if (act === 'compress-images') { compressBankImages(); return; }
   if (act === 'release-memory') { releaseTemporaryMemory(); return; }
   if (act === 'edit-current-exam') {
+    S.homeStartDialog = '';
     var cex = examOf(S.examId);
     if (!cex) return;
     var isCustomExam = false;
@@ -7452,25 +7847,31 @@ function handleMainClick(e){
     return;
   }
   if (act === 'start') {
-    if (pendingAnswerCount(examOf(S.examId))) { S.confirmStart = false; render(); return; }
-    if (!canOverwrite(modeVerb(S.mode))) return;
-    var activeSession = S.session || store.session;
-    var activeMatch = activeSession && !activeSession.submitted && !activeSession.paper && activeSession.examId === S.examId && activeSession.mode === S.mode;
-    if (activeMatch) {
-      S.confirmSubmit = false;
+    if (pendingAnswerCount(examOf(S.examId))) {
       S.confirmStart = false;
-      S.session = activeSession;
-      S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
-      S.idx = Math.min(activeSession.idx || 0, examOf(activeSession.examId).questions.length - 1);
-      S.screen = 'quiz'; S.sheet = false; render(); window.scrollTo(0, 0); return;
-    }
-    if (activeSession && !S.confirmStart) {
-      S.confirmStart = true;
-      updateHomeModeView();
+      S.homeStartDialog = 'pending';
+      render();
       return;
     }
-    S.confirmStart = false;
-    startSession(S.mode); return;
+    if (!canOverwrite(modeVerb(S.mode))) return;
+    if (!homeStartActiveMatch() && (S.session || store.session)) {
+      S.confirmStart = false;
+      S.homeStartDialog = 'overwrite';
+      render();
+      return;
+    }
+    startHomeSession();
+    return;
+  }
+  if (act === 'home-start-cancel') {
+    S.homeStartDialog = '';
+    render();
+    return;
+  }
+  if (act === 'home-start-confirm') {
+    S.homeStartDialog = '';
+    startHomeSession();
+    return;
   }
   if (act === 'resume') {
     var saved = S.session || store.session;
@@ -7499,6 +7900,7 @@ function handleMainClick(e){
   if (act === 'screen') {
     if (S.screen === 'guide') { store.settings.guideSeen = true; persist(); }
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    S.storageInfoOpen = false; S.confirmStripHistory = false; S.confirmStripDrawings = false;
     if (el.dataset.screen === 'import') { S.importMsg = ''; S.confirmDeleteId = ''; }
     if (el.dataset.screen === 'records') { S.confirmDeleteSession = false; S.confirmClearRecords = false; }
     if (el.dataset.screen === 'wrong' || el.dataset.screen === 'fav') S.listLimit = 30;
@@ -7655,6 +8057,56 @@ function handleMainClick(e){
     return;
   }
   if (act === 'export-backup') { exportBackup(); return; }
+  if (act === 'storage-info') {
+    S.storageInfoOpen = true;
+    S.confirmStripHistory = false;
+    S.confirmStripDrawings = false;
+    if (!S.imageCompressBusy) S.imageCompressMsg = '';
+    S.homeStartDialog = '';
+    render();
+    return;
+  }
+  if (act === 'close-storage-info') {
+    S.storageInfoOpen = false;
+    S.confirmStripHistory = false;
+    S.confirmStripDrawings = false;
+    render();
+    return;
+  }
+  if (act === 'strip-history-images') {
+    if (!S.confirmStripHistory) {
+      S.confirmStripHistory = true;
+      S.confirmStripDrawings = false;
+      render();
+      return;
+    }
+    S.confirmStripHistory = false;
+    var stripped = stripHistoryImages(store.history);
+    if (stripped) {
+      store.settings.historyImages = false;
+      S.imageCompressMsg = '已清理历史记录里的题图，历史文字记录保留；历史记录保留题图已关闭。';
+      persist();
+    } else {
+      S.imageCompressMsg = '历史记录里没有题图';
+    }
+    render();
+    return;
+  }
+  if (act === 'strip-drawings') {
+    if (!S.confirmStripDrawings) {
+      S.confirmStripDrawings = true;
+      S.confirmStripHistory = false;
+      render();
+      return;
+    }
+    S.confirmStripDrawings = false;
+    store.drawings = {};
+    S.drawUndo = [];
+    S.imageCompressMsg = '已清空全部手写笔记';
+    persist();
+    render();
+    return;
+  }
   if (act === 'apply-backup') {
     if (!S.backupData) return;
     applyBackupData(S.backupData);
@@ -8721,53 +9173,46 @@ function showUpdateNotice(info){
 }
 var updateProgressTimer = null;
 var updateProgressDismissed = false;
-function hideUpdateProgress(){
+function updateProgressBoxEl(){
+  try { return document.getElementById && document.getElementById('updateProgressInline'); } catch(e) { return null; }
+}
+function setUpdateProgressVisible(visible){
+  var box = updateProgressBoxEl();
+  if (!box) return;
   try {
-    var el = document.getElementById && document.getElementById('updateProgress');
-    if (el && el.id === 'updateProgress' && el.parentNode) el.parentNode.removeChild(el);
+    if (box.classList) box.classList.toggle('hidden', !visible);
+    else box.style.display = visible ? '' : 'none';
   } catch(e) {}
+}
+function stopUpdateProgressPolling(){
   if (updateProgressTimer !== null) {
     try { clearInterval(updateProgressTimer); } catch(e) {}
     updateProgressTimer = null;
   }
 }
-function ensureUpdateProgressEl(){
-  var el = document.getElementById && document.getElementById('updateProgress');
-  if (el && el.id === 'updateProgress') return el;
-  el = document.createElement('div');
-  el.id = 'updateProgress';
-  el.className = 'update-progress';
-  el.setAttribute('role', 'status');
-  el.setAttribute('aria-live', 'polite');
-  el.innerHTML = '<div class="up-head">' +
-    '<span class="up-badge" aria-hidden="true">↓</span>' +
-    '<b class="up-title" id="updateProgressTitle">正在下载更新</b>' +
-    '<span class="up-percent" id="updateProgressPercent"></span>' +
-    '<button type="button" class="up-close" data-update-progress-hide aria-label="隐藏下载进度">×</button>' +
-  '</div>' +
-  '<div class="up-track" id="updateProgressTrack"><i id="updateProgressFill"></i></div>' +
-  '<div class="up-sub" id="updateProgressSub"></div>';
-  el.addEventListener('click', function(e){
-    var target = e && e.target;
-    if (target && target.closest && target.closest('[data-update-progress-hide]')) {
-      updateProgressDismissed = true;
-      hideUpdateProgress();
-    }
-  });
-  try { document.body.appendChild(el); } catch(e) {}
-  return el;
+function hideUpdateProgress(){
+  // The old fixed overlay is gone. Download status now lives inline inside
+  // 我的 → 版本更新, plus the system notification; it never covers other pages.
+  try {
+    var el = document.getElementById && document.getElementById('updateProgress');
+    if (el && el.id === 'updateProgress' && el.parentNode) el.parentNode.removeChild(el);
+  } catch(e) {}
+  setUpdateProgressVisible(false);
+  stopUpdateProgressPolling();
 }
 function showUpdateProgress(info){
   if (updateProgressDismissed) return;
   info = info || {};
   try {
-    var el = ensureUpdateProgressEl();
-    var title = el.querySelector ? el.querySelector('#updateProgressTitle') : null;
-    var pct = el.querySelector ? el.querySelector('#updateProgressPercent') : null;
-    var track = el.querySelector ? el.querySelector('#updateProgressTrack') : null;
-    var fill = el.querySelector ? el.querySelector('#updateProgressFill') : null;
-    var sub = el.querySelector ? el.querySelector('#updateProgressSub') : null;
+    var el = updateProgressBoxEl();
+    if (!el) return;
+    var title = el.querySelector ? el.querySelector('.up-title') : null;
+    var pct = el.querySelector ? el.querySelector('.up-percent') : null;
+    var track = el.querySelector ? el.querySelector('.up-track') : null;
+    var fill = track && track.querySelector ? track.querySelector('i') : null;
+    var sub = el.querySelector ? el.querySelector('.up-sub') : null;
     if (!title || !pct || !track || !fill || !sub) return;
+    setUpdateProgressVisible(true);
     var state = String(info.state || '');
     var percent = Number(info.percent);
     var downloaded = Number(info.downloaded) || 0;
@@ -8795,6 +9240,7 @@ function showUpdateProgress(info){
 }
 function refreshUpdateProgress(){
   try {
+    if (S.screen !== 'settings') { hideUpdateProgress(); return; }
     if (!(window.AndroidApp && typeof window.AndroidApp.updateProgress === 'function')) return;
     var raw = window.AndroidApp.updateProgress();
     var info = raw ? JSON.parse(String(raw)) : null;
@@ -8815,6 +9261,18 @@ window.__onUpdateEvent = function(info){ try { showUpdateNotice(info); } catch(e
 window.__androidBack = function(){
   try {
     if (hideUpdateNotice()) return true;
+    if (S.storageInfoOpen) {
+      S.storageInfoOpen = false;
+      S.confirmStripHistory = false;
+      S.confirmStripDrawings = false;
+      render();
+      return true;
+    }
+    if (S.homeStartDialog) {
+      S.homeStartDialog = '';
+      render();
+      return true;
+    }
     if (S.sheet || S.toolsSheet || S.aiPresetOpen || S.examPickerOpen) {
       S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; S.examPickerOpen = false; S.examPickerSearch = '';
       render();
@@ -8876,6 +9334,10 @@ window.__androidBack = function(){
   } catch(e) { return false; }
 };
 render();
+if (S.nativeMigrateNeeded) {
+  S.nativeMigrateNeeded = false;
+  setTimeout(function(){ try { persist(); } catch(e) {} }, 250);
+}
 window.__updateStartupDone = false;
 window.__lastResumeCheckAt = 0;
 function runAutoUpdateCheck(){
@@ -8907,6 +9369,58 @@ setTimeout(function(){
   runAutoUpdateCheck();
 }, 1800);
 setTimeout(function(){ refreshUpdateProgress(); }, 700);
+
+function homeStartSwipeEligible(target){
+  if (S.screen !== 'home') return false;
+  if (homeStartOverlayOpen()) return false;
+  if (!allExams().length) return false;
+  if (target && target.closest) {
+    if (target.closest('.home-start-fab, .overlay, .sheet, .tabbar, input, textarea, select')) return false;
+  }
+  return true;
+}
+function setHomeStartSide(side){
+  side = side === 'left' ? 'left' : 'right';
+  if (homeStartSide() === side) return;
+  store.settings.homeStartSide = side;
+  persist();
+  try {
+    var fab = document.getElementById ? document.getElementById('homeStartFab') : null;
+    if (fab && fab.classList) {
+      fab.classList.toggle('side-left', side === 'left');
+      fab.classList.toggle('side-right', side === 'right');
+    }
+  } catch(e) {}
+}
+if (document.addEventListener) {
+  var homeSwipe = null;
+  document.addEventListener('pointerdown', function(e){
+    if (!e || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (homeSwipe) return;
+    if (!homeStartSwipeEligible(e.target)) return;
+    homeSwipe = { id:e.pointerId, x:e.clientX, y:e.clientY, moved:false };
+  }, { passive:true, capture:true });
+  document.addEventListener('pointermove', function(e){
+    if (!homeSwipe || e.pointerId !== homeSwipe.id || homeSwipe.moved) return;
+    var dx = e.clientX - homeSwipe.x, dy = e.clientY - homeSwipe.y;
+    if (dx * dx + dy * dy >= 100) homeSwipe.moved = true;
+  }, { passive:true, capture:true });
+  var finishHomeSwipe = function(e, cancelled){
+    if (!homeSwipe || !e || e.pointerId !== homeSwipe.id) return;
+    var swipe = homeSwipe;
+    homeSwipe = null;
+    if (cancelled || !swipe.moved) return;
+    if (S.screen !== 'home' || homeStartOverlayOpen()) return;
+    var w = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
+    if (!w) return;
+    setHomeStartSide(swipe.x < w / 2 ? 'left' : 'right');
+  };
+  document.addEventListener('pointerup', function(e){ finishHomeSwipe(e, false); }, { passive:true, capture:true });
+  document.addEventListener('pointercancel', function(e){ finishHomeSwipe(e, true); }, { passive:true, capture:true });
+  if (window.addEventListener) {
+    window.addEventListener('blur', function(){ homeSwipe = null; });
+  }
+}
 </script>
 </body>
 </html>
