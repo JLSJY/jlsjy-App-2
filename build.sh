@@ -443,6 +443,14 @@ public class MainActivity extends Activity {
             .writeTimeout(10, TimeUnit.SECONDS)
             .build();
 
+    static OkHttpClient updateDownloadClient() {
+        return UPDATE_CLIENT.newBuilder()
+                .connectTimeout(12, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(10, TimeUnit.SECONDS)
+                .build();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -1099,15 +1107,19 @@ public class MainActivity extends Activity {
         return downloadManager;
     }
 
-    private File updateApkFile() {
+    static File updateApkFileFor(Context ctx) {
         try {
-            File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            File dir = ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
             if (dir == null) return null;
             if (!dir.exists()) dir.mkdirs();
             return new File(dir, "qiantidu.apk");
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private File updateApkFile() {
+        return updateApkFileFor(this);
     }
 
     private void cleanupLegacyUpdateCache() {
@@ -1190,23 +1202,50 @@ public class MainActivity extends Activity {
             return;
         }
         final boolean mirror = isUpdateMirrorEnabled();
-        final List<String> urls = updateDownloadUrls(mirror);
-        if (urls.isEmpty()) {
+        final List<String> list = updateDownloadUrls(mirror);
+        if (list.isEmpty()) {
             showUpdateInfoDialog("更新失败", "没有可用的更新地址。");
             return;
         }
+        final ArrayList<String> urls = new ArrayList<String>(list);
         final int target = pendingDownloadTargetVersion;
+        pendingDownloadTargetVersion = target;
+        // Cancel any old system DownloadManager task and its record. New updates are
+        // downloaded by the app itself so the HarmonyOS system download manager is
+        // no longer involved.
+        removeLastUpdateDownloadRecord();
+        cancelUpdateStallWatchdog();
+        try {
+            File old = updateApkFile();
+            if (old != null && old.exists()) old.delete();
+        } catch (Exception ignored) {}
         try {
             SharedPreferences updatePrefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
             long knownSize = updatePrefs.getLong("pending_apk_size", 0L);
             updatePrefs.edit()
+                    .putString("pending_mode", "internal")
+                    .putString("pending_download_state", "preparing")
+                    .putLong("pending_downloaded_bytes", 0L)
+                    .putString("pending_download_error", "")
                     .putBoolean("pending_mirror", mirror)
                     .putInt("pending_source_index", 0)
                     .putInt("pending_target_version", target)
                     .putLong("pending_total_bytes", knownSize > 0L ? knownSize : 0L)
                     .commit();
         } catch (Exception ignored) {}
-        enqueueUpdateDownload(0, urls, target);
+        UpdateService.INTERNAL_ACTIVE = true;
+        updateDownloading = true;
+        Intent svc = new Intent(this, UpdateService.class);
+        svc.putExtra(UpdateService.EXTRA_INTERNAL, true);
+        svc.putStringArrayListExtra(UpdateService.EXTRA_URLS, urls);
+        try {
+            startForegroundService(svc);
+            Toast.makeText(this, "开始 App 内下载更新，完成后会提示安装", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            UpdateService.INTERNAL_ACTIVE = false;
+            updateDownloading = false;
+            failInternalUpdate("更新失败", "无法启动 App 内下载：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
+        }
     }
 
     private void enqueueUpdateDownload(final int sourceIndex, final List<String> urls, final int targetVersionCode) {
@@ -1287,6 +1326,7 @@ public class MainActivity extends Activity {
 
     private void cleanupCompletedUpdate() {
         pendingDownloadTargetVersion = 0;
+        UpdateService.INTERNAL_ACTIVE = false;
         stopUpdateProgressService();
         try {
             File apk = updateApkFile();
@@ -1302,6 +1342,10 @@ public class MainActivity extends Activity {
                     .remove("pending_total_bytes")
                     .remove("pending_apk_size")
                     .remove("pending_version_name")
+                    .remove("pending_mode")
+                    .remove("pending_download_state")
+                    .remove("pending_downloaded_bytes")
+                    .remove("pending_download_error")
                     .apply();
         } catch (Exception ignored) {}
     }
@@ -1445,7 +1489,13 @@ public class MainActivity extends Activity {
                 updateDownloadReceiver = new BroadcastReceiver() {
                     @Override
                     public void onReceive(Context context, Intent intent) {
-                        if (intent == null || !DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+                        if (intent == null) return;
+                        String action = intent.getAction();
+                        if (UpdateService.ACTION_UPDATE_DONE.equals(action)) {
+                            handleInternalUpdateDownloadFinished();
+                            return;
+                        }
+                        if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(action)) return;
                         long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
                         long pending = getSharedPreferences("qiantidu_update", MODE_PRIVATE).getLong("pending_download_id", -1L);
                         if (id > 0 && (id == pending || id == updateDownloadId)) {
@@ -1455,6 +1505,7 @@ public class MainActivity extends Activity {
                 };
             }
             IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            filter.addAction(UpdateService.ACTION_UPDATE_DONE);
             if (Build.VERSION.SDK_INT >= 33) {
                 registerReceiver(updateDownloadReceiver, filter, Context.RECEIVER_EXPORTED);
             } else {
@@ -1473,6 +1524,29 @@ public class MainActivity extends Activity {
     private void resumePendingUpdateDownload() {
         try {
             SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+            if ("internal".equals(prefs.getString("pending_mode", ""))) {
+                int internalTarget = prefs.getInt("pending_target_version", 0);
+                if (internalTarget > 0 && internalTarget <= BuildConfig.VERSION_CODE) {
+                    cleanupStaleUpdateDownload(-1L);
+                    return;
+                }
+                String internalState = prefs.getString("pending_download_state", "");
+                if ("successful".equals(internalState) || "failed".equals(internalState)) {
+                    handleInternalUpdateDownloadFinished();
+                    return;
+                }
+                if ("preparing".equals(internalState) || "running".equals(internalState)) {
+                    if (!UpdateService.INTERNAL_ACTIVE) {
+                        failInternalUpdate("更新下载中断", "后台下载没有继续，请重试。");
+                        return;
+                    }
+                    updateDownloading = true;
+                    pendingDownloadTargetVersion = internalTarget;
+                    return;
+                }
+                cleanupCompletedUpdate();
+                return;
+            }
             long id = prefs.getLong("pending_download_id", -1L);
             if (id <= 0) id = updateDownloadId;
             if (id <= 0) {
@@ -1576,6 +1650,101 @@ public class MainActivity extends Activity {
             }
         } catch (Exception e) {
             updateDownloading = false;
+        }
+    }
+
+    private void failInternalUpdate(String title, String message) {
+        updateDownloading = false;
+        updateDownloadId = -1L;
+        pendingDownloadTargetVersion = 0;
+        cancelUpdateStallWatchdog();
+        UpdateService.INTERNAL_ACTIVE = false;
+        try {
+            File apk = updateApkFile();
+            if (apk != null) apk.delete();
+        } catch (Exception ignored) {}
+        try {
+            getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
+                    .remove("pending_mode")
+                    .remove("pending_download_state")
+                    .remove("pending_downloaded_bytes")
+                    .remove("pending_download_error")
+                    .remove("pending_target_version")
+                    .remove("pending_version_name")
+                    .remove("pending_total_bytes")
+                    .remove("pending_apk_size")
+                    .remove("pending_source_index")
+                    .remove("pending_mirror")
+                    .remove("pending_download_id")
+                    .apply();
+        } catch (Exception ignored) {}
+        try { stopUpdateProgressService(); } catch (Exception ignored) {}
+        showUpdateInfoDialog(title == null ? "更新下载失败" : title, message == null ? "" : message, true, "error");
+    }
+
+    private void handleInternalUpdateDownloadFinished() {
+        try {
+            SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+            String state = prefs.getString("pending_download_state", "");
+            int target = prefs.getInt("pending_target_version", 0);
+            if (target > 0 && target <= BuildConfig.VERSION_CODE) {
+                cleanupStaleUpdateDownload(-1L);
+                return;
+            }
+            if ("failed".equals(state)) {
+                String err = prefs.getString("pending_download_error", "");
+                failInternalUpdate("更新下载失败", "App 内下载没有成功" + (err == null || err.isEmpty() ? "。" : "：" + err) + "\n已尝试 GitHub 官方线路和镜像线路。");
+                return;
+            }
+            if (!"successful".equals(state)) return;
+            updateDownloading = false;
+            updateDownloadId = -1L;
+            pendingDownloadTargetVersion = 0;
+            cancelUpdateStallWatchdog();
+            UpdateService.INTERNAL_ACTIVE = false;
+            prefs.edit()
+                    .remove("pending_mode")
+                    .remove("pending_download_state")
+                    .remove("pending_downloaded_bytes")
+                    .remove("pending_download_error")
+                    .remove("pending_target_version")
+                    .remove("pending_version_name")
+                    .remove("pending_total_bytes")
+                    .remove("pending_apk_size")
+                    .apply();
+            File apk = updateApkFile();
+            if (apk == null || !apk.exists() || apk.length() == 0) {
+                failInternalUpdate("更新失败", "更新文件不完整，请重试。");
+                return;
+            }
+            PackageInfo info = null;
+            try { info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), apkSignatureFlags()); } catch (Exception ignored) {}
+            if (info == null || !getPackageName().equals(info.packageName)) {
+                failInternalUpdate("更新失败", "下载的文件不是有效的安装包，请重试。");
+                return;
+            }
+            if (!hasTrustedSignature(info)) {
+                failInternalUpdate("更新失败", "下载的安装包签名校验失败，已拒绝安装。\n请只从官方 GitHub Release 或本 App 内更新；如果刚更换过签名，需要手动重新安装一次。");
+                return;
+            }
+            long version = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            if (version <= BuildConfig.VERSION_CODE) {
+                if (target > BuildConfig.VERSION_CODE) {
+                    failInternalUpdate("更新失败", "下载线路提供的安装包版本较旧。");
+                } else {
+                    cleanupCompletedUpdate();
+                }
+                return;
+            }
+            if (target > BuildConfig.VERSION_CODE && version < target) {
+                failInternalUpdate("更新失败", "下载线路提供的安装包不是最新版。");
+                return;
+            }
+            Toast.makeText(this, "更新下载完成，正在打开安装", Toast.LENGTH_SHORT).show();
+            installApk(apk);
+        } catch (Exception e) {
+            updateDownloading = false;
+            UpdateService.INTERNAL_ACTIVE = false;
         }
     }
 
@@ -2346,6 +2515,48 @@ public class MainActivity extends Activity {
                 String versionName = prefs.getString("pending_version_name", "");
                 JSONObject out = new JSONObject();
                 out.put("versionName", versionName == null ? "" : versionName);
+                if ("internal".equals(prefs.getString("pending_mode", ""))) {
+                    int internalTarget = prefs.getInt("pending_target_version", 0);
+                    if (internalTarget > 0 && internalTarget <= BuildConfig.VERSION_CODE) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                cleanupStaleUpdateDownload(-1L);
+                            }
+                        });
+                        out.put("active", false);
+                        out.put("state", "idle");
+                        out.put("percent", -1);
+                        return out.toString();
+                    }
+                    final String internalState = prefs.getString("pending_download_state", "preparing");
+                    long internalDownloaded = prefs.getLong("pending_downloaded_bytes", 0L);
+                    long internalTotal = prefs.getLong("pending_total_bytes", 0L);
+                    if (internalTotal <= 0L) internalTotal = prefs.getLong("pending_apk_size", 0L);
+                    boolean internalActive = "preparing".equals(internalState) || "running".equals(internalState);
+                    if (internalActive && !UpdateService.INTERNAL_ACTIVE) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                failInternalUpdate("更新下载中断", "后台下载没有继续，请重试。");
+                            }
+                        });
+                        out.put("active", false);
+                        out.put("state", "idle");
+                        out.put("percent", -1);
+                        return out.toString();
+                    }
+                    int internalPercent = -1;
+                    if (internalTotal > 0L) {
+                        internalPercent = (int) Math.max(0L, Math.min(100L, internalDownloaded * 100L / internalTotal));
+                    }
+                    out.put("active", internalActive);
+                    out.put("state", internalState);
+                    out.put("percent", internalPercent);
+                    out.put("downloaded", internalDownloaded);
+                    out.put("total", internalTotal);
+                    return out.toString();
+                }
                 if (id <= 0L) {
                     out.put("active", false);
                     out.put("state", "idle");
@@ -2616,10 +2827,26 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+
+import okhttp3.Call;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
 public class UpdateService extends Service {
     public static final String CHANNEL_ID = "qiantidu_update_progress";
     public static final int NOTIFICATION_ID = 42001;
     public static final String EXTRA_DOWNLOAD_ID = "download_id";
+    public static final String EXTRA_INTERNAL = "internal_download";
+    public static final String EXTRA_URLS = "download_urls";
+    public static final String ACTION_UPDATE_DONE = "com.jlsjy.app.action.UPDATE_DOWNLOAD_DONE";
+    public static volatile boolean INTERNAL_ACTIVE = false;
 
     private Handler handler;
     private DownloadManager downloadManager;
@@ -2627,6 +2854,10 @@ public class UpdateService extends Service {
     private boolean running = false;
     private int lastPercent = -2;
     private String lastContent = "";
+    private volatile boolean internalRunning = false;
+    private volatile boolean internalCancelled = false;
+    private volatile Call internalCall = null;
+    private Thread internalThread = null;
 
     private final Runnable pollRunnable = new Runnable() {
         @Override
@@ -2721,6 +2952,10 @@ public class UpdateService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.getBooleanExtra(EXTRA_INTERNAL, false)) {
+            return startInternalDownload(intent);
+        }
+        if (internalRunning) return START_NOT_STICKY;
         if (intent != null) {
             long id = intent.getLongExtra(EXTRA_DOWNLOAD_ID, -1L);
             if (id > 0L) downloadId = id;
@@ -2756,6 +2991,220 @@ public class UpdateService extends Service {
         handler.removeCallbacks(pollRunnable);
         handler.post(pollRunnable);
         return START_STICKY;
+    }
+
+    private int startInternalDownload(Intent intent) {
+        if (internalRunning) return START_NOT_STICKY;
+        ArrayList<String> urls = null;
+        try { urls = intent.getStringArrayListExtra(EXTRA_URLS); } catch (Exception ignored) {}
+        running = false;
+        if (handler != null) handler.removeCallbacks(pollRunnable);
+        internalRunning = true;
+        internalCancelled = false;
+        INTERNAL_ACTIVE = true;
+        lastPercent = -2;
+        lastContent = "";
+        Notification notification = buildNotification(-1, "正在准备下载更新…", true, false);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+        } catch (Exception e) {
+            try {
+                startForeground(NOTIFICATION_ID, notification);
+            } catch (Exception e2) {
+                internalRunning = false;
+                INTERNAL_ACTIVE = false;
+                try {
+                    getSharedPreferences("qiantidu_update", MODE_PRIVATE).edit()
+                            .putString("pending_mode", "internal")
+                            .putString("pending_download_state", "failed")
+                            .putString("pending_download_error", "无法启动前台下载服务")
+                            .apply();
+                } catch (Exception ignored) {}
+                sendInternalDone(false, "无法启动前台下载服务");
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+        }
+        if (urls == null || urls.isEmpty()) {
+            markInternalFailed("没有可用的下载线路");
+            return START_NOT_STICKY;
+        }
+        try {
+            SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+            long knownTotal = prefs.getLong("pending_total_bytes", 0L);
+            if (knownTotal <= 0L) knownTotal = prefs.getLong("pending_apk_size", 0L);
+            prefs.edit()
+                    .putString("pending_mode", "internal")
+                    .putString("pending_download_state", "preparing")
+                    .putLong("pending_downloaded_bytes", 0L)
+                    .putLong("pending_total_bytes", knownTotal)
+                    .putString("pending_download_error", "")
+                    .apply();
+        } catch (Exception ignored) {}
+        final ArrayList<String> finalUrls = urls;
+        internalThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                runInternalDownload(finalUrls);
+            }
+        }, "qiantidu-update-download");
+        internalThread.start();
+        return START_NOT_STICKY;
+    }
+
+    private void runInternalDownload(ArrayList<String> urls) {
+        SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+        String versionName = prefs.getString("pending_version_name", "");
+        long knownTotal = prefs.getLong("pending_total_bytes", 0L);
+        if (knownTotal <= 0L) knownTotal = prefs.getLong("pending_apk_size", 0L);
+        File apk = MainActivity.updateApkFileFor(this);
+        OkHttpClient client = null;
+        try { client = MainActivity.updateDownloadClient(); } catch (Throwable ignored) {}
+        if (apk == null || client == null) {
+            markInternalFailed(apk == null ? "无法创建下载目录" : "网络组件不可用");
+            return;
+        }
+        File part = new File(apk.getParentFile(), "qiantidu-update.part");
+        try { if (apk.exists()) apk.delete(); } catch (Exception ignored) {}
+        String lastError = "网络下载失败";
+        for (int i = 0; i < urls.size(); i++) {
+            if (internalCancelled) break;
+            final String url = urls.get(i);
+            try {
+                prefs.edit()
+                        .putInt("pending_source_index", i)
+                        .putString("pending_download_state", "running")
+                        .apply();
+                updateInternalNotification(versionName, "正在连接下载线路…", -1);
+                if (part.exists()) part.delete();
+                Request request = new Request.Builder()
+                        .url(url)
+                        .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
+                        .build();
+                Call call = client.newCall(request);
+                internalCall = call;
+                try (Response response = call.execute()) {
+                    if (!response.isSuccessful()) throw new Exception("HTTP " + response.code());
+                    ResponseBody body = response.body();
+                    if (body == null) throw new Exception("下载内容为空");
+                    long total = body.contentLength();
+                    if (total <= 0L) total = knownTotal;
+                    if (total > 0L) {
+                        knownTotal = total;
+                        prefs.edit().putLong("pending_total_bytes", total).apply();
+                    }
+                    long downloaded = 0L;
+                    long lastPrefsAt = 0L;
+                    long lastUiAt = 0L;
+                    int lastPct = -2;
+                    try (InputStream in = body.byteStream();
+                         FileOutputStream out = new FileOutputStream(part)) {
+                        byte[] buf = new byte[64 * 1024];
+                        while (true) {
+                            if (internalCancelled) throw new Exception("下载已取消");
+                            int n = in.read(buf);
+                            if (n < 0) break;
+                            if (n == 0) continue;
+                            out.write(buf, 0, n);
+                            downloaded += n;
+                            long now = System.currentTimeMillis();
+                            if (now - lastPrefsAt >= 300L) {
+                                lastPrefsAt = now;
+                                prefs.edit().putLong("pending_downloaded_bytes", downloaded).apply();
+                            }
+                            int pct = -1;
+                            if (total > 0L) {
+                                pct = (int) Math.max(0L, Math.min(100L, downloaded * 100L / total));
+                            }
+                            if (now - lastUiAt >= 500L || pct != lastPct) {
+                                lastUiAt = now;
+                                lastPct = pct;
+                                updateInternalNotification(versionName,
+                                        "正在下载更新" + (pct >= 0 ? " " + pct + "%" : "…"), pct);
+                            }
+                        }
+                        out.flush();
+                    }
+                    long finalSize = part.length();
+                    if (finalSize <= 0L) throw new Exception("下载内容为空");
+                    try (FileInputStream check = new FileInputStream(part)) {
+                        int b1 = check.read();
+                        int b2 = check.read();
+                        if (b1 != 'P' || b2 != 'K') throw new Exception("下载内容不是安装包");
+                    }
+                    if (apk.exists()) apk.delete();
+                    if (!part.renameTo(apk)) throw new Exception("无法保存安装包");
+                    internalCall = null;
+                    internalRunning = false;
+                    INTERNAL_ACTIVE = false;
+                    prefs.edit()
+                            .putString("pending_download_state", "successful")
+                            .putLong("pending_downloaded_bytes", finalSize)
+                            .putLong("pending_total_bytes", knownTotal > 0L ? knownTotal : finalSize)
+                            .putString("pending_download_error", "")
+                            .apply();
+                    sendInternalDone(true, "");
+                    finishWithNotification("下载完成，点击打开千题渡校验并安装", true);
+                    return;
+                }
+            } catch (Exception e) {
+                internalCall = null;
+                if (internalCancelled) break;
+                String em = e.getMessage();
+                if (em != null && !em.isEmpty()) lastError = em;
+                try { if (part.exists()) part.delete(); } catch (Exception ignored) {}
+            } finally {
+                internalCall = null;
+            }
+        }
+        if (internalCancelled) {
+            internalRunning = false;
+            INTERNAL_ACTIVE = false;
+            return;
+        }
+        markInternalFailed(lastError);
+    }
+
+    private void updateInternalNotification(String versionName, String text, int percent) {
+        String content = (versionName == null || versionName.isEmpty() ? "千题渡" : ("千题渡 " + versionName)) + " · " + text;
+        if (percent != lastPercent || !content.equals(lastContent)) {
+            lastPercent = percent;
+            lastContent = content;
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification(percent, content, true, false));
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void sendInternalDone(boolean success, String error) {
+        try {
+            Intent done = new Intent(ACTION_UPDATE_DONE);
+            done.setPackage(getPackageName());
+            done.putExtra("success", success);
+            done.putExtra("error", error == null ? "" : error);
+            sendBroadcast(done);
+        } catch (Exception ignored) {}
+    }
+
+    private void markInternalFailed(String message) {
+        internalRunning = false;
+        INTERNAL_ACTIVE = false;
+        String msg = message == null || message.isEmpty() ? "下载失败" : message;
+        try {
+            SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
+            prefs.edit()
+                    .putString("pending_mode", "internal")
+                    .putString("pending_download_state", "failed")
+                    .putString("pending_download_error", msg)
+                    .apply();
+        } catch (Exception ignored) {}
+        sendInternalDone(false, msg);
+        finishWithNotification("下载失败，点击打开千题渡重试", false);
     }
 
     private void finishWithNotification(String text, boolean completed) {
@@ -2796,6 +3245,13 @@ public class UpdateService extends Service {
     public void onDestroy() {
         running = false;
         if (handler != null) handler.removeCallbacks(pollRunnable);
+        if (internalRunning) {
+            internalCancelled = true;
+            internalRunning = false;
+            try { if (internalCall != null) internalCall.cancel(); } catch (Exception ignored) {}
+            try { if (internalThread != null) internalThread.interrupt(); } catch (Exception ignored) {}
+        }
+        INTERNAL_ACTIVE = false;
         super.onDestroy();
     }
 
