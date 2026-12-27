@@ -37,7 +37,7 @@ if [ -z "$HTML_FILE" ]; then
   exit 1
 fi
 ICON_FILE=""
-for f in icon.jpg icon.jpeg icon.png; do
+for f in icon.png icon.jpg icon.jpeg; do
   if [ -f "$f" ]; then ICON_FILE="$f"; break; fi
 done
 if [ -z "$ICON_FILE" ]; then
