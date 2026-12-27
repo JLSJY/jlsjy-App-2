@@ -3687,6 +3687,39 @@ body.dark .setup-sticky.lg, body.dark .setup-page .setup-sticky{background:#222A
 .settings-jump-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .settings-jump-bar .toggle-pill{flex:1 1 calc(50% - 4px);min-height:40px;justify-content:center;font-size:13px}
 </style>
+<style id="qtd-practice-changelog-style">
+body .qt-proto .answer-cell.is-draft,body .answer-cell.is-draft{
+  background:rgba(245,158,11,.16)!important;border-color:#F59E0B!important;color:#B45309!important;
+}
+body.dark .answer-cell.is-draft{color:#FBBF24!important}
+.qt-proto .legend-dot.draft{background:rgba(245,158,11,.22)!important;border-color:#F59E0B!important}
+.update-notes{white-space:pre-wrap;line-height:1.65;text-align:left;word-break:break-word;overflow-wrap:anywhere}
+.update-notes-scroll{max-height:min(240px,32vh);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+.update-latest-notes{margin-top:12px;text-align:left}
+.update-extra-actions{display:flex;justify-content:center;margin-top:10px}
+.practice-draft-tag{display:inline-block;font-size:11px;font-weight:700;color:#B45309;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);border-radius:999px;padding:2px 8px;vertical-align:middle}
+body.dark .practice-draft-tag{color:#FBBF24;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35)}
+.changelog-overlay{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--safe-top,0px)) 14px calc(16px + var(--safe-bottom,0px));background:rgba(38,59,55,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.changelog-card{width:100%;max-width:520px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden;border-radius:20px;background:var(--pt-surface1,var(--card));color:var(--pt-text1,var(--ink));box-shadow:var(--lg-shadow,var(--shadow));border:1px solid var(--pt-border,var(--border))}
+body.dark .changelog-card{background:#263B37;color:#EDF0EC;border-color:#3A4E48}
+.changelog-head .btn{flex:none;white-space:nowrap}
+.changelog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--pt-border,var(--border));flex:none}
+.changelog-title{font-size:18px;font-weight:700}
+.changelog-sub{font-size:12.5px;color:var(--pt-text3,var(--muted));margin-top:3px}
+.changelog-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px;flex:1}
+.cl-card{border:1px solid var(--pt-border,var(--border));border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.cl-card.is-latest{border-color:var(--pt-primary,var(--primary))}
+.cl-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-bottom:4px}
+.cl-ver{font-weight:700;font-size:15px}
+.cl-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--primary-soft);color:var(--primary)}
+body.dark .cl-badge{background:#2E4A44;color:#7CD0C3}
+.cl-date{font-size:12px;color:var(--pt-text3,var(--muted))}
+.cl-title{font-size:13.5px;font-weight:600;margin:2px 0 4px}
+.cl-list{margin:4px 0 0;padding-left:20px;font-size:13.5px;line-height:1.65}
+.cl-list li{margin:4px 0}
+.changelog-status{font-size:12px;color:var(--pt-text3,var(--muted));padding:0 2px 8px}
+.changelog-foot{flex:none;padding:10px 14px calc(12px + var(--safe-bottom,0px));border-top:1px solid var(--pt-border,var(--border));display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -5560,15 +5593,12 @@ function statusOf(q, sess){
   if (a.revealed || (a.text && a.text.trim())) return 'done';
   return '';
 }
-function commitPracticeChoice(q, sess){
-  if (!sess || sess.mode !== 'practice' || !q || !isObjective(q)) return false;
-  var a = sess.answers[q.id];
-  if (!a || !a.choice || a.locked) return false;
-  a.locked = true;
-  var ok = a.choice === q.answer;
-  setRecord(q, ok, true);
-  a.recDone = true;
-  return true;
+function hasUncommittedPracticeChoice(sess, ex){
+  if (!sess || !ex || sess.mode !== 'practice') return false;
+  return (ex.questions || []).some(function(q){
+    var a = sess.answers && sess.answers[q.id];
+    return !!(q && isObjective(q) && a && a.choice && !a.locked);
+  });
 }
 function computeScore(sess, ex){
   var obj = 0, subj = 0, objTotal = 0, subjTotal = 0, singleRight = 0, ungraded = 0, objCount = 0;
@@ -6426,7 +6456,8 @@ function renderSettings(){
         '<div class="self-hint">启动查一次版本，不上传题库、记录或 Key。</div>' +
         '<div class="setting-row"><span>镜像加速</span><div class="setting-pills"><button class="toggle-pill ' + (mirrorUpdate ? 'on' : '') + '" data-action="toggle-update-mirror">' + (mirrorUpdate ? '开' : '关') + '</button></div></div>' +
         '<div class="self-hint">开启后优先用镜像查版本与下载（GitHub 直连慢时建议开启）；关闭时官方优先、失败仍会尝试镜像兜底。安装前严格校验官方签名与版本号。</div>' +
-        '<div class="record-actions"><button class="btn ghost" data-action="check-update">检查更新</button></div>' +
+        '<div class="record-actions"><button class="btn ghost" data-action="check-update">检查更新</button><button class="btn" data-action="open-changelog">更新公告</button></div>' +
+        '<div class="self-hint">点「更新公告」可随时查看每个版本具体改了什么。</div>' +
         '<div class="update-progress update-progress-inline hidden" id="updateProgressInline" role="status" aria-live="polite">' +
           '<div class="up-head">' +
             '<span class="up-badge" aria-hidden="true">↓</span>' +
@@ -7571,10 +7602,15 @@ function renderSubmitConfirmModal(){
   var ex = sessionExam();
   if (!ex || !ex.questions) return '';
   var un = ex.questions.filter(function(qq){ return !isAnswered(qq, S.session); }).length;
-  var title = un > 0 ? ('还有 ' + un + ' 题未作答') : '确认交卷';
-  var body = un > 0
-    ? ('确定现在交卷吗？未作答的 ' + un + ' 题将不计分；交卷后可在结果页查看答案解析并逐题自评。')
-    : '全部题目都已作答，确定交卷并查看本次成绩与解析吗？';
+  var draftCnt = (S.session.mode === 'practice')
+    ? ex.questions.filter(function(qq){ var a = S.session.answers && S.session.answers[qq.id]; return isObjective(qq) && a && a.choice && !a.locked; }).length
+    : 0;
+  var title = draftCnt > 0 ? ('还有 ' + draftCnt + ' 题未确认答案') : (un > 0 ? ('还有 ' + un + ' 题未作答') : '确认交卷');
+  var body = draftCnt > 0
+    ? ('有 ' + draftCnt + ' 题已选选项但还没点「提交答案/确认答案」。点「确认交卷」会把这些已选选项统一判分；也可点「取消」回去逐题确认。')
+    : (un > 0
+      ? ('确定现在交卷吗？未作答的 ' + un + ' 题将不计分；交卷后可在结果页查看答案解析并逐题自评。')
+      : '全部题目都已作答，确定交卷并查看本次成绩与解析吗？');
   return '<div class="overlay center home-start-overlay submit-confirm-overlay">' +
     '<div class="home-start-modal submit-confirm-modal" role="dialog" aria-modal="true" aria-label="交卷确认">' +
       '<div class="hs-title">' + esc(title) + '</div>' +
@@ -7996,19 +8032,22 @@ function otherSessionsCount(resume){
 function inlineSheetHtml(sess, ex){
   if (!sess || !ex) return '';
   var answered = 0, marked = 0;
+  var draftCnt = 0;
   var cells = (ex.questions || []).map(function(q, i){
     var a = sess.answers && sess.answers[q.id];
     var st = statusOf(q, sess);
-    var done = isAnswered(q, sess) || st === 'ok' || st === 'bad' || st === 'done' || (a && a.choice && sess.mode !== 'exam') || (a && a.choice && sess.mode === 'exam');
+    var isDraft = (sess.mode === 'practice' && st === 'selected');
+    var done = !isDraft && (isAnswered(q, sess) || st === 'ok' || st === 'bad' || st === 'done' || (a && a.choice));
     if (done) answered++;
+    if (isDraft) draftCnt++;
     if (a && a.flag) marked++;
-    var cls = 'answer-cell' + (i === S.idx ? ' is-current' : '') + (done ? ' is-answered' : '') + (a && a.flag ? ' is-marked' : '');
-    return '<button type="button" class="' + cls + '" data-action="jump" data-idx="' + i + '" aria-label="第 ' + (i + 1) + ' 题' + (done ? '，已作答' : '') + '">' + (i + 1) + '</button>';
+    var cls = 'answer-cell' + (i === S.idx ? ' is-current' : '') + (done ? ' is-answered' : '') + (isDraft ? ' is-draft' : '') + (a && a.flag ? ' is-marked' : '');
+    return '<button type="button" class="' + cls + '" data-action="jump" data-idx="' + i + '" aria-label="第 ' + (i + 1) + ' 题' + (done ? '，已作答' : (isDraft ? '，已选未提交' : '')) + '">' + (i + 1) + '</button>';
   }).join('');
   var legend = sess.mode === 'practice'
-    ? '<div class="legend"><span class="legend-item"><i class="legend-dot"></i>未答</span><span class="legend-item"><i class="legend-dot answered"></i>已答/判题</span><span class="legend-item"><i class="legend-dot marked"></i>标记</span></div>'
+    ? '<div class="legend"><span class="legend-item"><i class="legend-dot"></i>未答</span><span class="legend-item"><i class="legend-dot answered"></i>已答/判题</span><span class="legend-item"><i class="legend-dot draft"></i>已选未提交</span><span class="legend-item"><i class="legend-dot marked"></i>标记</span></div>'
     : '<div class="legend"><span class="legend-item"><i class="legend-dot"></i>未答</span><span class="legend-item"><i class="legend-dot answered"></i>已答</span><span class="legend-item"><i class="legend-dot marked"></i>标记</span></div>';
-  return '<div><h3 class="sheet-title">答题卡</h3><p class="sheet-sub tnum">已答 ' + answered + ' / ' + (ex.questions || []).length + ' 题 · 标记 ' + marked + ' 题</p></div>' +
+  return '<div><h3 class="sheet-title">答题卡</h3><p class="sheet-sub tnum">已答 ' + answered + ' / ' + (ex.questions || []).length + ' 题' + (draftCnt ? ' · 待提交 ' + draftCnt : '') + ' · 标记 ' + marked + ' 题</p></div>' +
     '<div class="answer-grid">' + cells + '</div>' + legend +
     (sess.mode !== 'recite' ? '<button type="button" class="btn btn-outline btn-sm qt-sheet-submit" data-action="submit" style="margin-top:auto">交卷</button>' : '');
 }
@@ -8069,23 +8108,25 @@ function refreshInlineSheet(){
       if (!grid || cells.length !== ex.questions.length) {
         el.innerHTML = inlineSheetHtml(S.session, ex);
       } else {
-        var answered = 0, marked = 0;
+        var answered = 0, marked = 0, draftCnt = 0;
         ex.questions.forEach(function(q, i){
           var a = S.session.answers && S.session.answers[q.id];
           var st = statusOf(q, S.session);
-          var done = isAnswered(q, S.session) || st === 'ok' || st === 'bad' || st === 'done' || !!(a && a.choice);
+          var isDraft = (S.session.mode === 'practice' && st === 'selected');
+          var done = !isDraft && (isAnswered(q, S.session) || st === 'ok' || st === 'bad' || st === 'done' || !!(a && a.choice));
           if (done) answered++;
+          if (isDraft) draftCnt++;
           if (a && a.flag) marked++;
           var cell = cells[i];
           if (!cell) return;
-          var cls = 'answer-cell' + (i === S.idx ? ' is-current' : '') + (done ? ' is-answered' : '') + (a && a.flag ? ' is-marked' : '');
+          var cls = 'answer-cell' + (i === S.idx ? ' is-current' : '') + (done ? ' is-answered' : '') + (isDraft ? ' is-draft' : '') + (a && a.flag ? ' is-marked' : '');
           if (cell.className !== cls) cell.className = cls;
-          var aria = '第 ' + (i + 1) + ' 题' + (done ? '，已作答' : '');
+          var aria = '第 ' + (i + 1) + ' 题' + (done ? '，已作答' : (isDraft ? '，已选未提交' : ''));
           if (cell.getAttribute('aria-label') !== aria) cell.setAttribute('aria-label', aria);
         });
         var sub = el.querySelector('.sheet-sub');
         if (sub) {
-          var txt = '已答 ' + answered + ' / ' + ex.questions.length + ' 题 · 标记 ' + marked + ' 题';
+          var txt = '已答 ' + answered + ' / ' + ex.questions.length + ' 题' + (draftCnt ? ' · 待提交 ' + draftCnt : '') + ' · 标记 ' + marked + ' 题';
           if (sub.textContent !== txt) sub.textContent = txt;
         }
       }
@@ -9301,8 +9342,8 @@ function quizAnswerBody(q, ans, isPractice, isRecite, ex){
     if (isPractice) {
       if (!ans.locked) {
         if (ans.choice) {
-          body += '<div class="self-row confirm-row" style="justify-content:flex-end"><button type="button" class="btn btn-primary btn-sm" data-action="submit-multi" aria-busy="false">' + (q.type === 'multi' ? '提交答案' : '确认答案') + '</button></div>';
-          body += '<div class="self-hint">' + (q.type === 'multi' ? '可多选组合，确认后立即判题。' : '确认后立即判题并展开解析。') + '</div>';
+          body += '<div class="self-row confirm-row" style="justify-content:flex-end;align-items:center;gap:10px"><span class="practice-draft-tag" style="margin:0">已选未提交</span><button type="button" class="btn btn-primary btn-sm" data-action="submit-multi" aria-busy="false">' + (q.type === 'multi' ? '提交答案' : '确认答案') + '</button></div>';
+          body += '<div class="self-hint">' + (q.type === 'multi' ? '已选 ' + esc(ans.choice) + '：切到下一题不会自动判题，可继续改选，点「提交答案」后才判对错。' : '已选 ' + esc(ans.choice) + '：切到下一题不会自动判题，确认无误后请点「确认答案」。') + '</div>';
         } else {
           body += '<div class="self-hint">' + (q.type === 'multi' ? '多选题，选出所有正确选项后点击「提交答案」。' : '选好后点击「确认答案」，再查看对错和解析。') + '</div>';
         }
@@ -11767,7 +11808,7 @@ function submitExam(force, confirmedByUser){
     if (!a) return;
     if (isObjective(q)) {
       var alreadyCounted = sess.mode === 'practice' && (a.locked || a.recDone);
-      if (a.choice && !alreadyCounted) { setRecord(q, a.choice === q.answer, true); a.recDone = true; }
+      if (a.choice && !alreadyCounted) { setRecord(q, a.choice === q.answer, true); a.recDone = true; if (sess.mode === 'practice') a.locked = true; }
     } else if (a.self === 'right' || a.self === 'wrong') {
       if (!a.recDone) { setRecord(q, a.self === 'right', true); a.recDone = true; }
       else setRecord(q, a.self === 'right', false);
@@ -12057,6 +12098,10 @@ function handleMainClick(e){
     persist();
     syncUpdateMirrorSetting();
     render();
+    return;
+  }
+  if (act === 'open-changelog') {
+    showChangelogModal({});
     return;
   }
   if (act === 'check-update') {
@@ -12995,7 +13040,6 @@ function handleMainClick(e){
   if (act === 'jump') {
     S.confirmSubmit = false;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
-    commitPracticeChoice(ex.questions[S.idx], sess);
     S.idx = parseInt(el.dataset.idx, 10);
     sess.idx = S.idx;
     S.sheet = false;
@@ -13012,15 +13056,14 @@ function handleMainClick(e){
   if (act === 'prev') {
     S.confirmSubmit = false;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
-    commitPracticeChoice(ex.questions[S.idx], sess);
     if (S.idx > 0) { S.idx--; sess.idx = S.idx; persist(); refreshQuizPage(); resetQuizWindowScroll(); }
     return;
   }
   if (act === 'next') {
     S.confirmSubmit = false;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
-    commitPracticeChoice(ex.questions[S.idx], sess);
     if ((sess.mode === 'practice' || sess.mode === 'recite') && S.idx === ex.questions.length - 1) {
+      if (hasUncommittedPracticeChoice(sess, ex)) { submitExam(false); return; }
       var redoReturn = sess.returnTo || 'home';
       if (sess.mode === 'recite') {
         var kn = 0, wk = 0;
@@ -13873,6 +13916,276 @@ function hideUpdateNotice(){
     return false;
   } catch(e) { return false; }
 }
+var APP_CHANGELOG_REPO = 'JLSJY/jlsjy-App-2';
+
+var APP_CHANGELOG_BUILTIN = [
+  {
+    "version": "",
+    "versionCode": 0,
+    "date": "2026-12-27",
+    "title": "练习切题不自动判分 + 新增更新公告",
+    "items": [
+      "修复练习模式下选了选项还没点「提交答案」，点下一题、上一题或答题卡题号就被直接判对错的问题",
+      "未提交的选项会保留为草稿，切走再回来可继续改选；答题卡新增「已选未提交」琥珀色标记，最后一题有未提交草稿时会先弹确认框",
+      "新增「更新公告」：在「我的 → 版本更新」点「更新公告」即可查看每个版本具体改了什么",
+      "检查更新弹窗改为清晰的分条更新说明；「当前已是最新版本」弹窗也会展示更新内容，镜像线路不再丢失更新说明"
+    ]
+  },
+  {
+    "version": "1.0.27",
+    "versionCode": 27,
+    "date": "2026-12-27",
+    "title": "刷新率锁定与练习/考试进度分离",
+    "items": [
+      "「我的 → 性能与内存」支持选择屏幕刷新率档位并强制锁定（如 90Hz）",
+      "练习与考试进度分开保存：练习做一半去考试不再弹清理练习提示，切回练习原进度仍在"
+    ]
+  },
+  {
+    "version": "1.0.25",
+    "versionCode": 25,
+    "date": "2026-12-27",
+    "title": "界面与交互细节修复（第28批）",
+    "items": [
+      "「我的」页顶部新增显示、做题、备份、检查更新 4 个快捷跳转胶囊",
+      "学习页掌握热力图改为紧凑小方格；修复首页「开始新练习/新考试」误打开旧会话的问题",
+      "修复「当前已是最新版本」弹窗把版本号重复显示 3 遍的问题；修复窄屏题库导入按钮截字"
+    ]
+  },
+  {
+    "version": "1.0.24",
+    "versionCode": 24,
+    "date": "2026-12-27",
+    "title": "应用内检查更新与安装链路修复（第27批）",
+    "items": [
+      "打通 App 内检查更新、后台下载进度显示与覆盖安装流程",
+      "安装前严格校验包名、版本号与官方签名，同签名覆盖安装保留题库、记录与 API Key"
+    ]
+  }
+];
+var changelogCache = { releases: null, fetchedAt: 0, error: '' };
+
+function formatReleaseItems(entry){
+  if (!entry) return '';
+  var parts = [];
+  var title = String(entry.title || '').trim();
+  if (title) parts.push(title);
+  var items = Array.isArray(entry.items) ? entry.items : [];
+  for (var i = 0; i < items.length; i++) {
+    var it = String(items[i] || '').trim();
+    if (it) parts.push('• ' + it);
+  }
+  if (!parts.length && entry.notes) parts.push(String(entry.notes).trim());
+  return parts.join('\n');
+}
+
+function pickChangelogEntry(releases, versionCode, versionName){
+  if (!Array.isArray(releases) || !releases.length) return null;
+  var name = String(versionName || '').trim();
+  var code = Number(versionCode) || 0;
+  var byCode = null;
+  for (var i = 0; i < releases.length; i++) {
+    var e = releases[i];
+    if (!e) continue;
+    if (name && String(e.version || '').trim() === name) return e;
+    if (code > 0 && Number(e.versionCode) === code && !byCode) byCode = e;
+  }
+  return byCode || releases[0];
+}
+
+function changelogFetchUrls(){
+  var repo = APP_CHANGELOG_REPO;
+  var ts = String(Date.now());
+  var official = 'https://raw.githubusercontent.com/' + repo + '/main/changelog.json?t=' + ts;
+  var mirrors = [
+    'https://gh-proxy.com/' + official,
+    'https://gh-proxy.org/' + official,
+    'https://ghfast.top/' + official,
+    'https://ghproxy.net/' + official
+  ];
+  var preferMirror = !!(store && store.settings && store.settings.mirrorUpdate === true);
+  return preferMirror ? mirrors.concat([official]) : [official].concat(mirrors);
+}
+
+function fetchChangelogJson(cb, force){
+  if (!force && changelogCache.releases && (Date.now() - changelogCache.fetchedAt < 5 * 60 * 1000)) {
+    cb(changelogCache.releases, '');
+    return;
+  }
+  var urls = changelogFetchUrls();
+  var idx = 0;
+  function tryNext(){
+    if (idx >= urls.length || idx >= 4) {
+      changelogCache.error = 'fetch-failed';
+      cb(null, '');
+      return;
+    }
+    var u = urls[idx++];
+    var done = false;
+    var timer = null;
+    function finish(list){
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      if (list && list.length) {
+        changelogCache.releases = list;
+        changelogCache.fetchedAt = Date.now();
+        changelogCache.error = '';
+        cb(list, u);
+      } else {
+        tryNext();
+      }
+    }
+    timer = setTimeout(function(){ finish(null); }, 6000);
+    try {
+      if (typeof fetch === 'function') {
+        fetch(u, { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(d){
+          finish(d && Array.isArray(d.releases) ? d.releases : null);
+        }).catch(function(){ finish(null); });
+      } else if (typeof XMLHttpRequest !== 'undefined') {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', u, true);
+        xhr.onreadystatechange = function(){
+          if (xhr.readyState !== 4) return;
+          try {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              var d = JSON.parse(xhr.responseText);
+              finish(d && Array.isArray(d.releases) ? d.releases : null);
+              return;
+            }
+          } catch(e) {}
+          finish(null);
+        };
+        xhr.onerror = function(){ finish(null); };
+        xhr.send();
+      } else {
+        finish(null);
+      }
+    } catch(e) { finish(null); }
+  }
+  tryNext();
+}
+
+function fetchChangelogNotesForVersion(versionCode, versionName, cb){
+  fetchChangelogJson(function(list){
+    var entry = pickChangelogEntry(list, versionCode, versionName);
+    cb(formatReleaseItems(entry));
+  }, false);
+}
+
+function changelogBodyHtml(list, latestHint, statusText){
+  var html = '';
+  var curVer = String(S.appVersion || '').trim();
+  var status = statusText || '';
+  html += '<div class="changelog-status">' + esc(status) + '</div>';
+  var arr = Array.isArray(list) && list.length ? list : APP_CHANGELOG_BUILTIN;
+  for (var i = 0; i < arr.length; i++) {
+    var e = arr[i] || {};
+    var ver = String(e.version || '').trim();
+    var label = ver ? ('v' + ver) : (latestHint ? ('v' + latestHint) : '最新版本');
+    var isLatestCard = (i === 0 && !ver);
+    var isCurrent = !!(ver && curVer && ver === curVer);
+    var badge = '';
+    if (isCurrent) badge = '<span class="cl-badge">当前安装版本</span>';
+    else if (i === 0) badge = '<span class="cl-badge">最新公告</span>';
+    var items = Array.isArray(e.items) ? e.items : [];
+    var lis = '';
+    for (var j = 0; j < items.length; j++) {
+      var it = String(items[j] || '').trim();
+      if (it) lis += '<li>' + esc(it) + '</li>';
+    }
+    if (!lis && e.notes) lis = '<li>' + esc(e.notes) + '</li>';
+    html += '<div class="cl-card' + ((i === 0 || isCurrent) ? ' is-latest' : '') + '">' +
+      '<div class="cl-head"><span class="cl-ver">' + esc(label) + '</span>' + badge +
+      (e.date ? '<span class="cl-date">' + esc(e.date) + '</span>' : '') + '</div>' +
+      (e.title ? '<div class="cl-title">' + esc(e.title) + '</div>' : '') +
+      '<ul class="cl-list">' + (lis || '<li>版本例行更新</li>') + '</ul>' +
+    '</div>';
+  }
+  return html;
+}
+
+function showChangelogModal(opts){
+  opts = opts || {};
+  try {
+    var old = document.getElementById('changelogOverlay');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  } catch(e) {}
+  var overlay = document.createElement('div');
+  overlay.id = 'changelogOverlay';
+  overlay.className = 'changelog-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', '更新公告');
+  var latestHint = String(opts.latestVersion || '');
+  var initialList = (changelogCache.releases && (Date.now() - changelogCache.fetchedAt < 5 * 60 * 1000)) ? changelogCache.releases : APP_CHANGELOG_BUILTIN;
+  var hasFreshCache = initialList === changelogCache.releases;
+  overlay.innerHTML = '<div class="changelog-card" role="document">' +
+    '<div class="changelog-head"><div><div class="changelog-title">更新公告</div>' +
+    '<div class="changelog-sub">当前版本：' + esc(S.appVersion || '未知') + ' · 每次更新改了什么都在这里</div></div>' +
+    '<button type="button" class="btn ghost btn-sm" data-cl-act="close">关闭</button></div>' +
+    '<div class="changelog-body" id="changelogBody">' +
+      changelogBodyHtml(initialList, latestHint, hasFreshCache ? '已显示最近同步的公告' : '已内置最近版本记录，正在联网同步最新公告…') +
+    '</div>' +
+    '<div class="changelog-foot">' +
+      '<button type="button" class="btn ghost btn-sm" data-cl-act="reload">刷新公告</button>' +
+      '<button type="button" class="btn ghost btn-sm" data-cl-act="check-update">检查更新</button>' +
+      '<button type="button" class="btn btn-sm" data-cl-act="close">知道了</button>' +
+    '</div></div>';
+  function renderBody(list, status){
+    var b = overlay.querySelector('#changelogBody');
+    if (b) b.innerHTML = changelogBodyHtml(list, latestHint, status);
+  }
+  overlay.addEventListener('click', function(e){
+    var target = e && e.target;
+    if (target === overlay) { hideChangelogModal(); return; }
+    var btn = target && target.closest ? target.closest('[data-cl-act]') : null;
+    if (!btn) return;
+    var act = btn.getAttribute('data-cl-act');
+    if (act === 'close') { hideChangelogModal(); return; }
+    if (act === 'reload') {
+      renderBody(changelogCache.releases || APP_CHANGELOG_BUILTIN, '正在联网获取最新更新公告…');
+      fetchChangelogJson(function(list){
+        renderBody(list, list ? '已同步最新更新公告' : '网络暂时不可用，当前显示本机内置/缓存的公告');
+      }, true);
+      return;
+    }
+    if (act === 'check-update') {
+      try {
+        if (window.AndroidApp && typeof window.AndroidApp.checkUpdate === 'function') {
+          hideChangelogModal();
+          resetUpdateCheckButton();
+          if (window.__showUpdateChecking) window.__showUpdateChecking();
+          if (window.__updateCheckBtnTimer) clearTimeout(window.__updateCheckBtnTimer);
+          window.__updateCheckBtnTimer = setTimeout(resetUpdateCheckButton, 35000);
+          window.AndroidApp.checkUpdate('manual');
+        } else {
+          alert('当前环境不能检查更新，请在安卓 App 内使用');
+        }
+      } catch(err) { resetUpdateCheckButton(); }
+      return;
+    }
+  });
+  document.body.appendChild(overlay);
+  try {
+    if (hasFreshCache) {
+      if (latestHint) { var b0 = overlay.querySelector('#changelogBody'); if (b0) b0.innerHTML = changelogBodyHtml(initialList, latestHint, '已显示最近同步的公告'); }
+    }
+    fetchChangelogJson(function(list){
+      renderBody(list, list ? '已同步最新更新公告' : '网络暂时不可用，当前显示内置/缓存的更新公告');
+    }, false);
+  } catch(eF) {}
+  return true;
+}
+
+function hideChangelogModal(){
+  try {
+    var el = document.getElementById && document.getElementById('changelogOverlay');
+    if (el && el.parentNode) { el.parentNode.removeChild(el); return true; }
+  } catch(e) {}
+  return false;
+}
+
 function updateNoticeHtml(info){
   info = info || {};
   var kind = String(info.kind || 'info');
@@ -13896,16 +14209,21 @@ function updateNoticeHtml(info){
   }
   var body = '';
   if (kind === 'available') {
-    var notes = String(info.notes || '').trim() || '作者没有填写本次更新说明。';
-    body = '<div class="update-label">更新内容</div>' +
-      '<div class="update-notes">' + esc(notes) + '</div>' +
+    var notes = String(info.notes || '').trim();
+    body = '<div class="update-label">本次更新内容</div>' +
+      '<div class="update-notes-scroll"><div class="update-notes" id="updateNotesContent">' + (notes ? esc(notes) : '<span style="opacity:.7">正在加载本次更新说明…</span>') + '</div></div>' +
+      '<div class="update-extra-actions"><button type="button" class="btn ghost btn-sm" data-update-action="changelog">查看历史更新公告</button></div>' +
       '<div class="update-meta">下载线路：' + (info.mirror ? '镜像加速（失败自动切回官方）' : 'GitHub 官方（连不上会自动尝试镜像）') + '<br>' +
       (Number(info.size) > 0 ? '安装包大小：' + fmtBytes(Number(info.size)) + '<br>' : '') +
       '下载时 App 内会显示进度和百分比；允许通知后，通知栏也会显示后台下载进度。<br>' +
       '下载完成后会校验版本和签名；题库、做题记录和 API Key 不会丢失。</div>';
   } else if (kind === 'latest') {
     var latestMsg = currentVersion ? ('当前版本 ' + currentVersion + ' 已是最新，无需更新。') : (String(info.message || '').trim() || '当前已是最新版本，无需更新。');
-    body = '<div class="update-message">' + esc(latestMsg) + '</div>';
+    var curNotes = String(info.notes || '').trim();
+    body = '<div class="update-message">' + esc(latestMsg) + '</div>' +
+      '<div class="update-latest-notes"><div class="update-label">当前版本更新内容</div>' +
+      '<div class="update-notes-scroll"><div class="update-notes" id="updateNotesContent">' + (curNotes ? esc(curNotes) : '<span style="opacity:.7">正在加载更新说明…</span>') + '</div></div></div>' +
+      '<div class="update-extra-actions"><button type="button" class="btn ghost btn-sm" data-update-action="changelog">查看历史更新公告</button></div>';
   } else {
     body = '<div class="update-message">' + esc(String(info.message || '')) + '</div>';
   }
@@ -13951,6 +14269,27 @@ function showUpdateNotice(info){
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', String(info.title || '更新提示'));
   overlay.innerHTML = updateNoticeHtml(info);
+  try {
+    var notesEl = overlay.querySelector ? overlay.querySelector('#updateNotesContent') : null;
+    if (notesEl) {
+      var initTxt = (notesEl.textContent || '').trim();
+      if (!initTxt || /正在加载|自动构建版本|作者没有填写本次更新说明|版本信息来自镜像加速线路/.test(initTxt)) {
+        var tCode = Number(info.versionCode) || 0;
+        var tName = String(info.versionName || (info.kind === 'latest' ? S.appVersion : '') || '');
+        var builtinTxt = formatReleaseItems(pickChangelogEntry(APP_CHANGELOG_BUILTIN, tCode, tName));
+        if (builtinTxt) notesEl.textContent = builtinTxt;
+        fetchChangelogNotesForVersion(tCode, tName, function(formatted){
+          if (!formatted) {
+            if (!notesEl.textContent || notesEl.textContent.indexOf('正在加载') >= 0) {
+              notesEl.textContent = '暂未获取到本次更新明细，可点下方「查看历史更新公告」查看各版本改动。';
+            }
+            return;
+          }
+          notesEl.textContent = formatted;
+        });
+      }
+    }
+  } catch(eNF) {}
   overlay.addEventListener('click', function(e){
     var target = e && e.target;
     if (target === overlay) { hideUpdateNotice(); return; }
@@ -13967,6 +14306,10 @@ function showUpdateNotice(info){
       try { window.AndroidApp.startUpdate(Number(info.versionCode) || 0); } catch(err) {}
       showUpdateProgress({ active:true, state:'preparing', percent:-1, versionName:(info.versionName || '') });
       startUpdateProgressPolling();
+      return;
+    }
+    if (act === 'changelog') {
+      showChangelogModal({ latestVersion: String(info.versionName || '') });
       return;
     }
     if (act === 'skip') {
@@ -14091,6 +14434,7 @@ if (document.addEventListener) {
   document.addEventListener('keydown', function(e){
     try {
       if (!e || e.key !== 'Escape') return;
+      if (document.getElementById('changelogOverlay')) { e.preventDefault(); hideChangelogModal(); return; }
       if (document.getElementById('updateNoticeOverlay')) { e.preventDefault(); hideUpdateNotice(); return; }
       if (S.confirmSubmit && !lgFocusTrap.active) { e.preventDefault(); S.confirmSubmit = false; render(); }
     } catch(err) {}
@@ -14098,6 +14442,7 @@ if (document.addEventListener) {
 }
 window.__androidBack = function(){
   try {
+    if (hideChangelogModal()) return true;
     if (hideUpdateNotice()) return true;
     if (S.storageInfoOpen) {
       S.storageInfoOpen = false;

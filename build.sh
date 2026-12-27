@@ -96,7 +96,8 @@ if external or len(scripts) != 1 or '<meta charset="UTF-8">' not in s or 'http-e
     sys.exit(1)
 h = base64.b64encode(hashlib.sha256(scripts[0].encode('utf-8')).digest()).decode()
 csp = ("default-src 'none'; script-src 'sha256-" + h + "'; style-src 'unsafe-inline'; "
-       "img-src 'self' file: data: blob: https:; font-src 'self' data:; connect-src 'none'; "
+       "img-src 'self' file: data: blob: https:; font-src 'self' data:; "
+       "connect-src https://raw.githubusercontent.com https://gh-proxy.com https://gh-proxy.org https://ghfast.top https://ghproxy.net; "
        "object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'")
 s = s.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">', 1)
 open(p, 'w', encoding='utf-8').write(s)
@@ -979,6 +980,109 @@ public class MainActivity extends Activity {
         return 0L;
     }
 
+    private String changelogRawUrl() {
+        String repo = BuildConfig.UPDATE_REPO == null ? "" : BuildConfig.UPDATE_REPO.trim();
+        if (repo.isEmpty()) repo = "JLSJY/jlsjy-App-2";
+        return "https://raw.githubusercontent.com/" + repo + "/main/changelog.json?t=" + System.currentTimeMillis();
+    }
+
+    private List<String> changelogFetchUrls(boolean mirrorFirst) {
+        ArrayList<String> urls = new ArrayList<String>();
+        String official = changelogRawUrl();
+        ArrayList<String> mirrors = new ArrayList<String>();
+        for (int i = 0; i < UPDATE_MIRROR_PREFIXES.length; i++) {
+            String prefix = UPDATE_MIRROR_PREFIXES[i];
+            if (prefix != null && !prefix.isEmpty()) mirrors.add(prefix + official);
+        }
+        if (mirrorFirst) {
+            urls.addAll(mirrors);
+            urls.add(official);
+        } else {
+            urls.add(official);
+            urls.addAll(mirrors);
+        }
+        return urls;
+    }
+
+    private JSONObject fetchChangelogData(boolean mirrorFirst) {
+        List<String> urls = changelogFetchUrls(mirrorFirst);
+        OkHttpClient client = UPDATE_CHECK_CLIENT.newBuilder()
+                .connectTimeout(4, TimeUnit.SECONDS)
+                .readTimeout(4, TimeUnit.SECONDS)
+                .callTimeout(5, TimeUnit.SECONDS)
+                .build();
+        long deadline = System.currentTimeMillis() + 12000L;
+        for (int i = 0; i < urls.size() && i < 3; i++) {
+            if (System.currentTimeMillis() >= deadline) break;
+            Call call = null;
+            Response resp = null;
+            try {
+                Request req = new Request.Builder()
+                        .url(urls.get(i))
+                        .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
+                        .header("Cache-Control", "no-cache")
+                        .build();
+                call = client.newCall(req);
+                resp = call.execute();
+                if (resp.isSuccessful() && resp.body() != null) {
+                    String body = resp.body().string();
+                    if (body.length() > 2 && body.length() < 262144) {
+                        JSONObject obj = new JSONObject(body);
+                        JSONArray arr = obj.optJSONArray("releases");
+                        if (arr != null && arr.length() > 0) return obj;
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (resp != null) { try { resp.close(); } catch (Exception ignored) {} }
+                if (call != null) { try { call.cancel(); } catch (Exception ignored) {} }
+            }
+        }
+        return null;
+    }
+
+    private String formatReleaseItems(JSONObject entry) {
+        if (entry == null) return "";
+        StringBuilder sb = new StringBuilder();
+        String title = entry.optString("title", "").trim();
+        if (!title.isEmpty()) sb.append(title).append("\n");
+        JSONArray items = entry.optJSONArray("items");
+        if (items != null) {
+            for (int i = 0; i < items.length(); i++) {
+                String it = items.optString(i, "").trim();
+                if (!it.isEmpty()) sb.append("• ").append(it).append("\n");
+            }
+        }
+        String notes = entry.optString("notes", "").trim();
+        if (sb.length() == 0 && !notes.isEmpty()) sb.append(notes);
+        return sb.toString().trim();
+    }
+
+    private String pickChangelogNotes(JSONObject data, int targetCode, String targetName) {
+        if (data == null) return "";
+        JSONArray arr = data.optJSONArray("releases");
+        if (arr == null || arr.length() == 0) return "";
+        String cleanName = targetName == null ? "" : targetName.trim();
+        JSONObject byCode = null, first = null;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject e = arr.optJSONObject(i);
+            if (e == null) continue;
+            if (first == null) first = e;
+            String v = e.optString("version", "").trim();
+            if (!cleanName.isEmpty() && cleanName.equals(v)) {
+                String n = formatReleaseItems(e);
+                if (!n.isEmpty()) return n;
+            }
+            int vc = e.optInt("versionCode", 0);
+            if (vc > 0 && vc == targetCode && byCode == null) byCode = e;
+        }
+        if (byCode != null) {
+            String n = formatReleaseItems(byCode);
+            if (!n.isEmpty()) return n;
+        }
+        return formatReleaseItems(first);
+    }
+
     private List<String> updateCheckUrls(boolean mirrorPreferred) {
         ArrayList<String> urls = new ArrayList<String>();
         String base = updateBaseUrl();
@@ -1270,6 +1374,8 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                 final boolean fromOfficial = (off != null);
                 final JSONObject result = off != null ? off : bestMirrorResult(mirrorResults);
                 final boolean invalid = result == null && invalidCount.get() > 0;
+                final boolean needNotes = result != null && (manual || manualCheckPending || result.optInt("versionCode", 0) > BuildConfig.VERSION_CODE);
+                final JSONObject changelogData = needNotes ? fetchChangelogData(isUpdateMirrorEnabled()) : null;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -1295,12 +1401,19 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                         String latestName = result.optString("versionName", "").trim();
                         if (latestName.isEmpty() || !latestName.matches("\\d+\\.\\d+\\.\\d+([._-][A-Za-z0-9]+)?")) latestName = "1.0." + latestCode;
                         if (latestCode <= BuildConfig.VERSION_CODE) {
-                            if (report) showUpdateInfoDialog("当前已是最新版本", "当前版本：" + BuildConfig.VERSION_NAME + "\n不需要更新。", false, "latest");
+                            if (report) {
+                                String latestNotes = pickChangelogNotes(changelogData, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME);
+                                showUpdateInfoDialog("当前已是最新版本", "当前版本：" + BuildConfig.VERSION_NAME + "\n不需要更新。", false, "latest", latestNotes);
+                            }
                             return;
                         }
                         SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
                         if (!report && prefs.getInt("skipped_version", -1) == latestCode) return;
-                        String safeNotes = fromOfficial ? result.optString("notes", "") : "版本信息来自镜像加速线路（安装包仍会严格校验官方签名与包名）。\n如需官方完整更新说明，可在网络通畅直连 GitHub 后重新检查。";
+                        String fileNotes = pickChangelogNotes(changelogData, latestCode, latestName);
+                        String rawNotes = result.optString("notes", "").trim();
+                        String baseNotes = !fileNotes.isEmpty() ? fileNotes : rawNotes;
+                        String mirrorTip = "版本信息来自镜像加速线路（安装包仍会严格校验官方签名与包名）。";
+                        String safeNotes = fromOfficial ? baseNotes : (baseNotes.isEmpty() ? mirrorTip : baseNotes + "\n\n" + mirrorTip);
                         showUpdateDialog(latestCode, latestName, safeNotes, result.optLong("size", 0L));
                     }
                 });
@@ -1318,7 +1431,7 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                     .apply();
         } catch (Exception ignored) {}
         String n = notes == null ? "" : notes.trim();
-        if (n.length() > 1600) n = n.substring(0, 1600) + "…";
+        if (n.length() > 3200) n = n.substring(0, 3200) + "…";
         JSONObject ev = new JSONObject();
         try {
             ev.put("kind", "available");
@@ -1365,16 +1478,22 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
     }
 
     private void showUpdateInfoDialog(String title, String message, boolean retry, String kind) {
+        showUpdateInfoDialog(title, message, retry, kind, "");
+    }
+
+    private void showUpdateInfoDialog(String title, String message, boolean retry, String kind, String notes) {
         JSONObject ev = new JSONObject();
+        String noteText = notes == null ? "" : notes.trim();
         try {
             ev.put("kind", kind == null ? "info" : kind);
             ev.put("title", title == null ? "" : title);
             ev.put("message", message == null ? "" : message);
             ev.put("retry", retry);
             ev.put("currentVersion", BuildConfig.VERSION_NAME);
+            if (!noteText.isEmpty()) ev.put("notes", noteText);
         } catch (Exception ignored) {}
         final String tFinal = title == null ? "更新提示" : title;
-        final String mFinal = message == null ? "" : message;
+        final String mFinal = (message == null ? "" : message) + (!noteText.isEmpty() && "latest".equals(kind) ? "\n\n版本更新内容：\n" + noteText : "");
         final boolean retryFinal = retry;
         dispatchUpdateEvent(ev, new Runnable() {
             @Override public void run() { showNativeUpdateInfoDialog(tFinal, mFinal, retryFinal); }
