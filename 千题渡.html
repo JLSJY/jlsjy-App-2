@@ -1539,7 +1539,7 @@ body.update-open{overflow:hidden}
   background:radial-gradient(120% 150% at 100% 0%,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 54%),linear-gradient(135deg,#3A6B61 0%,#3A6B61 54%,#3A6B61 100%);
 }
 .update-card.ok .update-head{background:radial-gradient(120% 150% at 100% 0%,rgba(255,255,255,.26) 0%,rgba(255,255,255,0) 54%),linear-gradient(135deg,#16a35a 0%,#27bf83 100%)}
-.update-card.err .update-head{background:radial-gradient(120% 150% at 100% 0%,rgba(255,255,255,.26) 0%,rgba(255,255,255,0) 54%),linear-gradient(135deg,#ff8a4f 0%,#ff587a 100%)}
+.update-card.err .update-head{background:radial-gradient(120% 150% at 100% 0%,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 54%),linear-gradient(135deg,#d15423 0%,#c73058 100%)}
 .update-logo{
   flex:none;width:46px;height:46px;border-radius:14px;background:#fff var(--logo) center/cover no-repeat;
   border:1px solid rgba(255,255,255,.55);box-shadow:var(--shadow);
@@ -1563,8 +1563,8 @@ body.update-open{overflow:hidden}
   color:#263B37;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word;
 }
 .update-meta{font-size:11.5px;line-height:1.65;color:var(--muted);margin-top:12px}
-.update-actions{flex:none;display:flex;gap:10px;padding:16px 22px 22px}
-.update-actions .btn{flex:1;min-width:0;margin:0;padding:13px 10px;border-radius:14px;font-size:14.5px}
+.update-actions{flex:none;display:flex;flex-wrap:wrap;gap:10px;padding:16px 22px 22px}
+.update-actions .btn{flex:1 1 84px;min-width:0;margin:0;padding:13px 8px;border-radius:14px;font-size:14px;white-space:normal;line-height:1.25}
 .update-actions .btn.ghost{background:#fff;color:#1D5852;border:1.5px solid var(--border);box-shadow:none}
 body.dark .update-card{background:linear-gradient(180deg,#263B37 0%,#263B37 100%);border-color:#263B37;box-shadow:var(--lg-shadow)}
 body.dark .update-ver{background:#263B37;border-color:#263B37;color:#63C2B4}
@@ -2416,6 +2416,9 @@ body.ui-overlay-open .tabbar-inner{-webkit-backdrop-filter:none!important;backdr
 }
 .update-head-text b,.onboard-hero h1{color:var(--ink);font-weight:600}
 .update-head-text span,.onboard-hero p{color:var(--muted)}
+.update-card.err .update-head,.update-card.ok .update-head{border-bottom-color:transparent}
+.update-card.err .update-head .update-head-text b,.update-card.ok .update-head .update-head-text b{color:#FFFFFF}
+.update-card.err .update-head .update-head-text span,.update-card.ok .update-head .update-head-text span{color:rgba(255,255,255,.94);opacity:1;font-size:11px;white-space:nowrap}
 .update-ver,.update-ver.latest,.update-ver.latest b,.update-arrow,.update-notes,.update-message{
   background:var(--card-2);color:var(--ink);border-color:var(--ui-divider);font-weight:500;
 }
@@ -6237,7 +6240,7 @@ function renderSettings(){
         '<div class="setting-row"><span>自动检查更新</span><div class="setting-pills"><button class="toggle-pill ' + (autoUpdate ? 'on' : '') + '" data-action="toggle-auto-update">' + (autoUpdate ? '开' : '关') + '</button></div></div>' +
         '<div class="self-hint">启动查一次版本，不上传题库、记录或 Key。</div>' +
         '<div class="setting-row"><span>镜像加速</span><div class="setting-pills"><button class="toggle-pill ' + (mirrorUpdate ? 'on' : '') + '" data-action="toggle-update-mirror">' + (mirrorUpdate ? '开' : '关') + '</button></div></div>' +
-        '<div class="self-hint">镜像加速只用于安装包下载（失败自动回官方）；安装前校验版本与签名。</div>' +
+        '<div class="self-hint">查版本与下载都会自动切换可用线路（含镜像加速），安装前严格校验包名、开发者签名与版本号。</div>' +
         '<div class="record-actions"><button class="btn ghost" data-action="check-update">检查更新</button></div>' +
         '<div class="update-progress update-progress-inline hidden" id="updateProgressInline" role="status" aria-live="polite">' +
           '<div class="up-head">' +
@@ -13437,11 +13440,15 @@ function updateNoticeHtml(info){
     body = '<div class="update-message">' + esc(String(info.message || '')) + '</div>';
   }
   var actions = '';
+  var canBrowserDl = !!(typeof window.AndroidApp !== 'undefined' && window.AndroidApp && typeof window.AndroidApp.openUpdateInBrowser === 'function');
+  var browserBtn = canBrowserDl ? '<button type="button" class="btn ghost" data-update-action="browser">浏览器下载</button>' : '';
   if (kind === 'available') {
     actions = '<button type="button" class="btn ghost" data-update-action="skip">暂不更新</button>' +
+      browserBtn +
       '<button type="button" class="btn" data-update-action="install">立即更新</button>';
   } else if (info.retry) {
     actions = '<button type="button" class="btn ghost" data-update-action="close">关闭</button>' +
+      browserBtn +
       '<button type="button" class="btn" data-update-action="retry">重试</button>';
   } else {
     actions = '<button type="button" class="btn" data-update-action="close">知道了</button>';
@@ -13495,6 +13502,12 @@ function showUpdateNotice(info){
     if (act === 'skip') {
       hideUpdateNotice();
       try { if (window.AndroidApp && typeof window.AndroidApp.skipUpdate === 'function') window.AndroidApp.skipUpdate(Number(info.versionCode) || 0); } catch(err) {}
+      return;
+    }
+    if (act === 'browser') {
+      var preferMirror = !!overlay.querySelector('.update-card.err') || mirrorUpdateEnabled();
+      try { if (window.AndroidApp && typeof window.AndroidApp.openUpdateInBrowser === 'function') window.AndroidApp.openUpdateInBrowser(preferMirror); } catch(err) {}
+      hideUpdateNotice();
       return;
     }
     if (act === 'retry') {

@@ -282,7 +282,10 @@ cat > app/src/main/res/xml/file_paths.xml <<'EOF'
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="updates" path="updates/" />
     <cache-path name="shared" path="shared/" />
-    <external-files-path name="update_apk" path="Download/qiantidu.apk" />
+    <!-- Must be a directory root (with trailing slash), never the .apk file itself:
+         FileProvider does path.substring(rootPath.length() + 1), which throws
+         StringIndexOutOfBoundsException when rootPath equals the file path. -->
+    <external-files-path name="update_apk" path="Download/" />
 </paths>
 EOF
 
@@ -354,7 +357,13 @@ import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -366,6 +375,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import okhttp3.Call;
 import okhttp3.Interceptor.Chain;
 import okhttp3.Dns;
 import okhttp3.HttpUrl;
@@ -417,6 +427,7 @@ public class MainActivity extends Activity {
     private static final long UPDATE_STALL_TIMEOUT_MS = 25000L;
     private File pendingInstallApk;
     private long pendingInstallPromptAt = 0L;
+    private long pendingInstallSince = 0L;
     private AlertDialog jsAlertDialog;
     private static final int REQUEST_FILE = 1001;
     private static final int REQUEST_SAVE = 1002;
@@ -508,6 +519,14 @@ public class MainActivity extends Activity {
             .readTimeout(18, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
+            .build();
+
+    private static final OkHttpClient UPDATE_CHECK_CLIENT = new OkHttpClient.Builder()
+            .dns(AI_DNS)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(12, TimeUnit.SECONDS)
             .build();
 
     static OkHttpClient updateDownloadClient() {
@@ -813,7 +832,9 @@ public class MainActivity extends Activity {
         }
         if (pendingInstallApk != null) {
             try {
-                if (getPackageManager().canRequestPackageInstalls()) {
+                if (System.currentTimeMillis() - pendingInstallSince > 10 * 60 * 1000L) {
+                    pendingInstallApk = null;
+                } else if (getPackageManager().canRequestPackageInstalls()) {
                     File f = pendingInstallApk;
                     pendingInstallApk = null;
                     installApk(f);
@@ -940,13 +961,26 @@ public class MainActivity extends Activity {
         return 0L;
     }
 
-    private List<String> updateCheckUrls() {
+    private List<String> updateCheckUrls(boolean mirrorPreferred) {
         ArrayList<String> urls = new ArrayList<String>();
         String base = updateBaseUrl();
         if (base.isEmpty()) return urls;
-        // version.json is the update trust anchor: never accept it from third-party mirrors.
-        // Mirrors are only used for APK binaries, which are verified by package name and signature.
-        urls.add(base + "version.json");
+        // Direct github.com is unreachable on many domestic mobile networks. Mirrors
+        // may also fetch version.json; safety comes from APK package-name + signing
+        // certificate pinning and strict versionCode checks before installation.
+        String official = base + "version.json";
+        ArrayList<String> mirrors = new ArrayList<String>();
+        for (int i = 0; i < UPDATE_MIRROR_PREFIXES.length; i++) {
+            String prefix = UPDATE_MIRROR_PREFIXES[i];
+            if (prefix != null && !prefix.isEmpty()) mirrors.add(prefix + official);
+        }
+        if (mirrorPreferred) {
+            urls.addAll(mirrors);
+            urls.add(official);
+        } else {
+            urls.add(official);
+            urls.addAll(mirrors);
+        }
         return urls;
     }
 
@@ -1073,6 +1107,16 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         }
     }
 
+    private static JSONObject bestMirrorResult(List<JSONObject> list) {
+        JSONObject best = null;
+        synchronized (list) {
+            for (JSONObject o : list) {
+                if (o != null && (best == null || o.optInt("versionCode", 0) > best.optInt("versionCode", 0))) best = o;
+            }
+        }
+        return best;
+    }
+
     private void checkForUpdate(final boolean manual) {
         if (updateDownloading) {
             if (manual) {
@@ -1113,34 +1157,100 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                 });
             } catch (Exception ignored) {}
         }
-        final List<String> urls = updateCheckUrls();
+        final List<String> urls = updateCheckUrls(isUpdateMirrorEnabled());
         new Thread(new Runnable() {
             @Override
             public void run() {
-                JSONObject info = null;
-                boolean sawInvalid = false;
-                for (int i = 0; i < urls.size(); i++) {
-                    try {
-                        Request req = new Request.Builder()
-                                .url(urls.get(i))
-                                .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
-                                .header("Cache-Control", "no-cache")
-                                .build();
-                        try (Response resp = UPDATE_CLIENT.newCall(req).execute()) {
-                            if (!resp.isSuccessful() || resp.body() == null) throw new Exception("HTTP " + resp.code());
-                            JSONObject parsed = new JSONObject(resp.body().string());
-                            if (parsed.optInt("versionCode", 0) <= 0) {
-                                sawInvalid = true;
-                                continue;
+                final AtomicReference<JSONObject> officialResult = new AtomicReference<JSONObject>(null);
+                final List<JSONObject> mirrorResults = java.util.Collections.synchronizedList(new ArrayList<JSONObject>());
+                final AtomicInteger invalidCount = new AtomicInteger(0);
+                final CountDownLatch officialDone = new CountDownLatch(1);
+                final CountDownLatch allTasksDone = new CountDownLatch(urls.size());
+                final List<Call> inflight = java.util.Collections.synchronizedList(new ArrayList<Call>());
+                final AtomicBoolean finished = new AtomicBoolean(false);
+                final Object monitor = new Object();
+                ExecutorService pool = null;
+                try {
+                    pool = Executors.newFixedThreadPool(Math.max(1, urls.size()));
+                    for (int i = 0; i < urls.size(); i++) {
+                        final String url = urls.get(i);
+                        final boolean isOfficial = url.startsWith("https://github.com/");
+                        pool.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    if (finished.get()) return;
+                                    Request req = new Request.Builder()
+                                            .url(url)
+                                            .header("User-Agent", "Qiantidu/" + BuildConfig.VERSION_NAME)
+                                            .header("Cache-Control", "no-cache")
+                                            .build();
+                                    Call call = UPDATE_CHECK_CLIENT.newCall(req);
+                                    inflight.add(call);
+                                    if (finished.get()) { try { call.cancel(); } catch (Throwable ignored) {} return; }
+                                    try (Response resp = call.execute()) {
+                                        if (!resp.isSuccessful() || resp.body() == null) return;
+                                        JSONObject parsed = new JSONObject(resp.body().string());
+                                        int vc = parsed.optInt("versionCode", 0);
+                                        // Reject absurd/forged versionCodes so an evil mirror cannot cause update DoS.
+                                        if (vc <= 0 || vc > BuildConfig.VERSION_CODE + 10000) {
+                                            invalidCount.incrementAndGet();
+                                            return;
+                                        }
+                                        if (isOfficial) officialResult.compareAndSet(null, parsed);
+                                        else mirrorResults.add(parsed);
+                                    }
+                                } catch (Throwable ignored) {
+                                } finally {
+                                    if (isOfficial) officialDone.countDown();
+                                    allTasksDone.countDown();
+                                    synchronized (monitor) { monitor.notifyAll(); }
+                                }
                             }
-                            info = parsed;
-                            break;
+                        });
+                    }
+                    try {
+                        synchronized (monitor) {
+                            long startMs = System.currentTimeMillis();
+                            long deadline = startMs + 12000L;
+                            long officialGraceEnd = startMs + 3000L;
+                            while (true) {
+                                long now = System.currentTimeMillis();
+                                if (officialResult.get() != null) break; // official valid result wins immediately
+                                if (now >= deadline) break;             // overall time budget exhausted
+                                boolean officialDoneNow = officialDone.getCount() == 0L;
+                                boolean hasMirror = !mirrorResults.isEmpty();
+                                if (officialDoneNow && allTasksDone.getCount() == 0L) break; // all lines failed: return immediately
+                                if (now >= officialGraceEnd && hasMirror) break; // official too slow, take mirror
+                                if (officialDoneNow && hasMirror) {
+                                    // Official failed fast; brief settle window lets fresher mirror results arrive.
+                                    long settleEnd = now + 400L;
+                                    while (System.currentTimeMillis() < settleEnd) {
+                                        try { monitor.wait(Math.max(1L, settleEnd - System.currentTimeMillis())); }
+                                        catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+                                    }
+                                    break;
+                                }
+                                long stepMs = officialDoneNow ? 500L : Math.min(500L, Math.max(1L, officialGraceEnd - now));
+                                try { monitor.wait(stepMs); }
+                                catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+                            }
                         }
                     } catch (Throwable ignored) {
                     }
+                } catch (Throwable ignored) {
+                } finally {
+                    finished.set(true);
+                    if (pool != null) pool.shutdownNow();
+                    synchronized (inflight) {
+                        for (Call c : inflight) {
+                            try { c.cancel(); } catch (Throwable ignored) {}
+                        }
+                    }
                 }
-                final JSONObject result = info;
-                final boolean invalid = sawInvalid;
+                final JSONObject off = officialResult.get();
+                final JSONObject result = off != null ? off : bestMirrorResult(mirrorResults);
+                final boolean invalid = result == null && invalidCount.get() > 0;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -1153,7 +1263,7 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                                 if (invalid) {
                                     showUpdateInfoDialog("检查更新失败", "更新服务器返回的版本信息无效，请稍后再试。", true, "error");
                                 } else {
-                                    showUpdateInfoDialog("检查更新失败", "无法连接 GitHub 更新服务器获取版本信息。\n镜像加速仅用于安装包下载，请检查网络后重试。", true, "error");
+                                    showUpdateInfoDialog("检查更新失败", "已尝试 GitHub 官方与镜像加速线路，仍无法获取版本信息。\n可切换 Wi-Fi / 流量后重试，或点「浏览器下载」直接获取最新安装包。", true, "error");
                                 }
                             }
                             return;
@@ -1175,7 +1285,7 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                     }
                 });
             }
-        }).start();
+        }, "qiantidu-update-check").start();
     }
 
     private void showUpdateDialog(final int latestCode, final String latestName, String notes, long size) {
@@ -2025,37 +2135,201 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         }, "qiantidu-share-prep").start();
     }
 
+    private void openUpdateInBrowserInternal(boolean mirrorFirst) {
+        String repo = BuildConfig.UPDATE_REPO == null ? "" : BuildConfig.UPDATE_REPO.trim();
+        if (repo.isEmpty()) {
+            Toast.makeText(this, "当前安装包未配置更新仓库。", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String official = "https://github.com/" + repo + "/releases/latest/download/qiantidu.apk";
+        String mirrorUrl = UPDATE_MIRROR_PREFIXES[0] + official;
+        String first = mirrorFirst ? mirrorUrl : official;
+        String second = mirrorFirst ? official : mirrorUrl;
+        String[] order = new String[]{ first, second };
+        for (int i = 0; i < order.length; i++) {
+            try {
+                Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(order[i]));
+                view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(view);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        Toast.makeText(this, "没有找到可用的浏览器，请手动打开：" + first, Toast.LENGTH_LONG).show();
+    }
+
+    private PackageInfo readArchiveInfoSafe(File apk) {
+        String path = apk.getAbsolutePath();
+        int[] flagSets = new int[]{ apkSignatureFlags(), PackageManager.GET_SIGNATURES };
+        PackageInfo fallback = null;
+        for (int i = 0; i < flagSets.length; i++) {
+            try {
+                PackageInfo pi = getPackageManager().getPackageArchiveInfo(path, flagSets[i]);
+                if (pi != null) {
+                    fallback = pi;
+                    if (!signerSet(pi).isEmpty()) return pi;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return fallback;
+    }
+
+    private void grantInstallUriQuietly(Intent intent, Uri uri) {
+        try {
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            List<android.content.pm.ResolveInfo> list = getPackageManager().queryIntentActivities(intent, 0);
+            if (list != null) {
+                for (android.content.pm.ResolveInfo ri : list) {
+                    if (ri != null && ri.activityInfo != null && ri.activityInfo.packageName != null) {
+                        try {
+                            grantUriPermission(ri.activityInfo.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private boolean tryStartInstallIntents(Uri uri) {
+        Intent viewWithClip = new Intent(Intent.ACTION_VIEW);
+        viewWithClip.setDataAndType(uri, "application/vnd.android.package-archive");
+        viewWithClip.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        viewWithClip.setClipData(ClipData.newRawUri("qiantidu.apk", uri));
+
+        Intent viewPlain = new Intent(Intent.ACTION_VIEW);
+        viewPlain.setDataAndType(uri, "application/vnd.android.package-archive");
+        viewPlain.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        Intent installPkg = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+        installPkg.setData(uri);
+        installPkg.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        Intent[] candidates = new Intent[]{ viewWithClip, viewPlain, installPkg };
+        for (int i = 0; i < candidates.length; i++) {
+            Intent it = candidates[i];
+            grantInstallUriQuietly(it, uri);
+            try {
+                startActivity(it);
+                return true;
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private boolean launchInstallIntents(File apk) {
+        try {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apk);
+            if (tryStartInstallIntents(uri)) return true;
+        } catch (Exception ignored) {}
+        // Fallback to app-internal cache storage (avoids external storage / FUSE path issues).
+        try {
+            File dir = new File(getCacheDir(), "updates");
+            if (!dir.exists()) dir.mkdirs();
+            // Named qiantidu-pending.apk so cleanupLegacyUpdateCache() never deletes it during install.
+            File internalApk = new File(dir, "qiantidu-pending.apk");
+            if (internalApk.exists()) internalApk.delete();
+            FileInputStream in = new FileInputStream(apk);
+            try {
+                FileOutputStream out = new FileOutputStream(internalApk);
+                try {
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.flush();
+                } finally {
+                    try { out.close(); } catch (Exception ignored) {}
+                }
+            } finally {
+                try { in.close(); } catch (Exception ignored) {}
+            }
+            if (internalApk.isFile() && internalApk.length() > 0L) {
+                Uri cUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", internalApk);
+                if (tryStartInstallIntents(cUri)) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void shareUpdateApkForInstall(File externalApk) {
+        try { shareApkFile(externalApk); return; } catch (Exception ignored) {}
+        try {
+            File internalApk = new File(new File(getCacheDir(), "updates"), "qiantidu-pending.apk");
+            if (internalApk.isFile()) { shareApkFile(internalApk); return; }
+        } catch (Exception ignored) {}
+        shareAppText();
+    }
+
+    private void showInstallFallbackDialog(final File apk) {
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("无法自动拉起安装器")
+                    .setMessage("安装包已下载并通过版本与签名校验，但系统没有响应安装请求。\n\n可直接在浏览器下载最新安装包并点击安装（覆盖安装不会丢失题库与记录），或把已下载的安装包分享出去。")
+                    .setPositiveButton("浏览器下载", (dialog, which) -> openUpdateInBrowserInternal(true))
+                    .setNeutralButton("分享安装包", (dialog, which) -> shareUpdateApkForInstall(apk))
+                    .setNegativeButton("关闭", null)
+                    .show();
+        } catch (Exception e) {
+            Toast.makeText(this, "安装包已就绪，正在改用浏览器下载最新版。", Toast.LENGTH_LONG).show();
+            openUpdateInBrowserInternal(true);
+        }
+    }
+
     private void installApk(File apk) {
         try {
             if (apk == null || !apk.isFile()) {
                 Toast.makeText(this, "安装包不存在，请重新下载", Toast.LENGTH_LONG).show();
                 return;
             }
-            PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), apkSignatureFlags());
+            PackageInfo info = readArchiveInfoSafe(apk);
             long ver = (info == null) ? 0 : (Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
-            if (info == null || !getPackageName().equals(info.packageName) || !hasTrustedSignature(info) || ver <= BuildConfig.VERSION_CODE) {
+            boolean pkgAndSignOk = info != null && getPackageName().equals(info.packageName) && hasTrustedSignature(info);
+            if (!pkgAndSignOk) {
                 pendingInstallApk = null;
                 try { apk.delete(); } catch (Exception ignored) {}
                 Toast.makeText(this, "安装包校验未通过，已拒绝安装", Toast.LENGTH_LONG).show();
                 return;
             }
-            if (!getPackageManager().canRequestPackageInstalls()) {
-                pendingInstallApk = apk;
-                Toast.makeText(this, "请允许千题渡安装未知应用，授权后返回会自动继续", Toast.LENGTH_LONG).show();
-                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
-                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(settings);
+            if (ver <= BuildConfig.VERSION_CODE) {
+                pendingInstallApk = null;
+                try { apk.delete(); } catch (Exception ignored) {}
+                Toast.makeText(this, "当前已是相同或更新版本，无需重复安装。", Toast.LENGTH_LONG).show();
                 return;
             }
-            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apk);
-            Intent install = new Intent(Intent.ACTION_VIEW);
-            install.setDataAndType(uri, "application/vnd.android.package-archive");
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            install.setClipData(ClipData.newRawUri("qiantidu.apk", uri));
-            startActivity(install);
+            boolean canInstall = true;
+            try { canInstall = getPackageManager().canRequestPackageInstalls(); } catch (Exception ignored) {}
+            if (!canInstall) {
+                pendingInstallApk = apk;
+                pendingInstallSince = System.currentTimeMillis();
+                pendingInstallPromptAt = System.currentTimeMillis();
+                Toast.makeText(this, "请允许千题渡安装未知应用，授权后返回会自动继续", Toast.LENGTH_LONG).show();
+                boolean openedSettings = false;
+                try {
+                    Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                    settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(settings);
+                    openedSettings = true;
+                } catch (Exception ignored) {}
+                if (!openedSettings) {
+                    try {
+                        Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                        details.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(details);
+                        openedSettings = true;
+                    } catch (Exception ignored) {}
+                }
+                if (openedSettings) return;
+                pendingInstallApk = null;
+            }
+            if (!launchInstallIntents(apk)) {
+                pendingInstallApk = null;
+                showInstallFallbackDialog(apk);
+            }
         } catch (Exception e) {
-            String em = e.getMessage() == null ? "未知错误" : e.getMessage();
-            Toast.makeText(this, "无法启动安装：" + em, Toast.LENGTH_LONG).show();
+            pendingInstallApk = null;
+            if (apk != null && apk.isFile()) showInstallFallbackDialog(apk);
+            else Toast.makeText(this, "无法启动安装，请使用浏览器下载最新安装包。", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2785,6 +3059,17 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                                 .putBoolean("mirror_update", enabled)
                                 .apply();
                     } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openUpdateInBrowser(final boolean mirrorFirst) {
+            if (!callerTrusted()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    openUpdateInBrowserInternal(mirrorFirst);
                 }
             });
         }
