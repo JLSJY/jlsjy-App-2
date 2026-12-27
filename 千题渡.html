@@ -3547,6 +3547,48 @@ body .qt-proto.qt-plain .topbar{position:sticky;top:calc(var(--safe-top,0px) + 6
 .qt-proto.qt-result .page-head > div{min-width:0;flex:1 1 200px}
 .qt-proto.qt-result .page-sub{line-height:1.55;margin-top:4px}
 .qt-proto .options .opt.selected:hover:not(:disabled){background:var(--pt-primary-tint)!important;border-color:var(--pt-primary)!important;color:var(--pt-text1)!important}
+
+/* 5 段视频反馈集中修复：窄屏按钮不截字、热力图聚焦不放大、侧栏安全区、弹窗纸感与续做入口、页内检查更新提示 */
+.import-actions{display:flex!important;flex-wrap:wrap!important;gap:10px;margin-top:12px}
+.import-actions .btn{flex:1 1 210px!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;height:auto;min-height:44px;padding:10px 12px!important;font-size:13.5px;line-height:1.35;text-align:center;word-break:break-word}
+@media(max-width:480px){
+  .import-actions .btn{flex:1 1 100%!important;width:100%}
+}
+.record-actions{display:flex!important;flex-wrap:wrap!important;gap:8px}
+.record-actions .btn{flex:1 1 150px;min-width:0;padding:10px 8px;font-size:13px;line-height:1.3;white-space:normal!important}
+@media(max-width:380px){.record-actions .btn{flex:1 1 100%}}
+
+.heat-grid .heat-cell.focus, .heat-cell.focus{transform:none!important;z-index:auto!important}
+.heat-cell.focus:after{inset:0!important;border-radius:8px!important;border:2px solid var(--primary)!important;box-shadow:none!important}
+
+@media(min-width:840px){
+  #tabbarRoot .tabbar .tabbar-inner{padding-top:calc(var(--safe-top,0px) + 20px)!important;padding-bottom:calc(var(--safe-bottom,0px) + 16px)!important}
+}
+@media(min-width:700px) and (max-width:839px){
+  #app.has-tab > .app{margin-left:0!important;width:100%!important;max-width:100%!important}
+}
+
+.proto-resume-btn{align-self:stretch;justify-content:center;font-size:12.5px;min-height:36px;border-radius:10px;color:var(--pt-primary)!important;background:var(--pt-primary-tint)!important;border:0!important;margin-top:2px}
+.home-start-modal{background:#FFFFFF!important;border:1px solid #E6E4DC!important;border-radius:18px!important;box-shadow:0 18px 44px rgba(21,25,24,.22)!important}
+body.dark .home-start-modal{background:#1E2422!important;border-color:#2E3834!important}
+.home-start-modal .hs-title{color:#1F2421}
+body.dark .home-start-modal .hs-title{color:#EDF0EC}
+.home-start-modal .hs-text{color:#5B635E}
+body.dark .home-start-modal .hs-text{color:#AAB4AE}
+.home-start-modal .hs-actions{flex-wrap:wrap;gap:8px}
+.home-start-modal .hs-actions .btn{flex:1 1 30%;white-space:normal;overflow:visible;text-overflow:clip;border-radius:12px;height:auto;min-height:44px;padding:10px 10px;font-size:13px;line-height:1.3}
+.home-start-modal .hs-actions .btn.ghost{background:#F0EFE9;color:#3D4541;border:0}
+body.dark .home-start-modal .hs-actions .btn.ghost{background:#262D2A;color:#D8DFDC}
+.home-start-modal .hs-actions .btn-mid{background:rgba(36,107,99,.10);color:#246B63;border:0}
+body.dark .home-start-modal .hs-actions .btn-mid{background:rgba(99,194,180,.15);color:#63C2B4}
+.home-start-modal .hs-actions .btn-primary{background:#246B63;color:#fff;border:0}
+body.dark .home-start-modal .hs-actions .btn-primary{background:#63C2B4;color:#0F2522}
+
+.update-checking-banner{position:fixed;left:50%;bottom:calc(76px + var(--safe-bottom,0px));transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#FFFFFF;color:#246B63;font-size:13px;font-weight:600;border:1px solid rgba(36,107,99,.25);box-shadow:0 6px 22px rgba(21,25,24,.14);white-space:nowrap;pointer-events:none}
+body.dark .update-checking-banner{background:#1E2422;color:#63C2B4;border-color:rgba(99,194,180,.3)}
+@media(min-width:840px){.update-checking-banner{left:calc(220px + (100vw - 220px)/2);bottom:24px}}
+.update-checking-banner .ucb-spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(36,107,99,.2);border-top-color:currentColor;animation:ucbSpin .8s linear infinite}
+@keyframes ucbSpin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -4562,8 +4604,28 @@ function refreshAppVersion(){
     if (hint) hint.textContent = '当前版本：' + (S.appVersion || '未知') + ' · GitHub Release';
   } catch(e) {}
 }
+window.__showUpdateChecking = function(){
+  try {
+    var b = document.getElementById('updateCheckingBanner');
+    if (!b && document.body) {
+      b = document.createElement('div');
+      b.id = 'updateCheckingBanner';
+      b.className = 'update-checking-banner';
+      b.setAttribute('role', 'status');
+      b.innerHTML = '<span class="ucb-spin" aria-hidden="true"></span><span>正在检查更新…</span>';
+      document.body.appendChild(b);
+    }
+  } catch(e) {}
+};
+function hideUpdateCheckingBanner(){
+  try {
+    var b = document.getElementById('updateCheckingBanner');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+  } catch(e) {}
+}
 function resetUpdateCheckButton(){
   try {
+    hideUpdateCheckingBanner();
     if (window.__updateCheckBtnTimer) { clearTimeout(window.__updateCheckBtnTimer); window.__updateCheckBtnTimer = null; }
     var btns = document.querySelectorAll('[data-action="check-update"]');
     for (var i = 0; i < btns.length; i++) { btns[i].disabled = false; btns[i].textContent = '检查更新'; }
@@ -5821,7 +5883,7 @@ function syncUpdateMirrorSetting(){
 window._setSafeArea = function(top, bottom){
   try {
     var st = Math.max(0, Number(top) || 0);
-    if (typeof window.AndroidApp !== 'undefined' && window.AndroidApp && st < 24) st = 24;
+    if (typeof window.AndroidApp !== 'undefined' && window.AndroidApp && st < 28) st = 28;
     document.documentElement.style.setProperty('--safe-top', st + 'px');
     document.documentElement.style.setProperty('--safe-bottom', (Math.max(0, Number(bottom) || 0)) + 'px');
   } catch(e) {}
@@ -7325,13 +7387,30 @@ function renderHomeStartDialog(){
     var active = findCurrentExamSession();
     var word = modeVerb(S.mode);
     var extra = active && active.submitted ? '（含上次成绩）' : '';
+    if (active && !active.submitted && (active.paper || examOf(active.examId))) {
+      var apaper = active.paper || examOf(active.examId);
+      var atot = (apaper.questions || []).length || 1;
+      var acur = Math.min(atot, (Number(active.idx) || 0) + 1);
+      var aVerb = modeVerb(active.mode);
+      return '<div class="overlay center home-start-overlay">' +
+        '<div class="home-start-modal" role="dialog" aria-modal="true" aria-label="确认开始">' +
+          '<div class="hs-title">本卷有进行中的' + esc(aVerb) + '进度</div>' +
+          '<div class="hs-text">上次' + esc(aVerb) + '做到第 ' + acur + '/' + atot + ' 题。可直接接着做；若要开始新' + esc(word) + '，将替换这份未完成进度' + extra + '（已计入统计的做题记录不会丢）。</div>' +
+          '<div class="hs-actions">' +
+            '<button type="button" class="btn ghost" data-action="home-start-cancel">取消</button>' +
+            '<button type="button" class="btn btn-mid" data-action="resume" data-key="' + esc(sessionKeyFor(active)) + '">继续上次进度</button>' +
+            '<button type="button" class="btn btn-primary" data-action="home-start-confirm">开始新' + esc(word) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
     return '<div class="overlay center home-start-overlay">' +
       '<div class="home-start-modal" role="dialog" aria-modal="true" aria-label="确认开始">' +
         '<div class="hs-title">开始新' + esc(word) + '？</div>' +
-        '<div class="hs-text">这套试卷已有做题记录，开始新' + esc(word) + '会覆盖它' + extra + '。\n如果只是接着做，请取消后点「继续上次进度」；要重新开始就点「开始并覆盖」。</div>' +
+        '<div class="hs-text">这套试卷已有做题记录，开始新' + esc(word) + '会覆盖旧进度' + extra + '。确定要继续吗？</div>' +
         '<div class="hs-actions">' +
           '<button type="button" class="btn ghost" data-action="home-start-cancel">取消</button>' +
-          '<button type="button" class="btn" data-action="home-start-confirm">开始并覆盖</button>' +
+          '<button type="button" class="btn btn-primary" data-action="home-start-confirm">开始新' + esc(word) + '</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -7571,9 +7650,17 @@ function renderProtoHome(){
   var resume = findCurrentExamSession();
   if (!resume && S.session && S.session.paper) resume = S.session;
   var resumeHtml = '';
-  if (resume && resume.paper && !resume.submitted) {
-    var skey = sessionKeyFor(resume);
-    resumeHtml = '<button type="button" class="btn btn-sm btn-ghost" data-action="resume" data-key="' + esc(skey) + '" style="margin-top:8px">恢复进行中会话：第 ' + ((Number(resume.idx) || 0) + 1) + '/' + (resume.paper.questions || []).length + ' 题</button>';
+  if (resume && !resume.submitted) {
+    var rpaper = resume.paper || examOf(resume.examId);
+    if (rpaper && (rpaper.questions || []).length) {
+      var skey = sessionKeyFor(resume);
+      var rcur = Math.min(rpaper.questions.length, (Number(resume.idx) || 0) + 1);
+      var rtot = rpaper.questions.length;
+      var rmodeTxt = modeVerb(resume.mode);
+      var isSameMode = resume.mode === S.mode;
+      resumeHtml = '<button type="button" class="btn btn-ghost proto-resume-btn" data-action="resume" data-key="' + esc(skey) + '">' +
+        (isSameMode ? '继续当前' : '继续上次') + esc(rmodeTxt) + '进度（第 ' + rcur + '/' + rtot + ' 题）›</button>';
+    }
   }
   var modes = qtModeButtonsModel(dueLen);
 
@@ -7595,6 +7682,7 @@ function renderProtoHome(){
       '<span class="home-hero-count tnum">已练 ' + examDone + '/' + ex.questions.length + '</span></div>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + examPct + '%"></div></div>' +
       '<button type="button" class="btn btn-primary home-hero-btn" data-action="start">' + esc(ctaInfo.text) + '</button>' +
+      resumeHtml +
       '<div class="home-hero-links">' +
         (es.length > 1 ? '<button type="button" data-action="open-exam-picker">切换试卷（' + es.length + ' 套）</button>' : '<button type="button" data-action="screen" data-screen="all-exams">查看全部试卷</button>') +
         (otherSessionsCount(resume) > 0 ? '<button type="button" data-action="screen" data-screen="records">另有 ' + otherSessionsCount(resume) + ' 条进度 ›</button>' : '') +
@@ -7636,8 +7724,9 @@ function renderProtoHome(){
       '<p>已练 ' + examDone2 + ' / ' + ex.questions.length + ' 题 · 当前：' + esc(modeLabel(S.mode)) + '</p>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + examPct2 + '%"></div></div>' +
       '<div class="paper-progress tnum" style="margin-top:6px">' + examDone2 + ' / ' + ex.questions.length + ' 题</div></div>' +
-      '<div style="display:flex;flex-direction:column;align-items:stretch;gap:6px"><button type="button" class="btn btn-primary continue-cta" data-action="start">' + esc(cta2.text) + '</button>' +
-      (es.length > 1 ? '<button type="button" class="sec-more" style="justify-content:center;min-height:26px" data-action="open-exam-picker">切换试卷 ›</button>' : '') + '</div></div>' + resumeHtml;
+      '<div style="display:flex;flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn btn-primary continue-cta" data-action="start">' + esc(cta2.text) + '</button>' +
+      resumeHtml +
+      (es.length > 1 ? '<button type="button" class="sec-more" style="justify-content:center;min-height:26px" data-action="open-exam-picker">切换试卷 ›</button>' : '') + '</div></div>';
   } else {
     contHtml = '<div class="card empty-proto-box"><h2>题库还是空的</h2><p>导入 Word / PDF / 图片 / JSON 试卷，或用 AI 定制一套专属练习卷。</p>' +
       '<div class="result-actions" style="margin:0"><button type="button" class="btn btn-primary" data-action="screen" data-screen="import">导入第一份试卷</button>' +
@@ -10488,7 +10577,7 @@ function renderImport(){
       '<textarea data-import-text placeholder="在这里粘贴试卷文字……">' + esc(S.importText) + '</textarea>' +
       (S.importName ? '<div class="self-hint">已选择文件：' + esc(S.importName) + '</div>' : '') +
       '<div class="import-actions">' +
-        '<button class="btn ghost" data-action="choose-file"' + (S.importBusy ? ' disabled' : '') + '>选择 Word / PDF / 图片 / TXT / JSON</button>' +
+        '<button class="btn ghost" data-action="choose-file"' + (S.importBusy ? ' disabled' : '') + '>选择 Word/PDF/图片等文件</button>' +
         '<button class="btn" data-action="do-import" aria-busy="' + (S.importBusy ? 'true' : 'false') + '"' + (S.importBusy ? ' disabled' : '') + '>' + importBtnText + '</button>' +
       '</div>' +
       (S.setupReturn === 'setup' ? '<div class="setup-banner" aria-live="polite">' +
@@ -11593,11 +11682,12 @@ function handleMainClick(e){
     if (window.AndroidApp && typeof window.AndroidApp.checkUpdate === 'function') {
       try {
         el.disabled = true; el.textContent = '检查中…';
+        if (window.__showUpdateChecking) window.__showUpdateChecking();
         if (window.__updateCheckBtnTimer) clearTimeout(window.__updateCheckBtnTimer);
         window.__updateCheckBtnTimer = setTimeout(resetUpdateCheckButton, 35000);
       } catch(e) {}
       try { window.AndroidApp.checkUpdate('manual'); }
-      catch(e) { alert('检查更新失败：' + ((e && e.message) || e)); }
+      catch(e) { resetUpdateCheckButton(); alert('检查更新失败：' + ((e && e.message) || e)); }
     } else {
       alert('当前环境不能检查更新，请在安卓 App 内使用');
     }
@@ -11886,6 +11976,7 @@ function handleMainClick(e){
     return;
   }
   if (act === 'resume') {
+    S.homeStartDialog = '';
     var saved = el.dataset.key ? (store.sessions && store.sessions[el.dataset.key]) : null;
     if (!saved) saved = currentHomeSession() || S.session || store.session;
     if (!saved) return;
@@ -13409,9 +13500,15 @@ function showUpdateNotice(info){
     if (act === 'retry') {
       hideUpdateNotice();
       try {
-        if (window.AndroidApp && typeof window.AndroidApp.checkUpdate === 'function') window.AndroidApp.checkUpdate('manual');
-        else alert('当前环境不能检查更新，请在安卓 App 内使用');
-      } catch(err) {}
+        if (window.AndroidApp && typeof window.AndroidApp.checkUpdate === 'function') {
+          var rb = document.querySelector('[data-action="check-update"]');
+          if (rb) { rb.disabled = true; rb.textContent = '检查中…'; }
+          if (window.__showUpdateChecking) window.__showUpdateChecking();
+          if (window.__updateCheckBtnTimer) clearTimeout(window.__updateCheckBtnTimer);
+          window.__updateCheckBtnTimer = setTimeout(resetUpdateCheckButton, 35000);
+          window.AndroidApp.checkUpdate('manual');
+        } else alert('当前环境不能检查更新，请在安卓 App 内使用');
+      } catch(err) { resetUpdateCheckButton(); }
       return;
     }
     hideUpdateNotice();

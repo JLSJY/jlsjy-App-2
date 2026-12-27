@@ -950,7 +950,29 @@ public class MainActivity extends Activity {
         return urls;
     }
 
-    private boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
+    private void resetUpdateUiJs() {
+        try {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (webView != null) webView.evaluateJavascript("(window.resetUpdateCheckButton && window.resetUpdateCheckButton());", null);
+                    } catch (Exception ignored) {}
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    private Runnable withUpdateUiReset(final Runnable next) {
+        if (next == null) return null;
+        return new Runnable() {
+            @Override public void run() {
+                resetUpdateUiJs();
+                next.run();
+            }
+        };
+    }
+
+boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         if (event == null || webView == null || !pageLoaded || isFinishing() || isDestroyed()) return false;
         final String script = "(typeof window.__onUpdateEvent === 'function' && window.__onUpdateEvent(" + event.toString() + ") === true)";
         try {
@@ -959,20 +981,20 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         if (webView == null) {
-                            if (fallback != null) fallback.run();
+                            if (fallback != null) withUpdateUiReset(fallback).run();
                             return;
                         }
                         webView.evaluateJavascript(script, new ValueCallback<String>() {
                             @Override
                             public void onReceiveValue(String value) {
                                 if (!"true".equals(value) && fallback != null && !isFinishing() && !isDestroyed()) {
-                                    try { fallback.run(); } catch (Exception ignored) {}
+                                    try { withUpdateUiReset(fallback).run(); } catch (Exception ignored) {}
                                 }
                             }
                         });
                     } catch (Exception e) {
                         if (fallback != null && !isFinishing() && !isDestroyed()) {
-                            try { fallback.run(); } catch (Exception ignored) {}
+                            try { withUpdateUiReset(fallback).run(); } catch (Exception ignored) {}
                         }
                     }
                 }
@@ -986,7 +1008,7 @@ public class MainActivity extends Activity {
     private void dispatchUpdateEvent(final JSONObject event, final Runnable nativeFallback) {
         try {
             boolean posted = sendUpdateUi(event, nativeFallback);
-            if (!posted && nativeFallback != null && !isFinishing() && !isDestroyed()) nativeFallback.run();
+            if (!posted && nativeFallback != null && !isFinishing() && !isDestroyed()) withUpdateUiReset(nativeFallback).run();
         } catch (Exception ignored) {}
     }
 
@@ -1072,7 +1094,6 @@ public class MainActivity extends Activity {
         if (updateChecking) {
             if (manual) {
                 manualCheckPending = true;
-                Toast.makeText(this, "正在检查更新，请稍候", Toast.LENGTH_SHORT).show();
             }
             return;
         }
@@ -1081,8 +1102,17 @@ public class MainActivity extends Activity {
             if (manual) showUpdateInfoDialog("检查更新", "当前安装包不是从 GitHub Actions 构建，暂时不能自动更新。");
             return;
         }
-        if (manual) Toast.makeText(this, "正在检查更新…", Toast.LENGTH_SHORT).show();
+        // 检查中状态由页面内提示展示，避免结果弹窗弹出后原生 Toast 仍停留数秒
         updateChecking = true;
+        if (manual) {
+            try {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try { if (webView != null) webView.evaluateJavascript("(window.__showUpdateChecking && window.__showUpdateChecking());", null); } catch (Exception ignored) {}
+                    }
+                });
+            } catch (Exception ignored) {}
+        }
         final List<String> urls = updateCheckUrls();
         new Thread(new Runnable() {
             @Override
