@@ -3761,12 +3761,16 @@ function nativeStoreRead(which){
   return parts.join('');
 }
 function nativeStoreReadAny(){
-  var raw0 = nativeStoreRead(0);
+  var raw0 = null, err0 = null;
+  try { raw0 = nativeStoreRead(0); } catch(e0) { err0 = e0; }
   if (raw0) { try { var o0 = JSON.parse(raw0); if (o0 && typeof o0 === 'object' && !Array.isArray(o0)) return raw0; } catch(e) {} }
-  var raw1 = nativeStoreRead(1);
+  var raw1 = null;
+  try { raw1 = nativeStoreRead(1); } catch(e1) {}
   if (raw1) { try { var o1 = JSON.parse(raw1); if (o1 && typeof o1 === 'object' && !Array.isArray(o1)) return raw1; } catch(e) {} }
   /* 主/备均无合法对象 JSON 但主文件非空：返回原始串，由上层置 readFailed 阻止空库覆盖 */
   if (raw0) return raw0;
+  /* 主文件读取异常且备份也不可用时必须继续保护，不能把临时 IO 失败当成空库 */
+  if (err0) throw err0;
   return null;
 }
 function nativeStoreChunkEnd(json, pos, end){
@@ -4770,7 +4774,10 @@ chooseInitialSession();
 S.ocrFrom = Math.max(1, Math.min(500, Number(store.settings.ocrFrom) || 1));
 S.ocrTo = Math.max(S.ocrFrom, Math.min(500, Number(store.settings.ocrTo) || 10));
 if (!examOf(S.examId)) S.examId = firstExamId();
-if (store.settings.onboardingDone !== true) {
+if (nativeStoreState.readFailed) {
+  /* 读取失败优先展示恢复入口，不能让新手引导遮罩盖住“重试读取本机数据” */
+  S.screen = 'settings';
+} else if (store.settings.onboardingDone !== true) {
   S.screen = 'onboarding'; S.onboardStep = 0;
 } else if (store.settings.setupDone === false) {
   S.screen = 'setup';
@@ -12014,13 +12021,29 @@ function handleMainClick(e){
   if (act === 'set-refresh-rate') {
     var targetHz = parseInt(el.dataset.hz || '0', 10) || 0;
     if (targetHz < 30 || targetHz > 240) targetHz = 0;
+    var prevHz = Number(store.settings.refreshRate) || 0;
+    var nativeRet;
+    var bridgeRejected = false;
     store.settings.refreshRate = targetHz;
     if (window.AndroidApp && typeof window.AndroidApp.setRefreshRate === 'function') {
-      try { window.AndroidApp.setRefreshRate(targetHz); } catch(eSr) {}
+      try { nativeRet = window.AndroidApp.setRefreshRate(targetHz); } catch(eSr) { bridgeRejected = true; }
+      if (nativeRet === '') bridgeRejected = true;
+    } else {
+      bridgeRejected = true;
+    }
+    if (bridgeRejected) {
+      store.settings.refreshRate = prevHz;
+      appToast('帧率设置未生效，请重启 App 后重试');
+      render();
+      return;
     }
     persist();
     appToast(targetHz > 0 ? ('已强制锁定 ' + targetHz + 'Hz，全 App 生效') : '已恢复跟随系统帧率');
     render();
+    /* 兼容旧原生 void 异步接口：稍后按原生实际档位再刷新一次选中态 */
+    if (nativeRet === undefined) {
+      setTimeout(function(){ if (S.screen === 'settings') render(); }, 350);
+    }
     return;
   }
   if (act === 'toggle-low-memory') {

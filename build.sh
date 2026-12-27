@@ -2368,6 +2368,7 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                 if (root != null) root.removeView(wb);
             } catch (Exception ignored) {}
             try { wb.stopLoading(); } catch (Exception ignored) {}
+            currentPageUrl = "about:blank";
             try { wb.loadUrl("about:blank"); } catch (Exception ignored) {}
             try { wb.clearHistory(); } catch (Exception ignored) {}
             aiRequestSeq.incrementAndGet();
@@ -2871,14 +2872,22 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
     }
 
     private class Bridge {
+        // @JavascriptInterface methods run on WebView's JavaBridge thread. Never call
+        // webView.getUrl() (or any other WebView API) here: many WebView builds throw
+        // "Must be called on the UI thread", which previously disabled storage, AI and FPS.
         private boolean callerTrusted() {
             if (webView == null) return false;
+            String url = currentPageUrl;
+            if (url == null || url.isEmpty()) return false;
             try {
-                String live = webView.getUrl();
-                if (live != null && !live.isEmpty()) return live.startsWith("file:///android_asset/");
-                String url = currentPageUrl;
-                return url != null && url.startsWith("file:///android_asset/");
-            } catch (Exception e) {
+                Uri uri = Uri.parse(url);
+                if (!"file".equalsIgnoreCase(uri.getScheme())) return false;
+                String host = uri.getHost();
+                if (host != null && !host.isEmpty()) return false;
+                String path = uri.getPath();
+                if (path == null || !path.startsWith("/android_asset/")) return false;
+                return path.indexOf("..") < 0 && path.indexOf('\\') < 0;
+            } catch (Throwable ignored) {
                 return false;
             }
         }
@@ -3295,18 +3304,34 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         }
 
         @JavascriptInterface
-        public void setRefreshRate(final int hz) {
-            if (!callerTrusted()) return;
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        int cleanHz = (hz >= 30 && hz <= 240) ? hz : 0;
-                        getSharedPreferences("qiantidu_display", MODE_PRIVATE).edit().putInt("forced_refresh_hz", cleanHz).apply();
-                        applyMaxRefreshRate();
-                    } catch (Throwable ignored) {}
+        public String setRefreshRate(final int hz) {
+            if (!callerTrusted()) return "";
+            final int cleanHz = (hz >= 30 && hz <= 240) ? hz : 0;
+            try {
+                // commit() updates the in-memory preference synchronously so the return value
+                // below always reports the newly selected rate, not the previous one.
+                boolean saved = getSharedPreferences("qiantidu_display", MODE_PRIVATE)
+                        .edit().putInt("forced_refresh_hz", cleanHz).commit();
+                if (!saved) return "";
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    applyMaxRefreshRate();
+                } else {
+                    final CountDownLatch latch = new CountDownLatch(1);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            try { applyMaxRefreshRate(); } finally { latch.countDown(); }
+                        }
+                    });
+                    if (!latch.await(3, TimeUnit.SECONDS)) return "";
                 }
-            });
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return "";
+            } catch (Throwable ignored) {
+                return "";
+            }
+            return refreshInfoJson == null ? "" : refreshInfoJson;
         }
 
         @JavascriptInterface
