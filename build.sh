@@ -86,17 +86,20 @@ mkdir -p app/src/main/res/mipmap-xxhdpi
 mkdir -p app/src/main/res/mipmap-xxxhdpi
 cp "$HTML_FILE" app/src/main/assets/index.html
 python3 - <<'PYCSP'
-import base64, hashlib, re
+import base64, hashlib, re, sys
 p = 'app/src/main/assets/index.html'
 s = open(p, encoding='utf-8').read()
-m = re.search(r'<script>([\s\S]*?)</script>', s)
-if m and 'http-equiv="Content-Security-Policy"' not in s:
-    h = base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode()
-    csp = ("default-src 'none'; script-src 'sha256-" + h + "'; style-src 'unsafe-inline'; "
-           "img-src 'self' file: data: blob: https:; font-src 'self' data:; connect-src 'none'; "
-           "object-src 'none'; base-uri 'none'; form-action 'none'")
-    s = s.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">', 1)
-    open(p, 'w', encoding='utf-8').write(s)
+scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', s, flags=re.I)
+external = re.findall(r'<script[^>]*\bsrc\s*=', s, flags=re.I)
+if external or len(scripts) != 1 or '<meta charset="UTF-8">' not in s or 'http-equiv="Content-Security-Policy"' in s:
+    print('CSP 注入校验失败：内联脚本数=%d，外部脚本数=%d，charset/CSP 锚点异常' % (len(scripts), len(external)), file=sys.stderr)
+    sys.exit(1)
+h = base64.b64encode(hashlib.sha256(scripts[0].encode('utf-8')).digest()).decode()
+csp = ("default-src 'none'; script-src 'sha256-" + h + "'; style-src 'unsafe-inline'; "
+       "img-src 'self' file: data: blob: https:; font-src 'self' data:; connect-src 'none'; "
+       "object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'")
+s = s.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">', 1)
+open(p, 'w', encoding='utf-8').write(s)
 PYCSP
 if [ -f guide-api.jpg ]; then cp guide-api.jpg app/src/main/assets/guide-api.jpg; fi
 rm -f app/src/main/res/drawable/splash.jpg app/src/main/res/drawable-night/splash.jpg
@@ -425,6 +428,9 @@ public class MainActivity extends Activity {
     private long watchLastBytes = -1L;
     private long watchLastProgressAt = 0L;
     private static final long UPDATE_STALL_TIMEOUT_MS = 25000L;
+    private final java.util.concurrent.atomic.AtomicInteger aiRequestSeq = new java.util.concurrent.atomic.AtomicInteger(0);
+    private volatile Call aiActiveCall = null;
+    private final java.util.concurrent.atomic.AtomicInteger ocrRequestSeq = new java.util.concurrent.atomic.AtomicInteger(0);
     private File pendingInstallApk;
     private long pendingInstallPromptAt = 0L;
     private long pendingInstallSince = 0L;
@@ -610,6 +616,18 @@ public class MainActivity extends Activity {
                 try {
                     if (request != null && !request.isForMainFrame()) return true;
                     Uri uri = request == null ? null : request.getUrl();
+                    if (uri == null) return true;
+                    String scheme = uri.getScheme();
+                    if ("about".equals(scheme)) return "about:blank".equals(uri.toString()) ? false : true;
+                    if ("file".equals(scheme) && uri.toString().startsWith("file:///android_asset/")) return false;
+                } catch (Exception ignored) {}
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                try {
+                    Uri uri = url == null ? null : Uri.parse(url);
                     if (uri == null) return true;
                     String scheme = uri.getScheme();
                     if ("about".equals(scheme)) return "about:blank".equals(uri.toString()) ? false : true;
@@ -1193,7 +1211,7 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                                         JSONObject parsed = new JSONObject(resp.body().string());
                                         int vc = parsed.optInt("versionCode", 0);
                                         // Reject absurd/forged versionCodes so an evil mirror cannot cause update DoS.
-                                        if (vc <= 0 || vc > BuildConfig.VERSION_CODE + 10000) {
+                                        if (vc <= 0 || vc > BuildConfig.VERSION_CODE + 2000) {
                                             invalidCount.incrementAndGet();
                                             return;
                                         }
@@ -1249,6 +1267,7 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                     }
                 }
                 final JSONObject off = officialResult.get();
+                final boolean fromOfficial = (off != null);
                 final JSONObject result = off != null ? off : bestMirrorResult(mirrorResults);
                 final boolean invalid = result == null && invalidCount.get() > 0;
                 runOnUiThread(new Runnable() {
@@ -1274,14 +1293,15 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                             return;
                         }
                         String latestName = result.optString("versionName", "").trim();
-                        if (latestName.isEmpty()) latestName = "1.0." + latestCode;
+                        if (latestName.isEmpty() || !latestName.matches("\\d+\\.\\d+\\.\\d+([._-][A-Za-z0-9]+)?")) latestName = "1.0." + latestCode;
                         if (latestCode <= BuildConfig.VERSION_CODE) {
                             if (report) showUpdateInfoDialog("当前已是最新版本", "当前版本：" + BuildConfig.VERSION_NAME + "\n不需要更新。", false, "latest");
                             return;
                         }
                         SharedPreferences prefs = getSharedPreferences("qiantidu_update", MODE_PRIVATE);
                         if (!report && prefs.getInt("skipped_version", -1) == latestCode) return;
-                        showUpdateDialog(latestCode, latestName, result.optString("notes", ""), result.optLong("size", 0L));
+                        String safeNotes = fromOfficial ? result.optString("notes", "") : "版本信息来自镜像加速线路（安装包仍会严格校验官方签名与包名）。\n如需官方完整更新说明，可在网络通畅直连 GitHub 后重新检查。";
+                        showUpdateDialog(latestCode, latestName, safeNotes, result.optLong("size", 0L));
                     }
                 });
             }
@@ -2350,6 +2370,10 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
             try { wb.stopLoading(); } catch (Exception ignored) {}
             try { wb.loadUrl("about:blank"); } catch (Exception ignored) {}
             try { wb.clearHistory(); } catch (Exception ignored) {}
+            aiRequestSeq.incrementAndGet();
+            ocrRequestSeq.incrementAndGet();
+            try { if (aiActiveCall != null) aiActiveCall.cancel(); } catch (Exception ignored) {}
+            aiActiveCall = null;
             try { wb.destroy(); } catch (Exception ignored) {}
             webView = null;
         }
@@ -2445,13 +2469,7 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
      * rate without fighting the system while the screen is genuinely idle.
      */
     private void requestMaxRefreshRate() {
-        long now = SystemClock.elapsedRealtime();
-        if (now - lastHighRefreshRequestAt < 700L) return;
-        lastHighRefreshRequestAt = now;
-        try {
-            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-            if (pm != null && pm.isPowerSaveMode()) return;
-        } catch (Throwable ignored) {}
+        // 手动锁帧模式下不再自动追最高刷新率，统一按用户选择的档位应用
         applyMaxRefreshRate();
     }
 
@@ -2462,51 +2480,55 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
      * the default 60Hz that many tablets impose on non-opted-in apps.
      */
     private void applyMaxRefreshRate() {
+        boolean changed = false;
         try {
+            int targetHz = getSharedPreferences("qiantidu_display", MODE_PRIVATE).getInt("forced_refresh_hz", 0);
             Display display = currentDisplay();
             if (display == null) return;
-            Display.Mode[] modes = display.getSupportedModes();
-            if (modes == null || modes.length == 0) return;
-            Display.Mode current = null;
-            try { current = display.getMode(); } catch (Throwable ignored) {}
-            Display.Mode best = null;
-            float bestRate = 0f;
-            if (current != null) {
-                for (Display.Mode m : modes) {
-                    if (m.getPhysicalWidth() != current.getPhysicalWidth() || m.getPhysicalHeight() != current.getPhysicalHeight()) continue;
-                    float rate = modeRefreshRate(m);
-                    if (rate > bestRate + 0.01f) {
-                        bestRate = rate;
-                        best = m;
-                    }
-                }
-            }
-            if (best == null) {
-                for (Display.Mode m : modes) {
-                    float rate = modeRefreshRate(m);
-                    if (rate > bestRate + 0.01f) {
-                        bestRate = rate;
-                        best = m;
-                    }
-                }
-            }
-            lastRequestedRefreshRate = bestRate;
-            if (best != null && bestRate > 60.01f) {
-                WindowManager.LayoutParams lp = getWindow().getAttributes();
-                boolean changed = false;
-                if (lp.preferredDisplayModeId != best.getModeId()) {
-                    lp.preferredDisplayModeId = best.getModeId();
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            if (targetHz <= 0) {
+                // 跟随系统：仅在之前强制过窗口帧率时清除强制参数
+                if (lp.preferredRefreshRate != 0f || lp.preferredDisplayModeId != 0) {
+                    lp.preferredRefreshRate = 0f;
+                    lp.preferredDisplayModeId = 0;
+                    getWindow().setAttributes(lp);
                     changed = true;
                 }
-                if (Math.abs(lp.preferredRefreshRate - bestRate) > 0.01f) {
-                    lp.preferredRefreshRate = bestRate;
-                    changed = true;
+                lastRequestedRefreshRate = display.getRefreshRate();
+            } else {
+                Display.Mode[] modes = display.getSupportedModes();
+                Display.Mode best = null;
+                float bestRate = 0f;
+                if (modes != null && modes.length > 0) {
+                    Display.Mode cur = null;
+                    try { cur = display.getMode(); } catch (Throwable ignored) {}
+                    for (int pass = 0; pass < 2 && best == null; pass++) {
+                        float bestDiff = Float.MAX_VALUE;
+                        for (Display.Mode m : modes) {
+                            float r = modeRefreshRate(m);
+                            if (pass == 0 && cur != null && (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight())) continue;
+                            float diff = Math.abs(r - (float) targetHz);
+                            if (diff < bestDiff - 0.01f || (Math.abs(diff - bestDiff) < 0.01f && r > bestRate)) {
+                                bestDiff = diff;
+                                best = m;
+                                bestRate = r;
+                            }
+                        }
+                    }
                 }
-                if (changed) getWindow().setAttributes(lp);
+                if (best != null) {
+                    lastRequestedRefreshRate = bestRate;
+                    if (lp.preferredDisplayModeId != best.getModeId() || Math.abs(lp.preferredRefreshRate - bestRate) > 0.01f) {
+                        lp.preferredDisplayModeId = best.getModeId();
+                        lp.preferredRefreshRate = bestRate;
+                        getWindow().setAttributes(lp);
+                        changed = true;
+                    }
+                }
             }
         } catch (Throwable ignored) {}
         refreshModeInfo();
-        scheduleRefreshInfoRefresh();
+        if (changed) scheduleRefreshInfoRefresh();
     }
 
     private void refreshModeInfo() {
@@ -2527,6 +2549,19 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
             obj.put("current", Math.round(currentRate * 10.0) / 10.0);
             obj.put("max", Math.round(maxRate * 10.0) / 10.0);
             obj.put("requested", Math.round(lastRequestedRefreshRate * 10.0) / 10.0);
+            obj.put("selected", getSharedPreferences("qiantidu_display", MODE_PRIVATE).getInt("forced_refresh_hz", 0));
+            java.util.TreeSet<Integer> rateSet = new java.util.TreeSet<Integer>();
+            if (modes != null) {
+                for (int pass = 0; pass < 2; pass++) {
+                    for (Display.Mode m : modes) {
+                        if (pass == 0 && mode != null && (m.getPhysicalWidth() != mode.getPhysicalWidth() || m.getPhysicalHeight() != mode.getPhysicalHeight())) continue;
+                        int r = Math.round(m.getRefreshRate());
+                        if (r > 0) rateSet.add(r);
+                    }
+                    if (!rateSet.isEmpty()) break;
+                }
+            }
+            obj.put("rates", new JSONArray(rateSet));
             refreshInfoJson = obj.toString();
         } catch (Throwable ignored) {}
     }
@@ -2610,10 +2645,11 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         });
     }
 
-    private void sendAiResult(final boolean ok, final int status, final String body, final String error) {
+    private void sendAiResult(final int seq, final boolean ok, final int status, final String body, final String error) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                if (seq != aiRequestSeq.get()) return;
                 try {
                     JSONObject obj = new JSONObject();
                     obj.put("ok", ok);
@@ -2628,10 +2664,11 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         });
     }
 
-    private void sendOcrResult(final boolean ok, final String text, final String error) {
+    private void sendOcrResult(final int seq, final boolean ok, final String text, final String error) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                if (seq != ocrRequestSeq.get()) return;
                 try {
                     JSONObject obj = new JSONObject();
                     obj.put("ok", ok);
@@ -2837,6 +2874,8 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         private boolean callerTrusted() {
             if (webView == null) return false;
             try {
+                String live = webView.getUrl();
+                if (live != null && !live.isEmpty()) return live.startsWith("file:///android_asset/");
                 String url = currentPageUrl;
                 return url != null && url.startsWith("file:///android_asset/");
             } catch (Exception e) {
@@ -3256,6 +3295,21 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         }
 
         @JavascriptInterface
+        public void setRefreshRate(final int hz) {
+            if (!callerTrusted()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int cleanHz = (hz >= 30 && hz <= 240) ? hz : 0;
+                        getSharedPreferences("qiantidu_display", MODE_PRIVATE).edit().putInt("forced_refresh_hz", cleanHz).apply();
+                        applyMaxRefreshRate();
+                    } catch (Throwable ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void keepHighRefresh() {
             if (!callerTrusted()) return;
             runOnUiThread(new Runnable() {
@@ -3339,9 +3393,10 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         @JavascriptInterface
         public void ocrLastFile(final String name, final String from, final String to) {
             if (!callerTrusted()) return;
+            final int seq = ocrRequestSeq.incrementAndGet();
             final Uri uri = lastPickedUri;
             if (uri == null) {
-                sendOcrResult(false, "", "没有拿到文件");
+                sendOcrResult(seq, false, "", "没有拿到文件");
                 return;
             }
             int pf = 1, pt = 10;
@@ -3354,12 +3409,12 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                 public void run() {
                     try {
                         String result = recognizeUri(uri, name, pageFrom, pageTo);
-                        sendOcrResult(true, result, "");
+                        sendOcrResult(seq, true, result, "");
                     } catch (Throwable e) {
                         String msg = (e instanceof OutOfMemoryError)
                                 ? "图片或 PDF 内存占用过大，请缩小页码范围后重试"
                                 : (e.getMessage() == null ? "OCR 识别失败" : e.getMessage());
-                        sendOcrResult(false, "", msg);
+                        sendOcrResult(seq, false, "", msg);
                     }
                 }
             }).start();
@@ -3368,12 +3423,15 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
         @JavascriptInterface
         public boolean aiRequest(final String url, final String key, final String body) {
             if (!callerTrusted()) return false;
+            final int seq = aiRequestSeq.incrementAndGet();
+            try { if (MainActivity.this.aiActiveCall != null) MainActivity.this.aiActiveCall.cancel(); } catch (Exception ignored) {}
             new Thread(new Runnable() {
                 @Override
                 public void run() {
                     int status = 0;
                     String response = "";
                     String error = "";
+                    Call call = null;
                     try {
                         if (url == null || !isAllowedAiUrl(url)) {
                             error = "API 地址必须为公网 https:// 地址（禁止明文与内网地址）";
@@ -3387,7 +3445,9 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                                 rb.header("Authorization", "Bearer " + key);
                             }
                             Request req = rb.build();
-                            try (Response resp = AI_CLIENT.newCall(req).execute()) {
+                            call = AI_CLIENT.newCall(req);
+                            MainActivity.this.aiActiveCall = call;
+                            try (Response resp = call.execute()) {
                                 status = resp.code();
                                 ResponseBody rb2 = resp.body();
                                 response = rb2 == null ? "" : rb2.string();
@@ -3396,7 +3456,8 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
                     } catch (Exception e) {
                         error = e.getMessage() == null ? "网络请求失败" : e.getMessage();
                     }
-                    sendAiResult(error.isEmpty() && status >= 200 && status < 300, status, response, error);
+                    if (MainActivity.this.aiActiveCall == call) MainActivity.this.aiActiveCall = null;
+                    sendAiResult(seq, error.isEmpty() && status >= 200 && status < 300, status, response, error);
                 }
             }).start();
             return true;

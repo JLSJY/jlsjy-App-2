@@ -3593,6 +3593,94 @@ body.dark .update-checking-banner{background:#1E2422;color:#63C2B4;border-color:
 .update-checking-banner .ucb-spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(36,107,99,.2);border-top-color:currentColor;animation:ucbSpin .8s linear infinite}
 @keyframes ucbSpin{to{transform:rotate(360deg)}}
 </style>
+
+<style id="auditFixCss">
+/* 全软件体检修复（2026-12-27 午后）：热力图紧凑对齐 + 深色可读性 + 窄屏触控/布局 */
+.heat-wrap{display:flex!important;justify-content:center;padding:12px 0 4px!important}
+.heat-grid{display:grid!important;grid-auto-flow:row!important;grid-template-columns:26px repeat(5,24px)!important;grid-template-rows:repeat(7,24px)!important;gap:6px!important;width:100%!important;max-width:220px!important;margin:0 auto;align-items:center;justify-content:space-between}
+.heat-grid .heat-day{display:flex!important;align-items:center;justify-content:center;width:26px!important;height:24px;font-size:11px;line-height:1;color:var(--muted);text-align:center;padding:0;margin:0}
+.heat-grid .heat-cell{display:block!important;width:24px!important;height:24px!important;aspect-ratio:auto!important;border-radius:6px!important;min-width:0;padding:0}
+@media (min-width:840px){
+  .heat-grid{grid-template-columns:28px repeat(5,28px)!important;grid-template-rows:repeat(7,28px)!important;max-width:256px!important;gap:6px 8px!important}
+  .heat-grid .heat-day{height:28px;font-size:12px}
+  .heat-grid .heat-cell{width:28px!important;height:28px!important;border-radius:7px!important}
+}
+.heat-grid .heat-cell.lv0,.heat-legend .heat-cell.lv0{background:#EDF2F0!important}
+.heat-grid .heat-cell.lv1,.heat-legend .heat-cell.lv1{background:#CBE5DD!important}
+.heat-grid .heat-cell.lv2,.heat-legend .heat-cell.lv2{background:#8AC4B5!important}
+.heat-grid .heat-cell.lv3,.heat-legend .heat-cell.lv3{background:#4C9B8B!important}
+.heat-grid .heat-cell.lv4,.heat-legend .heat-cell.lv4{background:#246B63!important}
+body.dark .heat-grid .heat-cell.lv0,body.dark .heat-legend .heat-cell.lv0{background:#22312E!important;border:1px solid rgba(255,255,255,.05)!important;box-sizing:border-box}
+body.dark .heat-grid .heat-cell.lv1,body.dark .heat-legend .heat-cell.lv1{background:#2C4C45!important}
+body.dark .heat-grid .heat-cell.lv2,body.dark .heat-legend .heat-cell.lv2{background:#3D6F64!important}
+body.dark .heat-grid .heat-cell.lv3,body.dark .heat-legend .heat-cell.lv3{background:#5A9E90!important}
+body.dark .heat-grid .heat-cell.lv4,body.dark .heat-legend .heat-cell.lv4{background:#7FD0BF!important}
+.heat-grid .heat-cell.future{opacity:.4}
+.heat-grid .heat-cell.focus{outline:2px solid var(--primary);outline-offset:2px;transform:none!important}
+.heat-grid .heat-cell.focus:after{display:none!important}
+.heat-legend{justify-content:center;align-items:center}
+
+/* 字号大 / 特大区分（覆盖原型层更高特异性的 stem/opt 规则） */
+body.font-small .qt-proto .stem{font-size:15px!important}
+body.font-standard .qt-proto .stem,body:not(.font-small):not(.font-large):not(.font-xl) .qt-proto .stem{font-size:17px}
+body.font-large .qt-proto .stem{font-size:20px!important}
+body.font-xl .qt-proto .stem{font-size:23px!important}
+body.font-small .qt-proto .options .opt{font-size:14.5px!important}
+body.font-standard .qt-proto .options .opt,body:not(.font-small):not(.font-large):not(.font-xl) .qt-proto .options .opt{font-size:15.5px!important}
+body.font-large .qt-proto .options .opt{font-size:17.5px!important}
+body.font-xl .qt-proto .options .opt{font-size:19.5px!important}
+
+/* 深色文字与按钮可读性 */
+body.dark .preview-stem{color:var(--ink)!important}
+body.dark .preview-ans{color:#73D2C5!important;background:rgba(99,194,180,.15)!important}
+body.dark .navbtn.primary{color:var(--lg-primary-fg)!important}
+body.dark .chip.primary{background:var(--lg-primary-bg)!important;color:var(--lg-primary-fg)!important;border-color:transparent!important}
+body.dark .user-answer{background:var(--card-2)!important;background-image:none!important;color:var(--ink)!important;border-color:var(--border)!important}
+body.dark .ref-answer{background:var(--card-2)!important;background-image:none!important;color:var(--ink)!important;border-color:var(--border)!important}
+.ans-label{color:#5B635E}
+body.dark .ans-label{color:var(--muted)}
+body.dark .redo-all{background:var(--card)!important;border-color:var(--border)!important}
+.foot-note{color:var(--muted)!important}
+.history-arrow{color:var(--muted)!important}
+body.dark input::placeholder,body.dark textarea::placeholder{color:#8FA8A0!important;opacity:1!important}
+body.dark .edit-label{color:#9AC4BC!important}
+.progress-row b{color:var(--primary)}
+body.dark .progress-row b{color:#73D2C5!important}
+
+/* 窄屏布局与底栏/安全区避让 */
+.filter-page .setting-pills{flex-wrap:wrap!important;gap:8px}
+.filter-page .toggle-pill{flex:none!important;white-space:nowrap!important}
+.top-title{min-width:0;flex:1}
+.top-title>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){
+  .topbar{flex-wrap:wrap;height:auto!important;row-gap:8px}
+  .topbar .chip{min-height:32px;padding:5px 11px}
+}
+.app.setup-page{padding-bottom:calc(160px + var(--safe-bottom,0px))!important}
+@media (min-width:840px){
+  .qt-proto .sheet-panel{bottom:calc(64px + var(--safe-bottom,0px))!important}
+}
+@media (max-width:480px){
+  .filter-page .record-actions{flex-direction:column;align-items:stretch}
+  .filter-page .record-actions .btn{width:100%;flex:none;min-height:44px;height:auto;padding-top:10px;padding-bottom:10px;white-space:normal}
+}
+.hand-float.place-top{top:calc(var(--safe-top,0px) + 92px)!important}
+.hand-float .hand-colors .draw-color{width:30px!important;height:30px!important;min-width:30px;flex:none}
+.search-answer summary,.template-box summary{padding-top:8px;padding-bottom:8px;min-height:32px;box-sizing:content-box}
+.custom-row{flex-wrap:wrap}
+.custom-del-warn{flex:1 1 100%;width:100%;margin-top:6px;font-size:12px;line-height:1.5;color:var(--danger,#C44D3F);background:rgba(214,90,74,.08);border-radius:8px;padding:7px 9px}
+body.dark .custom-del-warn{color:#F2A196;background:rgba(242,120,105,.12)}
+/* 3 段新视频追加修复 */
+.setup-sticky.lg, .setup-page .setup-sticky{
+  background:#FFFFFF!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border:1px solid var(--border)!important;box-shadow:0 -6px 20px rgba(20,40,35,.08)!important;
+}
+body.dark .setup-sticky.lg, body.dark .setup-page .setup-sticky{background:#222A27!important;border-color:#333E3A!important}
+.home-start-modal .hs-actions.hs-actions-3{flex-direction:column;align-items:stretch;gap:8px}
+.home-start-modal .hs-actions.hs-actions-3 .btn{flex:1 1 auto;width:100%;min-height:44px}
+.settings-jump-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.settings-jump-bar .toggle-pill{flex:1 1 calc(50% - 4px);min-height:40px;justify-content:center;font-size:13px}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -3673,10 +3761,12 @@ function nativeStoreRead(which){
   return parts.join('');
 }
 function nativeStoreReadAny(){
-  var raw = nativeStoreRead(0);
-  if (raw) { try { JSON.parse(raw); return raw; } catch(e) {} }
-  raw = nativeStoreRead(1);
-  if (raw) { try { JSON.parse(raw); return raw; } catch(e) {} }
+  var raw0 = nativeStoreRead(0);
+  if (raw0) { try { var o0 = JSON.parse(raw0); if (o0 && typeof o0 === 'object' && !Array.isArray(o0)) return raw0; } catch(e) {} }
+  var raw1 = nativeStoreRead(1);
+  if (raw1) { try { var o1 = JSON.parse(raw1); if (o1 && typeof o1 === 'object' && !Array.isArray(o1)) return raw1; } catch(e) {} }
+  /* 主/备均无合法对象 JSON 但主文件非空：返回原始串，由上层置 readFailed 阻止空库覆盖 */
+  if (raw0) return raw0;
   return null;
 }
 function nativeStoreChunkEnd(json, pos, end){
@@ -3724,7 +3814,10 @@ function nativeStoreCancelPending(){
 function nativeStorePump(){
   var a = nativeStoreBridge();
   var st = nativeStoreState;
-  if (!a) { st.pending = null; return; }
+  if (!a) {
+    if (st.pending !== null) { var jb = st.pending; if (fallbackPersistToLocal(jb)) st.pending = null; }
+    return;
+  }
   if (st.writing || st.pending === null) return;
   var json = st.pending;
   st.pending = null;
@@ -3736,9 +3829,10 @@ function nativeStorePump(){
     if (gen !== st.gen) return;
     st.writing = false;
     if (err) {
-      st.pending = null;
-      st.dirty = false;
-      fallbackPersistToLocal(json);
+      var latestJson = (st.pending !== null && st.pending !== undefined) ? st.pending : json;
+      var okFb = fallbackPersistToLocal(latestJson);
+      if (okFb) { st.pending = null; st.dirty = false; }
+      else { st.dirty = true; if (st.pending === null) st.pending = latestJson; }
       return;
     }
     st.dirty = st.pending !== null;
@@ -3775,23 +3869,25 @@ function nativeStorePump(){
 }
 function fallbackPersistToLocal(json){
   var firstFallback = (S.storageErrorKind !== 'fallback');
-  try {
-    localStorage.setItem(KEY, json);
-    try { localStorage.setItem(FALLBACK_LS_KEY, json); } catch(e2) {}
+  var wrote = false, lastErr = null;
+  try { localStorage.setItem(FALLBACK_LS_KEY, json); wrote = true; } catch(e0) { lastErr = e0; }
+  try { localStorage.setItem(KEY, json); wrote = true; } catch(e1) { lastErr = lastErr || e1; }
+  if (wrote) {
+    try { localStorage.setItem(KEY + '_fb2', '1'); } catch(eM) {}
     S.storageBytes = json.length;
     S.nativeStoreSaved = false;
     S.storageError = true;
     S.storageErrorKind = 'fallback';
     if (firstFallback) appToast('本机文件写入失败，已临时改存网页缓存，建议导出完整备份');
     return true;
-  } catch(e) {
-    var q = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
-    storageFailure(q ? 'quota' : 'disk');
-    return false;
   }
+  var q = lastErr && (lastErr.name === 'QuotaExceededError' || lastErr.name === 'NS_ERROR_DOM_QUOTA_REACHED' || lastErr.code === 22);
+  storageFailure(q ? 'quota' : 'disk');
+  return false;
 }
 function clearNativeFallbackMarker(){
   try { localStorage.removeItem(FALLBACK_LS_KEY); } catch(e) {}
+  try { localStorage.removeItem(KEY + '_fb2'); } catch(e2) {}
 }
 /* 千题渡是固定布局的离线 App：禁止页面被双指捏合/双击/鼠标滚轮放大，
    避免整页内容突然被放大后导航、答题按钮错位。原生 WebView 也关闭了缩放，
@@ -4549,9 +4645,10 @@ try {
   if (!nativeStoreState.readFailed && nativeStoreBridge()) {
     try {
       var fbRaw = localStorage.getItem(FALLBACK_LS_KEY);
+      if (!fbRaw && localStorage.getItem(KEY + '_fb2')) fbRaw = localStorage.getItem(KEY);
       if (fbRaw) {
         var fbObj = JSON.parse(fbRaw);
-        if (fbObj && typeof fbObj === 'object') { savedRaw = fbRaw; loadedFromNativeStore = false; }
+        if (fbObj && typeof fbObj === 'object' && !Array.isArray(fbObj)) { savedRaw = fbRaw; loadedFromNativeStore = false; }
       }
     } catch(e) {}
   }
@@ -4559,40 +4656,67 @@ try {
   S.storageBytes = savedRaw.length;
   S.nativeStoreSaved = loadedFromNativeStore;
   S.nativeMigrateNeeded = !nativeStoreState.readFailed && !!(nativeStoreBridge() && !loadedFromNativeStore && savedRaw !== '{}');
-  var saved = JSON.parse(savedRaw);
-  savedRaw = null;
-  store.favs = new Set(saved.favs || []);
-  store.wrongs = new Set(saved.wrongs || []);
-  store.records = saved.records || {};
-  store.session = saved.session || null;
-  store.sessions = (saved.sessions && typeof saved.sessions === 'object' && !Array.isArray(saved.sessions)) ? saved.sessions : {};
-  store.custom = Array.isArray(saved.custom) ? saved.custom.filter(Boolean).map(sanitizeExamForStore) : [];
-  store.history = Array.isArray(saved.history) ? saved.history.filter(Boolean).map(sanitizeHistoryItemForStore) : [];
-  store.settings = saved.settings || {};
-  if (store.settings.twoCol !== 'off') store.settings.twoCol = 'auto';
-  if (!Array.isArray(store.settings.quickEntries)) store.settings.quickEntries = ['ai','search','filter','guide'];
-  if (store.settings.historyImages !== true) historyImagesPruned = stripHistoryImages(store.history);
-  store.recite = saved.recite && typeof saved.recite === 'object' ? saved.recite : {};
-  store.review = saved.review && typeof saved.review === 'object' ? saved.review : {};
-  store.notes = saved.notes && typeof saved.notes === 'object' ? saved.notes : {};
-  store.daily = saved.daily && typeof saved.daily === 'object' ? saved.daily : {};
-  store.drawings = saved.drawings && typeof saved.drawings === 'object' ? saved.drawings : {};
-  store.aiExplains = saved.aiExplains && typeof saved.aiExplains === 'object' ? saved.aiExplains : {};
-  normalizeExamDateSettings();
-  normalizeWrongMeta();
-  migrateDailyFromRecords();
-  if (saved.ai && typeof saved.ai === 'object') {
-    store.ai = {
-      preset: String(saved.ai.preset || ''),
-      base: String(saved.ai.base || 'https://open.bigmodel.cn/api/paas/v4'),
-      model: String(saved.ai.model || 'glm-4-flash'),
-      key: String(saved.ai.key || '')
-    };
+  var saved = null, topParseOk = false;
+  try {
+    var parsedRoot = JSON.parse(savedRaw);
+    if (parsedRoot && typeof parsedRoot === 'object' && !Array.isArray(parsedRoot)) { saved = parsedRoot; topParseOk = true; }
+  } catch(eParse) {}
+  if (!topParseOk && savedRaw && savedRaw !== '{}') {
+    /* 原始存储损坏或类型异常：开启防覆盖保护，绝不用空默认数据覆盖原文件/缓存 */
+    nativeStoreState.readFailed = true;
+    S.storageError = true;
+    S.storageErrorKind = 'read';
+    try { window.__rawStoreForRescue = savedRaw; } catch(eR) {}
+    store.settings = {};
+  } else if (topParseOk) {
+    savedRaw = null;
+    function asArr(v){ return Array.isArray(v) ? v : []; }
+    function asMap(v){ return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+    function safeSanitizeList(list, fn){
+      var out = [];
+      for (var si = 0; si < list.length; si++) {
+        if (!list[si]) continue;
+        try { var it = fn(list[si]); if (it) out.push(it); } catch(es) {}
+      }
+      return out;
+    }
+    try { store.favs = new Set(asArr(saved.favs).filter(function(x){ return typeof x === 'string' && x; })); } catch(e1) { store.favs = new Set(); }
+    try { store.wrongs = new Set(asArr(saved.wrongs).filter(function(x){ return typeof x === 'string' && x; })); } catch(e2) { store.wrongs = new Set(); }
+    try { store.records = asMap(saved.records); } catch(e3) { store.records = {}; }
+    try { store.session = (saved.session && typeof saved.session === 'object' && !Array.isArray(saved.session)) ? saved.session : null; } catch(e4) { store.session = null; }
+    try { store.sessions = asMap(saved.sessions); } catch(e5) { store.sessions = {}; }
+    try { store.custom = safeSanitizeList(asArr(saved.custom), sanitizeExamForStore); } catch(e6) { store.custom = []; }
+    try { store.history = safeSanitizeList(asArr(saved.history), sanitizeHistoryItemForStore); } catch(e7) { store.history = []; }
+    try { store.settings = asMap(saved.settings); } catch(e8) { store.settings = {}; }
+    if (store.settings.twoCol !== 'off') store.settings.twoCol = 'auto';
+    if (!Array.isArray(store.settings.quickEntries)) store.settings.quickEntries = ['ai','search','filter','guide'];
+    try { if (store.settings.historyImages !== true) historyImagesPruned = stripHistoryImages(store.history); } catch(eh) {}
+    try { store.recite = asMap(saved.recite); } catch(e9) { store.recite = {}; }
+    try { store.review = asMap(saved.review); } catch(e10) { store.review = {}; }
+    try { store.notes = asMap(saved.notes); } catch(e11) { store.notes = {}; }
+    try { store.daily = asMap(saved.daily); } catch(e12) { store.daily = {}; }
+    try { store.drawings = asMap(saved.drawings); } catch(e13) { store.drawings = {}; }
+    try { store.aiExplains = asMap(saved.aiExplains); } catch(e14) { store.aiExplains = {}; }
+    try { normalizeExamDateSettings(); } catch(en1) {}
+    try { normalizeWrongMeta(); } catch(en2) {}
+    try { migrateDailyFromRecords(); } catch(en3) {}
+    if (saved.ai && typeof saved.ai === 'object' && !Array.isArray(saved.ai)) {
+      try {
+        store.ai = {
+          preset: String(saved.ai.preset || ''),
+          base: String(saved.ai.base || 'https://open.bigmodel.cn/api/paas/v4'),
+          model: String(saved.ai.model || 'glm-4-flash'),
+          key: String(saved.ai.key || '')
+        };
+      } catch(ea) {}
+    }
+    if (/^https:\/\/api\.deepseek\.com(?:\/v1)?\/?$/i.test(String(store.ai.base || '').trim()) && String(store.ai.model || '') === 'deepseek-chat') {
+      store.ai.model = 'deepseek-flash';
+    }
+  } else {
+    savedRaw = null;
   }
-  if (/^https:\/\/api\.deepseek\.com(?:\/v1)?\/?$/i.test(String(store.ai.base || '').trim()) && String(store.ai.model || '') === 'deepseek-chat') {
-    store.ai.model = 'deepseek-flash';
-  }
-} catch(e) {}
+} catch(eOuter) {}
 saved = null;
 
 function refreshAppVersion(){
@@ -4762,6 +4886,13 @@ function flushPendingPersist(){
   persist();
 }
 
+function numInputVal(v, fallback, min, max){
+  var str = String(v == null ? '' : v).trim();
+  if (!str) return fallback;
+  var n = Number(str);
+  if (!isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
 function esc(s){
   return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -4785,7 +4916,7 @@ function questionImageHtml(q, cls){
   var srcs = list.map(function(src){ return safeImageSrc(src); }).filter(Boolean);
   if (!srcs.length) return '';
   return '<div class="qimg-wrap' + (cls ? ' ' + cls : '') + '">' +
-    srcs.map(function(src){ return '<img class="qimg" data-action="zoom-image" src="' + esc(src) + '" alt="题图" loading="lazy" decoding="async">'; }).join('') +
+    srcs.map(function(src){ return '<img class="qimg" data-action="zoom-image" src="' + esc(src) + '" alt="题图" loading="lazy" decoding="async" referrerpolicy="no-referrer">'; }).join('') +
   '</div>';
 }
 function questionStemHtml(q, stemClass){
@@ -5155,9 +5286,21 @@ function sessionModeOk(mode){
 }
 function sessionKeyFor(sess){
   if (!sess || typeof sess !== 'object') return '';
-  if (sess.paper && sess.paper.id) return 'p:' + String(sess.paper.id);
-  if (sess.examId) return 'e:' + String(sess.examId);
+  var m = sessionModeOk(sess.mode) ? sess.mode : 'practice';
+  if (sess.paper && sess.paper.id) return 'p:' + String(sess.paper.id) + ':' + m;
+  if (sess.examId) return 'e:' + String(sess.examId) + ':' + m;
   return '';
+}
+function sessionKeyForExamMode(examId, mode){
+  var m = sessionModeOk(mode) ? mode : 'practice';
+  return 'e:' + String(examId || S.examId) + ':' + m;
+}
+function findExamModeSession(examId, mode){
+  var id = examId || S.examId;
+  var m = sessionModeOk(mode) ? mode : 'practice';
+  if (S.session && !S.session.submitted && !S.session.paper && S.session.examId === id && S.session.mode === m) return S.session;
+  var s = (store.sessions && store.sessions[sessionKeyForExamMode(id, m)]) || null;
+  return (s && !s.submitted) ? s : null;
 }
 function cleanStoredSession(sess){
   if (!sess || typeof sess !== 'object' || Array.isArray(sess)) return null;
@@ -5225,15 +5368,18 @@ function activateSession(sess){
   S.idx = base && base.questions ? Math.max(0, Math.min(Math.floor(sess.idx || 0), Math.max(0, base.questions.length - 1))) : 0;
   rememberSession(sess);
 }
-function findCurrentExamSession(){
-  if (S.session && !S.session.paper && S.session.examId === S.examId) return S.session;
-  return (store.sessions && store.sessions['e:' + S.examId]) || null;
+function findCurrentExamSession(mode){
+  var m = sessionModeOk(mode) ? mode : (sessionModeOk(S.mode) ? S.mode : 'practice');
+  return findExamModeSession(S.examId, m);
 }
 function currentHomeSession(){
-  var cur = findCurrentExamSession();
-  if (cur) return cur;
-  if (S.session && S.session.paper) return S.session;
-  return null;
+  var m = sessionModeOk(S.mode) ? S.mode : 'practice';
+  if (S.session && !S.session.submitted && S.session.mode === m) {
+    if (S.session.paper) return S.session;
+    if (S.session.examId === S.examId) return S.session;
+  }
+  var s = (store.sessions && store.sessions[sessionKeyForExamMode(S.examId, m)]) || null;
+  return (s && !s.submitted) ? s : null;
 }
 function listActiveSessions(){
   if (S.session) rememberSession(S.session);
@@ -5261,13 +5407,14 @@ function forgetSession(sess){
 function attachExamSession(examId){
   if (S.session) rememberSession(S.session);
   S.examId = examId;
-  var next = (store.sessions && store.sessions['e:' + examId]) || null;
+  var next = findExamModeSession(examId, S.mode);
   S.session = next || null;
   if (next) {
-    S.mode = next.mode;
     var base = next.paper || examOf(next.examId);
     S.idx = base && base.questions ? Math.min(next.idx || 0, Math.max(0, base.questions.length - 1)) : 0;
     next.lastActiveAt = Date.now();
+  } else {
+    S.idx = 0;
   }
   S.confirmStart = false;
   S.homeStartDialog = '';
@@ -5283,10 +5430,10 @@ function chooseInitialSession(){
   var pick = null;
   if (hasLastKey) {
     if (settings.lastSessionKey && store.sessions[settings.lastSessionKey]) pick = store.sessions[settings.lastSessionKey];
-    else pick = store.sessions['e:' + initialExam] || null;
+    else pick = store.sessions[sessionKeyForExamMode(initialExam, settings.mode || S.mode)] || null;
   } else {
     pick = store.session || null;
-    if (!pick) pick = store.sessions['e:' + initialExam] || null;
+    if (!pick) pick = store.sessions[sessionKeyForExamMode(initialExam, settings.mode || S.mode)] || null;
     if (!pick) {
       var keys = Object.keys(store.sessions);
       if (keys.length === 1) pick = store.sessions[keys[0]];
@@ -5334,7 +5481,7 @@ function startPaperSession(paper, mode){
   var examLimit = mode === 'exam' ? (Number(paper.minutes) > 0 ? Math.max(1, Math.min(600, Math.round(Number(paper.minutes)))) : examMinutesFor(S.examId)) : 0;
   var now = Date.now();
   if (S.session) rememberSession(S.session);
-  S.session = { id:'s' + now.toString(36) + Math.random().toString(36).slice(2,6), examId:paper.id, paper:paper, mode:mode, returnTo:paper.returnTo || null, idx:0, answers:{}, submitted:false, startedAt:now, lastActiveAt:now, deadline:mode === 'exam' ? now + examLimit * 60000 : null, examMinutes:examLimit, shuffled:doShuffle, order:doShuffle ? shuffleIds(paper.questions) : null, historySaved:false, timeExceeded:false, timeUp:false };
+  S.session = { id:'s' + now.toString(36) + Math.random().toString(36).slice(2,6), examId:paper.id, paper:paper, mode:mode, returnTo:paper.returnTo || null, dailyReview:!!paper.dailyReview, idx:0, answers:{}, submitted:false, startedAt:now, lastActiveAt:now, deadline:mode === 'exam' ? now + examLimit * 60000 : null, examMinutes:examLimit, shuffled:doShuffle, order:doShuffle ? shuffleIds(paper.questions) : null, historySaved:false, timeExceeded:false, timeUp:false };
   S.idx = 0; S.screen = 'quiz'; S.sheet = false;
   persist();
   render();
@@ -5400,6 +5547,16 @@ function statusOf(q, sess){
   if (a.revealed || (a.text && a.text.trim())) return 'done';
   return '';
 }
+function commitPracticeChoice(q, sess){
+  if (!sess || sess.mode !== 'practice' || !q || !isObjective(q)) return false;
+  var a = sess.answers[q.id];
+  if (!a || !a.choice || a.locked) return false;
+  a.locked = true;
+  var ok = a.choice === q.answer;
+  setRecord(q, ok, true);
+  a.recDone = true;
+  return true;
+}
 function computeScore(sess, ex){
   var obj = 0, subj = 0, objTotal = 0, subjTotal = 0, singleRight = 0, ungraded = 0, objCount = 0;
   ex.questions.forEach(function(q){
@@ -5448,6 +5605,7 @@ function storageWarningHtml(){
       '<button class="mini-btn" data-action="export-backup">导出完整备份</button>' +
       '<button class="mini-btn" data-action="storage-info">查看占用与清理</button>' +
       (S.storageErrorKind === 'read' ? '<button class="mini-btn" data-action="retry-native-store">重试读取本机数据</button>' : '') +
+      (S.storageErrorKind === 'read' && typeof window !== 'undefined' && window.__rawStoreForRescue ? '<button class="mini-btn" data-action="export-raw-store">导出原始数据留档</button>' : '') +
     '</div></div>';
 }
 function storageSaveModeText(){
@@ -5535,7 +5693,7 @@ function historyWrongQuestions(item){
   (item.questions || []).forEach(function(q){
     var a = (item.answers || {})[q.id];
     if (isObjective(q)) {
-      if (!a || a.choice !== q.answer) out.push(q);
+      if (a && a.choice && a.choice !== q.answer) out.push(q);
     } else if (a && a.self === 'wrong') {
       out.push(q);
     }
@@ -5908,20 +6066,19 @@ function applyDisplaySettings(){
   var fontSize = settings.fontSize || 'standard';
   var dark = displayThemeDark();
   document.body.classList.toggle('dark', dark);
-  var bigFont = (fontSize === 'large' || fontSize === 'xlarge');
   document.body.classList.toggle('font-small', fontSize === 'small');
   document.body.classList.toggle('font-standard', fontSize === 'standard' || !fontSize);
-  document.body.classList.toggle('font-large', bigFont);
-  document.body.classList.toggle('font-xl', bigFont);
+  document.body.classList.toggle('font-large', fontSize === 'large');
+  document.body.classList.toggle('font-xl', fontSize === 'xlarge');
   applyTwoColLayout();
-  document.body.classList.toggle('low-memory', settings.lowMemory === true);
+  document.body.classList.toggle('low-memory', settings.lowMemory !== false);
   applyGlassTier();
   if (document.documentElement && document.documentElement.style) document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   var meta = document.querySelector && document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', dark ? '#151918' : '#F7F6F2');
   syncNativeChrome();
 }
-function lowMemoryMode(){ return !!(store.settings && store.settings.lowMemory === true); }
+function lowMemoryMode(){ return !!(store.settings && store.settings.lowMemory !== false); }
 function prefersReducedMotion(){
   try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch(e) { return false; }
 }
@@ -5935,6 +6092,9 @@ function nativeRefreshInfo(){
     if (!info || !(Number(info.max) > 0)) return null;
     info.current = Number(info.current) || 0;
     info.max = Number(info.max) || 0;
+    if (typeof info.selected !== 'undefined' && store && store.settings) {
+      store.settings.refreshRate = Number(info.selected) || 0;
+    }
     return info;
   } catch(e) { return null; }
 }
@@ -5948,17 +6108,7 @@ function requestHighRefresh(){
     if (window.AndroidApp && typeof window.AndroidApp.keepHighRefresh === 'function') window.AndroidApp.keepHighRefresh();
   } catch(e) {}
 }
-if (document.addEventListener) {
-  var lastHighRefreshAsk = 0;
-  var askHighRefresh = function(){
-    var now = Date.now();
-    if (now - lastHighRefreshAsk < 900) return;
-    lastHighRefreshAsk = now;
-    requestHighRefresh();
-  };
-  document.addEventListener('pointerdown', askHighRefresh, { passive:true, capture:true });
-  document.addEventListener('scroll', askHighRefresh, { passive:true, capture:true });
-}
+
 var __activeThemeVT = null;
 var __vtThemeTimer = 0;
 function cleanupThemeVT(vt){
@@ -6112,6 +6262,7 @@ function renderToolsSheet(){
   '</div></div>';
 }
 function renderSettings(){
+  try { refreshAppVersion(); } catch(eV) {}
   var theme = store.settings.theme || 'auto';
   var font = store.settings.fontSize || 'standard';
   var dailyGoal = Math.max(1, Number(store.settings.dailyGoal) || 20);
@@ -6133,29 +6284,50 @@ function renderSettings(){
   }).join('');
   return '<div class="app settings-page qt-proto qt-sub">' +
     '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 计划 / 性能 / 数据 / 备份 / 分享</p></div>' +
+    '<div class="settings-jump-bar" aria-label="设置快捷跳转">' +
+      '<button type="button" class="toggle-pill" data-action="settings-jump" data-target="settingsGrpDisplay">显示与字号</button>' +
+      '<button type="button" class="toggle-pill" data-action="settings-jump" data-target="settingsGrpStudy">做题与目标</button>' +
+      '<button type="button" class="toggle-pill" data-action="settings-jump" data-target="settingsBackupCard">备份与恢复</button>' +
+      '<button type="button" class="toggle-pill" data-action="settings-jump" data-target="settingsGrpUpdate">检查更新</button>' +
+    '</div>' +
     storageWarningHtml() +
     (due ? '<div class="backup-reminder"><span>数据只在本机，已经很久没有备份了</span><button class="mini-btn" data-action="export-backup">立即备份</button></div>' : '') +
-    '<div class="settings-group">' +
+    '<div class="settings-group" id="settingsGrpDisplay">' +
       '<div class="settings-group-title">显示</div>' +
       '<div class="mini-card">' +
         '<div class="setting-row"><span>主题</span><div class="theme-pills">' + themeBtns + '</div></div>' +
         '<div class="setting-row"><span>字号</span><select class="setting-select" data-display-font>' +
+          '<option value="small"' + (font === 'small' ? ' selected' : '') + '>小</option>' +
           '<option value="standard"' + (font === 'standard' ? ' selected' : '') + '>标准</option>' +
           '<option value="large"' + (font === 'large' ? ' selected' : '') + '>大</option>' +
           '<option value="xlarge"' + (font === 'xlarge' ? ' selected' : '') + '>特大</option>' +
         '</select></div>' +
-        '<div class="setting-row"><span>平板双栏</span><select class="setting-select" data-display-two-col>' +
+        '<div class="setting-row"><span>统计卡双栏</span><select class="setting-select" data-display-two-col>' +
           '<option value="auto"' + ((store.settings.twoCol !== 'off' && store.settings.twoCol !== false) ? ' selected' : '') + '>自动（宽屏）</option>' +
           '<option value="off"' + ((store.settings.twoCol === 'off' || store.settings.twoCol === false) ? ' selected' : '') + '>关闭（保持单栏）</option>' +
         '</select></div>' +
-        '<div class="self-hint">控制旧版统计卡是否双栏；新平板首页默认左侧栏。</div>' +
+        '<div class="self-hint">控制学习页统计卡片是否双列并排（平板左侧导航栏不受影响）。</div>' +
       '</div>' +
     '</div>' +
     '<div class="settings-group">' +
       '<div class="settings-group-title">性能与内存</div>' +
       '<div class="mini-card">' +
-        (refreshInfo ? '<div class="setting-row"><span>屏幕刷新率</span><div class="setting-pills"><span class="toggle-pill on" style="pointer-events:none">' + refreshHzText(refreshInfo.current) + '</span></div></div>' +
-          '<div class="self-hint">自动申请高刷（上限 ' + refreshHzText(refreshInfo.max) + '）；掉帧会自动关毛玻璃。</div>' : '') +
+        (refreshInfo ? (function(){
+          var selHz = Number(store.settings.refreshRate);
+          if (!isFinite(selHz) || selHz < 0) selHz = Number(refreshInfo.selected) || 0;
+          var rates = Array.isArray(refreshInfo.rates) ? refreshInfo.rates.slice() : [];
+          if (!rates.length && Number(refreshInfo.max) > 0) rates = [60, Math.round(Number(refreshInfo.max))];
+          var rateBtns = '<button type="button" class="toggle-pill' + (selHz === 0 ? ' on' : '') + '" data-action="set-refresh-rate" data-hz="0">跟随系统</button>';
+          rates.forEach(function(r){
+            var rn = Number(r) || 0;
+            if (rn > 0) rateBtns += '<button type="button" class="toggle-pill' + (Math.round(selHz) === rn ? ' on' : '') + '" data-action="set-refresh-rate" data-hz="' + rn + '">' + rn + 'Hz</button>';
+          });
+          var tipTxt = selHz > 0
+            ? ('已强制锁定 ' + selHz + 'Hz：整个 App 固定用这一帧率，不自动升降。')
+            : ('当前跟随系统（当前约 ' + refreshHzText(refreshInfo.current) + '），未锁定帧率。');
+          return '<div class="setting-row" style="flex-wrap:wrap"><span>屏幕刷新率</span><div class="setting-pills" style="flex-wrap:wrap;justify-content:flex-end;row-gap:6px">' + rateBtns + '</div></div>' +
+            '<div class="self-hint">' + esc(tipTxt) + '档位来自屏幕硬件支持列表（最高 ' + refreshHzText(refreshInfo.max) + '）。</div>';
+        })() : '<div class="self-hint">屏幕帧率档位需在 App 内查看与设置（浏览器预览不支持原生帧率锁定）。</div>') +
         '<div class="setting-row"><span>省内存模式</span><div class="setting-pills"><button class="toggle-pill ' + (lowMem ? 'on' : '') + '" data-action="toggle-low-memory">' + (lowMem ? '开' : '关') + '</button></div></div>' +
         '<div class="self-hint">关闭毛玻璃与装饰动效省内存，不影响做题和导入。</div>' +
         '<div class="setting-row"><span>历史记录保留题图</span><div class="setting-pills"><button class="toggle-pill ' + (keepHistoryImages ? 'on' : '') + '" data-action="toggle-history-images">' + (keepHistoryImages ? '开' : '关') + '</button></div></div>' +
@@ -6176,7 +6348,7 @@ function renderSettings(){
         '<div class="self-hint">只压缩题图，不改题目文字与答案。</div>' +
       '</div>' +
     '</div>' +
-    '<div class="settings-group">' +
+    '<div class="settings-group" id="settingsGrpStudy">' +
       '<div class="settings-group-title">做题</div>' +
       '<div class="mini-card">' +
         '<div class="setting-row"><span>按钮触感反馈</span><div class="setting-pills"><button class="toggle-pill ' + (store.settings.haptics !== false ? 'on' : '') + '" data-action="toggle-haptics">' + (store.settings.haptics !== false ? '开' : '关') + '</button></div></div>' +
@@ -6184,11 +6356,11 @@ function renderSettings(){
           '<button class="toggle-pill ' + (S.shufflePractice ? 'on' : '') + (S.shufflePulse === 'practice' ? ' pulse' : '') + '" data-action="toggle-shuffle" data-target="practice">练习</button>' +
           '<button class="toggle-pill ' + (S.shuffleExam ? 'on' : '') + (S.shufflePulse === 'exam' ? ' pulse' : '') + '" data-action="toggle-shuffle" data-target="exam">考试</button>' +
         '</div></div>' +
-        '<div class="setting-row"><span>考试时长</span>' +
+        '<div class="setting-row"><span>本卷考试时长</span>' +
           '<input class="setting-select compact-num" type="number" min="1" max="600" inputmode="numeric" data-exam-minutes value="' + minutes + '">' +
         '</div>' +
         '<div class="setting-row"><span>每日目标</span><select class="setting-select" data-daily-goal>' +
-          [10,20,30,50,100].map(function(n){ return '<option value="' + n + '"' + (dailyGoal === n ? ' selected' : '') + '>' + n + ' 题</option>'; }).join('') +
+          ([10,20,30,50,100].indexOf(dailyGoal) < 0 ? [10,20,30,50,100,dailyGoal].sort(function(a,b){return a-b;}) : [10,20,30,50,100]).map(function(n){ return '<option value="' + n + '"' + (dailyGoal === n ? ' selected' : '') + '>' + n + ' 题</option>'; }).join('') +
         '</select></div>' +
       '</div>' +
     '</div>' +
@@ -6234,13 +6406,13 @@ function renderSettings(){
         (S.backupMsg ? '<div class="import-error">' + esc(S.backupMsg) + '</div>' : '') +
       '</div>' +
     '</div>' +
-    '<div class="settings-group">' +
+    '<div class="settings-group" id="settingsGrpUpdate">' +
       '<div class="settings-group-title">版本更新</div>' +
       '<div class="mini-card">' +
         '<div class="setting-row"><span>自动检查更新</span><div class="setting-pills"><button class="toggle-pill ' + (autoUpdate ? 'on' : '') + '" data-action="toggle-auto-update">' + (autoUpdate ? '开' : '关') + '</button></div></div>' +
         '<div class="self-hint">启动查一次版本，不上传题库、记录或 Key。</div>' +
         '<div class="setting-row"><span>镜像加速</span><div class="setting-pills"><button class="toggle-pill ' + (mirrorUpdate ? 'on' : '') + '" data-action="toggle-update-mirror">' + (mirrorUpdate ? '开' : '关') + '</button></div></div>' +
-        '<div class="self-hint">查版本与下载都会自动切换可用线路（含镜像加速），安装前严格校验包名、开发者签名与版本号。</div>' +
+        '<div class="self-hint">开启后优先用镜像查版本与下载（GitHub 直连慢时建议开启）；关闭时官方优先、失败仍会尝试镜像兜底。安装前严格校验官方签名与版本号。</div>' +
         '<div class="record-actions"><button class="btn ghost" data-action="check-update">检查更新</button></div>' +
         '<div class="update-progress update-progress-inline hidden" id="updateProgressInline" role="status" aria-live="polite">' +
           '<div class="up-head">' +
@@ -6374,9 +6546,15 @@ function renderGuide(){
 function activeTabForScreen(){
   if (['learn','wrong','fav','records','stats'].indexOf(S.screen) >= 0) return 'learn';
   if (S.screen === 'import') return 'library';
-  if (['discover','search','filter','ai'].indexOf(S.screen) >= 0) return 'discover';
-  if (['settings','guide','ai-config'].indexOf(S.screen) >= 0) return 'settings';
+  if (S.screen === 'ai') return 'ai';
+  if (['discover','search','filter'].indexOf(S.screen) >= 0) return 'discover';
+  if (S.screen === 'ai-config') return (S.aiConfigFrom === 'ai' ? 'ai' : 'settings');
+  if (['settings','guide'].indexOf(S.screen) >= 0) return 'settings';
   return 'home';
+}
+function aiConfigBackTarget(){
+  if (S.aiConfigFrom && ['settings','ai','discover','home','review','import'].indexOf(S.aiConfigFrom) >= 0) return S.aiConfigFrom;
+  return 'settings';
 }
 function tabRailFootHtml(){
   var daily = store.daily || {};
@@ -6410,7 +6588,7 @@ function renderTabBar(){
       '</button>';
     }).join('') +
     '<div class="tab-rail-divider" aria-hidden="true"></div>' +
-    '<button type="button" class="tab tab-ai-rail' + (S.screen === 'ai' ? ' active' : '') + '" data-action="screen" data-screen="ai" data-tab="ai" aria-label="AI 出卷">' +
+    '<button type="button" class="tab tab-ai-rail' + (active === 'ai' ? ' active' : '') + '" data-action="screen" data-screen="ai" data-tab="ai" aria-label="AI 出卷">' +
       '<span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5Z"/><path d="M18.5 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z"/></svg></span>' +
       '<span class="tab-label">AI 出卷</span></button>' +
     '<div class="tab-rail-foot" id="tabRailFoot">' + tabRailFootHtml() + '</div>' +
@@ -6462,9 +6640,9 @@ function inlineNoteEditorHtml(qid, open){
   var text = (store.notes && store.notes[qid]) || '';
   return '<div class="inline-note">' +
     '<div class="inline-note-head"><b>✎ 我的笔记</b><span>自动保存 · 切到下一题也会保留</span></div>' +
-    '<textarea class="note-input inline-note-input" data-inline-note="' + qid + '" rows="4" placeholder="写下记忆点、易错点、口诀或老师补充……">' + esc(text) + '</textarea>' +
+    '<textarea class="note-input inline-note-input" data-inline-note="' + esc(qid) + '" rows="4" placeholder="写下记忆点、易错点、口诀或老师补充……">' + esc(text) + '</textarea>' +
     '<div class="inline-note-actions">' +
-      '<button class="mini-btn" data-action="note-clear" data-id="' + qid + '"' + (text ? '' : ' disabled') + '>清除笔记</button>' +
+      '<button class="mini-btn" data-action="note-clear" data-id="' + esc(qid) + '"' + (text ? '' : ' disabled') + '>清除笔记</button>' +
       '<button class="mini-btn" data-action="note-close-inline">收起</button>' +
     '</div>' +
   '</div>';
@@ -6476,9 +6654,9 @@ function handwritingHtml(qid, open){
   if (!data) return '';
   return '<div class="hand-note">' +
     '<div class="hand-note-head"><b>✎ 手写笔记</b>' +
-      '<span><button class="mini-btn hand-edit-btn" data-action="hand-open" data-id="' + qid + '">编辑</button>' +
-      '<button class="mini-btn hand-del-btn" data-action="hand-clear-saved" data-id="' + qid + '">清除</button></span></div>' +
-    '<img class="hand-img" data-action="hand-open" data-id="' + qid + '" src="' + esc(data) + '" alt="手写笔记" loading="lazy" decoding="async">' +
+      '<span><button class="mini-btn hand-edit-btn" data-action="hand-open" data-id="' + esc(qid) + '">编辑</button>' +
+      '<button class="mini-btn hand-del-btn" data-action="hand-clear-saved" data-id="' + esc(qid) + '">清除</button></span></div>' +
+    '<img class="hand-img" data-action="hand-open" data-id="' + esc(qid) + '" src="' + esc(data) + '" alt="手写笔记" loading="lazy" decoding="async">' +
   '</div>';
 }
 
@@ -6860,19 +7038,20 @@ function homeStartSide(){
   return store.settings && store.settings.homeStartSide === 'left' ? 'left' : 'right';
 }
 function homeStartActiveMatch(){
-  var resume = findCurrentExamSession();
+  var resume = (S.session && !S.session.submitted) ? S.session : findCurrentExamSession();
   if (!resume || resume.submitted) return null;
+  if (!resume.paper && resume.examId !== S.examId) return null;
   return resume.mode === S.mode ? resume : null;
 }
-function startHomeSession(){
-  var active = homeStartActiveMatch();
+function startHomeSession(forceNew){
+  var active = forceNew ? null : homeStartActiveMatch();
   if (active) {
     S.confirmSubmit = false;
     S.confirmStart = false;
     if (S.session && S.session !== active) rememberSession(S.session);
     activateSession(active);
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
-    S.idx = Math.min(active.idx || 0, examOf(active.examId).questions.length - 1);
+    var hbase = active.paper || examOf(active.examId); S.idx = hbase && hbase.questions ? Math.min(active.idx || 0, hbase.questions.length - 1) : 0;
     S.screen = 'quiz'; S.sheet = false; persist(); render(); window.scrollTo(0, 0); return;
   }
   S.confirmStart = false;
@@ -7083,10 +7262,11 @@ function lgFocusTrapActivate(root){
     var self = root;
     if (root.getAttribute && root.getAttribute('role') === 'dialog') root.setAttribute('aria-modal', 'true');
     var appEl = document.getElementById('app');
+    if (appEl && 'inert' in appEl) appEl.inert = !appEl.contains(self);
     if (appEl && appEl.children) {
       for (var ci = 0; ci < appEl.children.length; ci++) {
         var ch = appEl.children[ci];
-        if ('inert' in ch) ch.inert = !(ch === self || ch.contains(self) || self.contains(ch));
+        if ('inert' in ch) ch.inert = appEl.contains(self) ? !(ch === self || ch.contains(self) || self.contains(ch)) : false;
       }
     }
     var tabRoot = document.getElementById('tabbarRoot');
@@ -7107,6 +7287,7 @@ function lgFocusTrapDeactivate(){
     if (!lgFocusTrap.active) return;
     lgFocusTrap.active = false; lgFocusTrap.root = null;
     var appEl = document.getElementById('app');
+    if (appEl && 'inert' in appEl) appEl.inert = false;
     if (appEl && appEl.children) {
       for (var ci = 0; ci < appEl.children.length; ci++) {
         if ('inert' in appEl.children[ci]) appEl.children[ci].inert = false;
@@ -7121,7 +7302,7 @@ function lgFocusTrapDeactivate(){
 function setupFocusTrap(){
   try {
     if (!document.querySelector) return;
-    var order = ['.update-card', '.home-start-modal', '.setup-confirm-box', '.ob3-focus-box',
+    var order = ['.submit-confirm-modal', '.update-card', '.home-start-modal', '.setup-confirm-box', '.ob3-focus-box',
       '.ob3-card', '.picker-sheet', '.sheet'];
     var root = null;
     for (var oi = 0; oi < order.length; oi++) {
@@ -7243,11 +7424,11 @@ function renderOnboarding(){
       body:'导入 Word / PDF / 图片，或直接粘贴文字。识别后先预览，确认才进题库。',
       next:'下一步 →' },
     { title:'练习、考试、背题，随你节奏',
-      body:'练习选完答案再确认，考试计时交卷；背题直接看答案和解析。',
+      body:'练习选答案自动判题，考试计时交卷；背题直接看答案和解析。',
       next:'下一步 →' },
     { title:'错题替你记着，书房随你调',
       body:'错题按 1 / 3 / 7 天回来找你；外观、字号和每日目标，下一步就能选。',
-      next:'开始刷题 →' }
+      next:'开始设置 →' }
   ];
   var cur = steps[step];
   var progress = '';
@@ -7294,7 +7475,7 @@ function renderSetup(){
       '" data-action="setup-pick" data-key="theme" data-value="' + o[0] +
       '" data-lg-hint="浅色、深色或跟随系统，随时可改" aria-pressed="' + (theme === o[0]) + '">' + o[1] + '</button>';
   }).join('');
-  var sizeBtns = [['small','小 15'],['standard','标准 17'],['large','大 19']].map(function(o){
+  var sizeBtns = [['small','小 15'],['standard','标准 17'],['large','大 20']].map(function(o){
     return '<button type="button" class="setup-capsule' + (fontSize === o[0] ? ' active' : '') +
       '" data-action="setup-pick" data-key="fontSize" data-value="' + o[0] +
       '" aria-pressed="' + (fontSize === o[0]) + '">' + o[1] + '</button>';
@@ -7372,6 +7553,24 @@ function renderHomeStartFab(){ return ''; }
 function homeStartOverlayOpen(){
   return !!(S.sheet || S.toolsSheet || S.aiPresetOpen || S.homeStartDialog || S.storageInfoOpen);
 }
+function renderSubmitConfirmModal(){
+  if (!S.confirmSubmit || S.screen !== 'quiz' || !S.session || S.session.submitted || S.session.mode === 'recite') return '';
+  var ex = sessionExam();
+  if (!ex || !ex.questions) return '';
+  var un = ex.questions.filter(function(qq){ return !isAnswered(qq, S.session); }).length;
+  var title = un > 0 ? ('还有 ' + un + ' 题未作答') : '确认交卷';
+  var body = un > 0
+    ? ('确定现在交卷吗？未作答的 ' + un + ' 题将不计分；交卷后可在结果页查看答案解析并逐题自评。')
+    : '全部题目都已作答，确定交卷并查看本次成绩与解析吗？';
+  return '<div class="overlay center home-start-overlay submit-confirm-overlay">' +
+    '<div class="home-start-modal submit-confirm-modal" role="dialog" aria-modal="true" aria-label="交卷确认">' +
+      '<div class="hs-title">' + esc(title) + '</div>' +
+      '<div class="hs-text">' + esc(body) + '</div>' +
+      '<div class="hs-actions">' +
+        '<button type="button" class="btn ghost" data-action="submit-cancel">取消</button>' +
+        '<button type="button" class="btn" data-action="submit-confirm">确认交卷</button>' +
+      '</div></div></div>';
+}
 function renderHomeStartDialog(){
   if (S.homeStartDialog === 'pending') {
     var pending = pendingAnswerCount(examOf(S.examId));
@@ -7399,10 +7598,10 @@ function renderHomeStartDialog(){
         '<div class="home-start-modal" role="dialog" aria-modal="true" aria-label="确认开始">' +
           '<div class="hs-title">本卷有进行中的' + esc(aVerb) + '进度</div>' +
           '<div class="hs-text">上次' + esc(aVerb) + '做到第 ' + acur + '/' + atot + ' 题。可直接接着做；若要开始新' + esc(word) + '，将替换这份未完成进度' + extra + '（已计入统计的做题记录不会丢）。</div>' +
-          '<div class="hs-actions">' +
+          '<div class="hs-actions hs-actions-3">' +
+            '<button type="button" class="btn btn-primary" data-action="resume" data-key="' + esc(sessionKeyFor(active)) + '">继续上次进度（第 ' + acur + '/' + atot + ' 题）</button>' +
+            '<button type="button" class="btn btn-mid" data-action="home-start-confirm">开始新' + esc(word) + '</button>' +
             '<button type="button" class="btn ghost" data-action="home-start-cancel">取消</button>' +
-            '<button type="button" class="btn btn-mid" data-action="resume" data-key="' + esc(sessionKeyFor(active)) + '">继续上次进度</button>' +
-            '<button type="button" class="btn btn-primary" data-action="home-start-confirm">开始新' + esc(word) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -7481,8 +7680,7 @@ function phoneGoalRingHtml(pct, done, goal, ok){
     '<div class="ph-ring-c"><b>' + pct + '%</b></div></div>';
 }
 function phoneHomePrimaryResume(){
-  var resume = findCurrentExamSession();
-  if (!resume && S.session && S.session.paper) resume = S.session;
+  var resume = currentHomeSession();
   return resume;
 }
 function phoneHomeCtaInfo(resume, pending){
@@ -7632,7 +7830,7 @@ function qtModeButtonsModel(dueLen){
   ];
 }
 function qtReviewActionAttr(dueLen){
-  return dueLen ? 'data-action="daily-review"' : 'data-action="screen" data-screen="learn"';
+  return dueLen ? 'data-action="daily-review"' : 'data-action="review-empty"';
 }
 function renderProtoHome(){
   var es = allExams();
@@ -7650,9 +7848,10 @@ function renderProtoHome(){
   var acc = doneAll ? Math.round(okAll / doneAll * 100) : 0;
   var warnHtml = S.storageError ? '<div class="home-storage-warn">' + storageWarningHtml() + '</div>'
     : (backupDue() ? '<div style="margin-bottom:10px"><button type="button" class="ph-backup-warn" data-action="backup-remind">数据只在本机 · 很久没备份了，点此备份</button></div>' : '');
-  var resume = findCurrentExamSession();
-  if (!resume && S.session && S.session.paper) resume = S.session;
+  var resume = currentHomeSession();
   var resumeHtml = '';
+  var primaryAttr = 'data-action="start"';
+  var primaryText = '';
   if (resume && !resume.submitted) {
     var rpaper = resume.paper || examOf(resume.examId);
     if (rpaper && (rpaper.questions || []).length) {
@@ -7661,8 +7860,13 @@ function renderProtoHome(){
       var rtot = rpaper.questions.length;
       var rmodeTxt = modeVerb(resume.mode);
       var isSameMode = resume.mode === S.mode;
-      resumeHtml = '<button type="button" class="btn btn-ghost proto-resume-btn" data-action="resume" data-key="' + esc(skey) + '">' +
-        (isSameMode ? '继续当前' : '继续上次') + esc(rmodeTxt) + '进度（第 ' + rcur + '/' + rtot + ' 题）›</button>';
+      if (isSameMode) {
+        primaryAttr = 'data-action="resume" data-key="' + esc(skey) + '"';
+        primaryText = '继续' + rmodeTxt + '（第 ' + rcur + '/' + rtot + ' 题）';
+        resumeHtml = '<button type="button" class="btn btn-ghost proto-resume-btn" data-action="start" data-new="1" style="width:100%">重新开始' + esc(rmodeTxt) + '</button>';
+      } else {
+        resumeHtml = '<button type="button" class="btn btn-ghost proto-resume-btn" data-action="resume" data-key="' + esc(skey) + '" style="width:100%">继续上次' + esc(rmodeTxt) + '进度（第 ' + rcur + '/' + rtot + ' 题）›</button>';
+      }
     }
   }
   var modes = qtModeButtonsModel(dueLen);
@@ -7684,7 +7888,7 @@ function renderProtoHome(){
     heroBody = '<div class="home-hero-row"><span class="home-hero-paper" title="' + esc(ex.title) + '">' + esc(ex.title) + '</span>' +
       '<span class="home-hero-count tnum">已练 ' + examDone + '/' + ex.questions.length + '</span></div>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + examPct + '%"></div></div>' +
-      '<button type="button" class="btn btn-primary home-hero-btn" data-action="start">' + esc(ctaInfo.text) + '</button>' +
+      '<button type="button" class="btn btn-primary home-hero-btn" ' + primaryAttr + '>' + esc(primaryText || ctaInfo.text) + '</button>' +
       resumeHtml +
       '<div class="home-hero-links">' +
         (es.length > 1 ? '<button type="button" data-action="open-exam-picker">切换试卷（' + es.length + ' 套）</button>' : '<button type="button" data-action="screen" data-screen="all-exams">查看全部试卷</button>') +
@@ -7692,7 +7896,8 @@ function renderProtoHome(){
       '</div>';
   } else {
     heroBody = '<div class="home-hero-row"><span class="home-hero-paper">从一份试卷开始</span></div>' +
-      '<button type="button" class="btn btn-primary home-hero-btn" data-action="screen" data-screen="import">导入第一份试卷</button>';
+      '<button type="button" class="btn btn-primary home-hero-btn" data-action="screen" data-screen="import">导入第一份试卷</button>' +
+      '<button type="button" class="btn btn-ghost proto-resume-btn" data-action="open-restore" style="width:100%;margin-top:8px">从备份恢复题库与记录</button>';
   }
   var compactHtml = '<div class="home-compact"><section class="page">' +
     '<div class="home-head"><div class="home-brand"><div class="brand-seal">渡</div><h1>千题渡</h1></div><div class="home-date tnum">' + qtDateText(false) + '</div></div>' +
@@ -7705,6 +7910,7 @@ function renderProtoHome(){
         '<div class="home-more">' +
           '<button type="button" class="more-entry" data-action="screen" data-screen="all-exams">' + qtIconSvg('grid', 20) + '<span class="me-txt">全部试卷</span>' + qtIconSvg('chevron', 16) + '</button>' +
           '<button type="button" class="more-entry more-entry-ai" data-action="screen" data-screen="ai">' + qtIconSvg('ai', 20) + '<span class="me-txt">AI 出卷</span>' + qtIconSvg('chevron', 16) + '</button>' +
+          '<button type="button" class="more-entry more-entry-full" style="grid-column:1 / -1" data-action="open-tools">' + qtIconSvg('grid', 20) + '<span class="me-txt">更多工具（组卷 / 搜索 / 导入）</span>' + qtIconSvg('chevron', 16) + '</button>' +
         '</div></div>' +
     '</div>' +
   '</section></div>';
@@ -7727,12 +7933,13 @@ function renderProtoHome(){
       '<p>已练 ' + examDone2 + ' / ' + ex.questions.length + ' 题 · 当前：' + esc(modeLabel(S.mode)) + '</p>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + examPct2 + '%"></div></div>' +
       '<div class="paper-progress tnum" style="margin-top:6px">' + examDone2 + ' / ' + ex.questions.length + ' 题</div></div>' +
-      '<div style="display:flex;flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn btn-primary continue-cta" data-action="start">' + esc(cta2.text) + '</button>' +
+      '<div style="display:flex;flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn btn-primary continue-cta" ' + primaryAttr + '>' + esc(primaryText || cta2.text) + '</button>' +
       resumeHtml +
       (es.length > 1 ? '<button type="button" class="sec-more" style="justify-content:center;min-height:26px" data-action="open-exam-picker">切换试卷 ›</button>' : '') + '</div></div>';
   } else {
     contHtml = '<div class="card empty-proto-box"><h2>题库还是空的</h2><p>导入 Word / PDF / 图片 / JSON 试卷，或用 AI 定制一套专属练习卷。</p>' +
       '<div class="result-actions" style="margin:0"><button type="button" class="btn btn-primary" data-action="screen" data-screen="import">导入第一份试卷</button>' +
+      '<button type="button" class="btn btn-outline" data-action="open-restore">恢复备份</button>' +
       '<button type="button" class="btn btn-outline" data-action="screen" data-screen="guide">查看使用教程</button></div></div>';
   }
   var papersHtml = es.slice(0, 8).map(function(e){
@@ -7790,7 +7997,7 @@ function inlineSheetHtml(sess, ex){
     : '<div class="legend"><span class="legend-item"><i class="legend-dot"></i>未答</span><span class="legend-item"><i class="legend-dot answered"></i>已答</span><span class="legend-item"><i class="legend-dot marked"></i>标记</span></div>';
   return '<div><h3 class="sheet-title">答题卡</h3><p class="sheet-sub tnum">已答 ' + answered + ' / ' + (ex.questions || []).length + ' 题 · 标记 ' + marked + ' 题</p></div>' +
     '<div class="answer-grid">' + cells + '</div>' + legend +
-    '<button type="button" class="btn btn-outline btn-sm qt-sheet-submit" data-action="submit" style="margin-top:auto">' + (S.confirmSubmit ? '确认交卷' : '交卷确认') + '</button>';
+    (sess.mode !== 'recite' ? '<button type="button" class="btn btn-outline btn-sm qt-sheet-submit" data-action="submit" style="margin-top:auto">交卷</button>' : '');
 }
 function refreshInlineSheet(){
   try {
@@ -7852,8 +8059,7 @@ function renderTabletHome(){
     var c = (typeof v === 'number') ? v : (v ? (Number(v.count) || Number(v.n) || 0) : 0);
     if (c > 0 || (v && v.answered)) streak++; else if (i > 0) break;
   }
-  var resume = findCurrentExamSession();
-  if (!resume && S.session && S.session.paper) resume = S.session;
+  var resume = currentHomeSession();
   var ctaInfo = phoneHomeCtaInfo(resume, pendingAnswerCount(ex));
   var examDone = ex.questions.filter(function(q){ return !!store.records[q.id]; }).length;
   var examPct = ex.questions.length ? Math.round(examDone / ex.questions.length * 100) : 0;
@@ -8243,7 +8449,7 @@ function renderAiConfig(){
   var visionOverride = aiVisionOverride();
   var visionText = visionOverride === 'yes' ? '按“支持图片”处理' : (visionOverride === 'no' ? '按“不支持图片”处理' : (aiModelVision() ? '自动判断：支持图片' : '自动判断：不支持或无法判断'));
   return '<div class="app ai-config-page">' +
-    '<div class="topbar"><button class="icon-btn" data-action="' + (S.setupReturn === 'setup' ? 'setup-return' : 'screen') + '"' + (S.setupReturn === 'setup' ? '' : ' data-screen="settings"') + '>←</button>' +
+    '<div class="topbar"><button class="icon-btn" data-action="' + (S.setupReturn === 'setup' ? 'setup-return' : 'screen') + '"' + (S.setupReturn === 'setup' ? '' : ' data-screen="' + aiConfigBackTarget() + '"') + '>←</button>' +
       '<div class="top-title"><div>AI 接口设置</div><span>只存在本机 · AI 出卷与 AI 解析共用</span></div>' +
       (S.setupReturn === 'setup'
         ? '<button class="chip" data-action="setup-return">返回新手设置</button>'
@@ -8722,7 +8928,7 @@ function aiExplainHtml(qid, canAsk){
   if (!canAsk && !stored && !loading && !err) return '';
   var busy = S.ai.loading || !!(S.explain && S.explain.loading);
   var btn = canAsk
-    ? '<button class="mini-btn ai-btn" data-action="ai-explain" data-id="' + qid + '" aria-busy="' + (busy ? 'true' : 'false') + '"' + (busy ? ' disabled' : '') + '>' + (loading ? '解析中…' : (stored ? '重新 AI 解析' : '让 AI 详细解析')) + '</button>'
+    ? '<button class="mini-btn ai-btn" data-action="ai-explain" data-id="' + esc(qid) + '" aria-busy="' + (busy ? 'true' : 'false') + '"' + (busy ? ' disabled' : '') + '>' + (loading ? '解析中…' : (stored ? '重新 AI 解析' : '让 AI 详细解析')) + '</button>'
     : '';
   var needConfig = /配置|api key|authentication|invalid|模型|base url|401/i.test(err || '');
   var explainQ = findQ(qid);
@@ -8881,7 +9087,7 @@ function renderFilter(){
     return '<button class="toggle-pill ' + (scope === o[0] ? 'on' : '') + '" data-action="filter-scope" data-scope="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
   var examOpts = '<option value="all"' + (S.filter.examId === 'all' ? ' selected' : '') + '>全部试卷</option>' +
-    allExams().map(function(e){ return '<option value="' + e.id + '"' + (S.filter.examId === e.id ? ' selected' : '') + '>' + esc(e.title) + '</option>'; }).join('');
+    allExams().map(function(e){ return '<option value="' + esc(e.id) + '"' + (S.filter.examId === e.id ? ' selected' : '') + '>' + esc(e.title) + '</option>'; }).join('');
   var typeOpts = '<option value="all"' + (S.filter.type === 'all' ? ' selected' : '') + '>全部题型</option>' +
     types.map(function(t){ return '<option value="' + esc(t) + '"' + (S.filter.type === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
   var countOpts = [['all','全部'],['10','10 题'],['20','20 题'],['30','30 题'],['50','50 题'],['custom','自定义']].map(function(o){
@@ -8901,7 +9107,7 @@ function renderFilter(){
     else if (mode === 'recite') resultNote += '背题模式直接显示答案和解析。';
     else resultNote += '练习模式确认后看对错和解析。';
   }
-  return '<div class="app">' +
+  return '<div class="app filter-page">' +
     '<div class="topbar"><button class="icon-btn" data-action="home">←</button>' +
       '<div class="top-title"><div>随机组卷</div><span>按范围抽题，可练习、考试或保存为试卷</span></div>' +
       '<button class="chip" data-action="home">首页</button></div>' +
@@ -9014,7 +9220,7 @@ function quizAnswerBody(q, ans, isPractice, isRecite, ex){
       }
     }
   } else {
-    body = '<textarea class="subjective" data-qtext="' + q.id + '" placeholder="' + (isPractice ? '可以先写下你的答案，再查看参考答案' : '写下你的答案（不要求完整，帮助自己回忆）') + '">' + esc(ans.text) + '</textarea>';
+    body = '<textarea class="subjective" data-qtext="' + esc(q.id) + '" placeholder="' + (isPractice ? '可以先写下你的答案，再查看参考答案' : '写下你的答案（不要求完整，帮助自己回忆）') + '">' + esc(ans.text) + '</textarea>';
     if (!isPractice) {
       body += '<div class="self-hint">考试模式下不会立即显示答案，交卷后统一核对。</div>';
     } else {
@@ -9081,14 +9287,14 @@ function renderQuiz(){
   var isPractice = sess.mode === 'practice';
   var isRecite = sess.mode === 'recite';
   var isExam = sess.mode === 'exam';
+  var isDailyReview = !!sess.dailyReview;
   var answered = ex.questions.filter(function(qq){ return isAnswered(qq, sess); }).length;
   var last = S.idx === ex.questions.length - 1;
   var bottomNextText = last ? (isExam ? '下一题' : (isRecite ? '完成背题' : '完成练习')) : '下一题';
-  var subtitle = isExam ? (sess.shuffled ? '考试模式 · 同题型随机' : '考试模式 · 交卷后统一判分')
-    : (isRecite ? '背题模式 · 直览答案与解析' : (sess.shuffled ? '练习模式 · 同题型随机' : '练习模式 · 原卷顺序'));
+  var subtitle = isDailyReview ? '复习模式 · 到期错题巩固' : (isExam ? (sess.shuffled ? '考试模式 · 同题型随机' : '考试模式 · 交卷后统一判分') : (isRecite ? '背题模式 · 直览答案与解析' : (sess.shuffled ? '练习模式 · 同题型随机' : '练习模式 · 原卷顺序')));
   var topChip = (isExam && sess.deadline)
     ? '<span class="top-chip exam-timer tnum">' + qtIconSvg('clock', 14) + '<span id="examCountdown" class="exam-countdown">' + formatRemaining(sess.deadline) + '</span></span>'
-    : '<span class="top-chip">' + esc(modeLabel(sess.mode)) + '</span>';
+    : '<span class="top-chip">' + esc(isDailyReview ? '复习' : modeLabel(sess.mode)) + '</span>';
   return '<div class="app with-bar quiz-page qt-proto qt-quiz">' +
     '<div class="quiz-top">' +
       '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + qtIconSvg('back', 21) + '</button>' +
@@ -9096,7 +9302,7 @@ function renderQuiz(){
       topChip +
       '<button type="button" class="top-chip" id="quizAnsweredChip" data-action="sheet" aria-label="打开答题卡">答题卡 ' + answered + '/' + ex.questions.length + '</button>' +
       '<button type="button" class="chip primary quiz-top-next" id="quizTopNext" data-action="next"' + (isExam && last ? ' disabled' : '') + ' style="display:none">下一题</button>' +
-      '<button type="button" class="btn btn-outline btn-sm top-submit" data-action="submit">' + (S.confirmSubmit ? '确认交卷' : '交卷') + '</button>' +
+      (isRecite ? '' : '<button type="button" class="btn btn-outline btn-sm top-submit" data-action="submit">' + (S.confirmSubmit ? '确认交卷' : '交卷') + '</button>') +
     '</div>' +
     '<div class="quiz-progress-block" id="quizProgress">' + quizProgressInner(sess, ex) + '</div>' +
     '<div class="quiz-layout">' +
@@ -9109,7 +9315,7 @@ function renderQuiz(){
       '<button type="button" class="icon-btn foot-prev" id="quizBottomPrev" data-action="prev" aria-label="上一题" title="上一题"' + (S.idx === 0 ? ' disabled' : '') + '>' + qtIconSvg('back', 20) + '</button>' +
       '<button type="button" class="btn btn-outline btn-sm foot-sheet" data-action="sheet">答题卡</button>' +
       '<button type="button" class="btn btn-primary" id="quizBottomNext" data-action="next"' + (isExam && last ? ' disabled' : '') + '>' + bottomNextText + '</button>' +
-      '<button type="button" class="btn btn-outline" id="quizSubmit" data-action="submit">' + (S.confirmSubmit ? '确认交卷' : '交卷') + '</button>' +
+      (isRecite ? '' : '<button type="button" class="btn btn-outline" id="quizSubmit" data-action="submit">' + (S.confirmSubmit ? '确认交卷' : '交卷') + '</button>') +
     '</div>' +
     (S.sheet && !isRecite ? renderSheet() : '') +
   '</div>';
@@ -9213,7 +9419,7 @@ function resultWrongQuestions(){
   (ex.questions || []).forEach(function(q){
     var a = S.session.answers[q.id];
     if (isObjective(q)) {
-      if (!a || a.choice !== q.answer) out.push(q);
+      if (a && a.choice && a.choice !== q.answer) out.push(q);
     } else if (a && a.self === 'wrong') {
       out.push(q);
     }
@@ -9623,8 +9829,8 @@ function normLines(txt){
 function sectionHeader(line){
   var m = line.match(/^[一二三四五六七八九十]+[、.．]\s*(.+)$/);
   var t = m ? m[1].trim() : line.trim();
-  if (!m && !/^(单项选择题|单选题|多项选择题|多选题|判断题|名词解释|解答题|简答题|论述题|填空题)/.test(t)) return null;
-  if (m && !/选择|判断|名词解释|解答|简答|论述|问答|填空|案例/.test(t)) return null;
+  if (!m && !/^(单项选择题|单选题|多项选择题|多选题|判断题|名词解释|解答题|简答题|论述题|填空题|计算题|分析题)/.test(t)) return null;
+  if (m && !/选择|单选|多选|判断|名词解释|解答|简答|论述|问答|填空|案例|计算|分析/.test(t)) return null;
   var label = t.replace(/[（(].*$/, '').trim();
   var kind = null;
   if (/多项选择|多选/.test(label)) kind = 'multi';
@@ -10561,13 +10767,15 @@ function renderImport(){
   var rows = custom.length ? custom.map(function(e){
     var armed = S.confirmDeleteId === e.id;
     var pending = pendingAnswerCount(e);
+    var imp = armed ? customDeleteImpact(e) : null;
     return '<div class="custom-row"><div class="custom-main"><b>' + esc(e.title) + '</b><span>' + e.questions.length + ' 题' + (e.myPaper ? ' · 我的试卷' : (e.ai ? ' · AI 生成' : (e.aiImported ? ' · AI 整理' : ''))) + (pending ? ' · 待补答案 ' + pending : '') + '</span></div>' +
       '<div class="custom-actions">' +
         '<button class="mini-btn" data-action="export-exam" data-id="' + esc(e.id) + '" title="导出试卷（含答案）">导出</button>' +
         '<button class="mini-btn" data-action="edit-custom" data-id="' + esc(e.id) + '">编辑</button>' +
         (armed ? '<button class="mini-btn" data-action="cancel-delete">取消</button>' : '') +
         '<button class="mini-btn danger" data-action="delete-custom" data-id="' + esc(e.id) + '">' + (armed ? '确认删除' : '删除') + '</button>' +
-      '</div></div>';
+      '</div>' +
+      (armed && imp ? '<div class="custom-del-warn">本次将清除本地：做题记录 ' + imp.records + ' 条、错题 ' + imp.wrongs + ' 题、收藏 ' + imp.favs + ' 个、笔记 ' + imp.notes + ' 篇、手写 ' + imp.drawings + ' 份（其他试卷仍在用的同题数据会保留）。</div>' : '') + '</div>';
   }).join('') : '<div class="self-hint">还没有导入过试卷。</div>';
   return '<div class="app qt-proto qt-sub">' +
     '<div class="tab-head"><h1>题库</h1><p>导入 / 我的试卷 / 备份恢复</p></div>' +
@@ -10627,7 +10835,7 @@ function renderImport(){
         '<button class="mini-btn" data-action="download-template">下载空白模板（TXT）</button>' +
       '</details>' +
     '</div>' +
-    '<div class="mini-card">' +
+    '<div class="mini-card" id="backupRestoreCard">' +
       '<div class="mini-title">完整备份<span>进度 / 错题 / 收藏 / 历史</span></div>' +
       (S.backupMsg ? '<div class="import-error">' + esc(S.backupMsg) + '</div>' : '') +
       (S.backupData
@@ -10893,12 +11101,24 @@ function confirmPreview(){
     return;
   }
   var titles = allExams().map(function(e){ return e.title; });
+  var usedQids = {};
+  allExams().forEach(function(e){ (e.questions || []).forEach(function(q){ if (q && q.id) usedQids[q.id] = true; }); });
   exams.forEach(function(ex){
     var base = String(ex.title || '导入试卷').trim() || '导入试卷';
     var title = base, n = 1;
     while (titles.indexOf(title) >= 0) { n++; title = base + '（' + n + '）'; }
     ex.title = title;
     titles.push(title);
+    (ex.questions || []).forEach(function(q){
+      if (!q) return;
+      var qid = String(q.id || '');
+      if (!qid || usedQids[qid]) {
+        var nid = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+        while (usedQids[nid]) nid += 'x';
+        q.id = nid; qid = nid;
+      }
+      usedQids[qid] = true;
+    });
     store.custom.push(ex);
   });
   attachExamSession(exams[0].id);
@@ -11048,6 +11268,8 @@ function render(){
   else html = renderHome();
   var screenChanged = lastRenderedScreen !== S.screen;
   lastRenderedScreen = S.screen;
+  var keepScrollY = 0;
+  try { keepScrollY = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0; } catch(eSy) {}
   var quizKey = (S.screen === 'quiz' && S.session && S.session.paper) ? (S.session.paper.id + ':' + S.idx) : null;
   var quizChanged = !!quizKey && lastQuizKey !== quizKey;
   lastQuizKey = quizKey;
@@ -11061,6 +11283,7 @@ function render(){
   if (S.aiPresetOpen && (S.screen === 'ai' || S.screen === 'ai-config')) html += renderAiPresetSheet();
   if (S.examPickerOpen && S.screen === 'home') html += renderExamPickerSheet();
   if (S.screen === 'home' && S.homeStartDialog) html += renderHomeStartDialog();
+  if (S.screen === 'quiz' && S.confirmSubmit) html += renderSubmitConfirmModal();
   if (S.storageInfoOpen) html += renderStorageSheet();
   if (S.toolsSheet) html += renderToolsSheet();
   if (S.drawEditingId) html += renderFloatingDraw();
@@ -11074,6 +11297,9 @@ function render(){
     document.body.classList.toggle('ui-overlay-open', anyOverlayOpen());
   }
   app.innerHTML = html;
+  if (!screenChanged && keepScrollY > 0 && S.screen !== 'onboarding') {
+    try { window.scrollTo(0, keepScrollY); } catch(eRs) {}
+  }
   try {
     var inProtoScope = function(el){ try { return !!(el && el.closest && el.closest('.qt-proto')); } catch(e) { return false; } };
     var glassChrome = app.querySelectorAll ? app.querySelectorAll('.topbar,.home-start-fab,.sheet,.setup-sticky') : [];
@@ -11290,7 +11516,7 @@ function applyBackupData(data){
   if (!data) return;
   function has(k){ return Object.prototype.hasOwnProperty.call(data, k); }
   if (Array.isArray(data.custom)) store.custom = data.custom.filter(Boolean).map(sanitizeExamForStore);
-  if (data.records && typeof data.records === 'object') store.records = data.records;
+  if (data.records && typeof data.records === 'object' && !Array.isArray(data.records)) store.records = data.records;
   if (Array.isArray(data.wrongs)) store.wrongs = new Set(data.wrongs);
   if (Array.isArray(data.favs)) store.favs = new Set(data.favs);
   if (has('sessions') || has('session')) {
@@ -11305,18 +11531,41 @@ function applyBackupData(data){
     store.session = has('session') && data.session ? cleanStoredSession(data.session) : null;
   }
   if (Array.isArray(data.history)) store.history = data.history.filter(Boolean).map(sanitizeHistoryItemForStore);
-  if (data.settings && typeof data.settings === 'object') store.settings = data.settings;
+  if (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)) {
+    var mergedSettings = {};
+    Object.keys(store.settings || {}).forEach(function(k){ mergedSettings[k] = store.settings[k]; });
+    Object.keys(data.settings).forEach(function(k){ if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') mergedSettings[k] = data.settings[k]; });
+    if (data.settings.onboardingDone === undefined) mergedSettings.onboardingDone = true;
+    store.settings = mergedSettings;
+  }
   if (store.settings.historyImages !== true) stripHistoryImages(store.history);
-  if (data.recite && typeof data.recite === 'object') store.recite = data.recite;
-  if (data.review && typeof data.review === 'object') store.review = data.review;
-  if (data.notes && typeof data.notes === 'object') store.notes = data.notes;
-  if (data.daily && typeof data.daily === 'object') store.daily = data.daily;
-  if (data.drawings && typeof data.drawings === 'object') store.drawings = data.drawings;
-  if (data.aiExplains && typeof data.aiExplains === 'object') store.aiExplains = data.aiExplains;
+  if (data.recite && typeof data.recite === 'object' && !Array.isArray(data.recite)) store.recite = data.recite;
+  if (data.review && typeof data.review === 'object' && !Array.isArray(data.review)) store.review = data.review;
+  if (data.notes && typeof data.notes === 'object' && !Array.isArray(data.notes)) store.notes = data.notes;
+  if (data.daily && typeof data.daily === 'object' && !Array.isArray(data.daily)) store.daily = data.daily;
+  if (data.drawings && typeof data.drawings === 'object' && !Array.isArray(data.drawings)) store.drawings = data.drawings;
+  if (data.aiExplains && typeof data.aiExplains === 'object' && !Array.isArray(data.aiExplains)) store.aiExplains = data.aiExplains;
+  try {
+    var bSeen = {}, bNewRecs = {};
+    Object.keys(store.records || {}).forEach(function(rk){ bNewRecs[rk] = store.records[rk]; });
+    (store.custom || []).forEach(function(ex){
+      (ex.questions || []).forEach(function(q){
+        if (!q || !q.id) return;
+        var qid = String(q.id);
+        if (!bSeen[qid]) { bSeen[qid] = ex.id || true; return; }
+        if (bSeen[qid] === ex.id) return;
+        var nid = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        while (bSeen[nid] || bNewRecs[nid]) nid += 'x';
+        q.id = nid; bSeen[nid] = ex.id || true;
+        if (store.records && store.records[qid]) bNewRecs[nid] = store.records[qid];
+      });
+    });
+    store.records = bNewRecs;
+  } catch(eBq) {}
   normalizeExamDateSettings();
   normalizeWrongMeta();
   migrateDailyFromRecords();
-  if (data.ai && typeof data.ai === 'object') {
+  if (data.ai && typeof data.ai === 'object' && !Array.isArray(data.ai)) {
     var keepKey = (!data.ai.key && store.ai && store.ai.key) ? store.ai.key : String(data.ai.key || '');
     store.ai = {
       preset: String(data.ai.preset || ''),
@@ -11345,10 +11594,31 @@ function applyBackupData(data){
   render();
   window.scrollTo(0, 0);
 }
+function customDeleteImpact(ex){
+  var out = { records:0, wrongs:0, favs:0, notes:0, drawings:0, impactIds:{} };
+  if (!ex) return out;
+  var others = {};
+  (store.custom || []).forEach(function(e){
+    if (e && e.id !== ex.id) (e.questions || []).forEach(function(q){ if (q && q.id) others[q.id] = true; });
+  });
+  (ex.questions || []).forEach(function(q){
+    if (!q || !q.id || others[q.id]) return;
+    var id = q.id;
+    out.impactIds[id] = true;
+    if (store.records[id]) out.records++;
+    if (store.wrongs && store.wrongs.has(id)) out.wrongs++;
+    if (store.favs && store.favs.has(id)) out.favs++;
+    if (store.notes[id]) out.notes++;
+    if (store.drawings[id]) out.drawings++;
+  });
+  return out;
+}
 function removeCustom(id){
   var target = examOf(id);
   if (!target) return;
+  var imp = customDeleteImpact(target);
   (target.questions || []).forEach(function(q){
+    if (!imp.impactIds[q.id]) return;
     delete store.records[q.id];
     store.wrongs.delete(q.id);
     store.favs.delete(q.id);
@@ -11373,13 +11643,14 @@ function removeCustom(id){
   persist();
   render();
 }
-function submitExam(force){
+function submitExam(force, confirmedByUser){
   var sess = S.session;
-  if (!sess || sess.submitted) return;
+  if (!sess || sess.submitted || sess.mode === 'recite') return;
   var ex = sessionExam();
-  var un = ex.questions.filter(function(q){ return !isAnswered(q, sess); }).length;
-  if (un > 0 && !S.confirmSubmit && !force) {
+  if (!ex || !ex.questions) return;
+  if (!force && !confirmedByUser) {
     S.confirmSubmit = true;
+    S.sheet = false;
     render();
     return;
   }
@@ -11389,10 +11660,13 @@ function submitExam(force){
   sess.finishedAt = Date.now();
   ex.questions.forEach(function(q){
     var a = sess.answers[q.id];
+    if (!a) return;
     if (isObjective(q)) {
-      if (a && a.choice) setRecord(q, a.choice === q.answer, true);
-    } else if (a && a.self !== null) {
-      setRecord(q, a.self === 'right');
+      var alreadyCounted = sess.mode === 'practice' && (a.locked || a.recDone);
+      if (a.choice && !alreadyCounted) { setRecord(q, a.choice === q.answer, true); a.recDone = true; }
+    } else if (a.self === 'right' || a.self === 'wrong') {
+      if (!a.recDone) { setRecord(q, a.self === 'right', true); a.recDone = true; }
+      else setRecord(q, a.self === 'right', false);
     }
   });
   saveHistory(sess, ex);
@@ -11458,6 +11732,7 @@ function handleMainClick(e){
   }
   if (act === 'setup-exit-confirm') {
     restoreSetupOriginal();
+    store.settings.onboardingDone = true;
     store.settings.setupDone = true;
     delete store.settings.setupDraft;
     S.setupDraft = null;
@@ -11592,6 +11867,7 @@ function handleMainClick(e){
     store.settings.theme = ed.theme || 'auto';
     store.settings.fontSize = ed.fontSize || 'standard';
     store.settings.dailyGoal = goalVal;
+    store.settings.onboardingDone = true;
     store.settings.setupDone = true;
     delete store.settings.setupDraft;
     S.storageError = false;
@@ -11735,6 +12011,18 @@ function handleMainClick(e){
   if (act === 'onboard-import') { finishOnboarding('import'); return; }
   if (act === 'onboard-ai-config') { finishOnboarding('ai-config'); return; }
   if (act === 'onboard-guide') { finishOnboarding('guide'); return; }
+  if (act === 'set-refresh-rate') {
+    var targetHz = parseInt(el.dataset.hz || '0', 10) || 0;
+    if (targetHz < 30 || targetHz > 240) targetHz = 0;
+    store.settings.refreshRate = targetHz;
+    if (window.AndroidApp && typeof window.AndroidApp.setRefreshRate === 'function') {
+      try { window.AndroidApp.setRefreshRate(targetHz); } catch(eSr) {}
+    }
+    persist();
+    appToast(targetHz > 0 ? ('已强制锁定 ' + targetHz + 'Hz，全 App 生效') : '已恢复跟随系统帧率');
+    render();
+    return;
+  }
   if (act === 'toggle-low-memory') {
     store.settings.lowMemory = !(store.settings.lowMemory !== false);
     persist();
@@ -11828,7 +12116,16 @@ function handleMainClick(e){
     return;
   }
   if (act === 'pick-mode') {
+    if (S.session) rememberSession(S.session);
     S.mode = el.dataset.mode;
+    var modeSess = findExamModeSession(S.examId, S.mode);
+    S.session = modeSess || null;
+    if (modeSess) {
+      var mb = modeSess.paper || examOf(modeSess.examId);
+      S.idx = mb && mb.questions ? Math.min(modeSess.idx || 0, Math.max(0, mb.questions.length - 1)) : 0;
+    } else {
+      S.idx = 0;
+    }
     S.confirmStart = false;
     persist();
     if (S.screen === 'home') { render(); }
@@ -11897,12 +12194,26 @@ function handleMainClick(e){
       c.sourceNum = it.originalNum;
       return c;
     });
-    startPaperSession({ id:'daily' + Date.now().toString(36), title:'今日复习（' + dueCopies.length + '题）', questions:dueCopies, custom:true, returnTo:'home' }, 'practice');
+    startPaperSession({ id:'daily' + Date.now().toString(36), title:'今日复习（' + dueCopies.length + '题）', questions:dueCopies, custom:true, returnTo:'home', dailyReview:true }, 'practice');
     return;
   }
   if (act === 'start-filter') {
     S.confirmStart = false;
     startFilteredPaper();
+    return;
+  }
+  if (act === 'open-restore') {
+    S.screen = 'import'; S.confirmDeleteId = ''; S.sheet = false; S.storageInfoOpen = false;
+    render(); window.scrollTo(0, 0);
+    setTimeout(function(){ try { var bc = document.getElementById('backupRestoreCard'); if (bc && bc.scrollIntoView) bc.scrollIntoView({ block:'start', behavior:'auto' }); } catch(e) {} }, 80);
+    return;
+  }
+  if (act === 'review-empty') {
+    if (typeof appToast === 'function') appToast('当前没有到期的复习题，已打开学习页；可到错题本选择错题重练');
+    S.screen = 'learn'; S.sheet = false; render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'export-raw-store') {
+    try { if (window.__rawStoreForRescue) downloadText('千题渡原始数据留档.txt', String(window.__rawStoreForRescue), function(){}); } catch(e) {}
     return;
   }
   if (act === 'open-tools') { S.toolsSheet = true; render(); return; }
@@ -11951,11 +12262,23 @@ function handleMainClick(e){
     return;
   }
   if (act === 'start' || act === 'start-exam') {
+    var forceNewStart = !!(el.dataset && el.dataset.new === '1');
     if (act === 'start-exam' && el.dataset.id && el.dataset.id !== S.examId) attachExamSession(el.dataset.id);
     if (pendingAnswerCount(examOf(S.examId))) {
       S.confirmStart = false;
       S.homeStartDialog = 'pending';
       render();
+      return;
+    }
+    if (forceNewStart) {
+      var existUn = (S.session && !S.session.submitted) ? S.session : findCurrentExamSession();
+      S.confirmStart = false;
+      if (existUn && (existUn.paper || examOf(existUn.examId))) {
+        S.homeStartDialog = 'overwrite';
+        render();
+      } else {
+        startHomeSession(true);
+      }
       return;
     }
     if (!canOverwrite(modeVerb(S.mode))) return;
@@ -11975,13 +12298,13 @@ function handleMainClick(e){
   }
   if (act === 'home-start-confirm') {
     S.homeStartDialog = '';
-    startHomeSession();
+    startHomeSession(true);
     return;
   }
   if (act === 'resume') {
     S.homeStartDialog = '';
     var saved = el.dataset.key ? (store.sessions && store.sessions[el.dataset.key]) : null;
-    if (!saved) saved = currentHomeSession() || S.session || store.session;
+    if (!saved) saved = el.dataset.key ? currentHomeSession() : (currentHomeSession() || findCurrentExamSession(S.mode));
     if (!saved) return;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
     var srex = saved.paper || examOf(saved.examId);
@@ -12003,6 +12326,7 @@ function handleMainClick(e){
     S.screen = 'home'; S.sheet = false; S.toolsSheet = false; S.aiPresetOpen = false; S.examPickerOpen = false; S.examPickerSearch = ''; persist(); render(); window.scrollTo(0, 0); return;
   }
   if (act === 'screen') {
+    if (el.dataset && el.dataset.screen === 'ai-config') S.aiConfigFrom = S.screen;
     if (document.documentElement && document.documentElement.classList.contains('vt-theme')) cleanupThemeVT(__activeThemeVT);
     if (S.screen === 'guide') { store.settings.guideSeen = true; persist(); }
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
@@ -12021,6 +12345,15 @@ function handleMainClick(e){
     S.examPickerSearch = '';
     render();
     window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'settings-jump') {
+    var jumpT = el.dataset.target || '';
+    var jumpEl = jumpT && document.getElementById ? document.getElementById(jumpT) : null;
+    if (jumpEl) {
+      var jy = jumpEl.getBoundingClientRect().top + (window.scrollY || 0) - 12;
+      window.scrollTo(0, Math.max(0, jy));
+    }
     return;
   }
   if (act === 'more-list') {
@@ -12043,7 +12376,7 @@ function handleMainClick(e){
   if (act === 'delete-session') {
     var dsKey = el.dataset.key || '';
     var ds = dsKey ? (store.sessions && store.sessions[dsKey]) : null;
-    if (!ds) ds = S.session || store.session;
+    if (!ds) ds = dsKey ? null : findCurrentExamSession(S.mode);
     if (!ds) return;
     var dsConfirmKey = dsKey || sessionKeyFor(ds);
     if (S.confirmDeleteSession !== dsConfirmKey) { S.confirmDeleteSession = dsConfirmKey; render(); return; }
@@ -12505,6 +12838,7 @@ function handleMainClick(e){
     if (sess.mode === 'practice') {
       judgeOk = ma.choice === mq.answer;
       setRecord(mq, judgeOk);
+      ma.recDone = true;
       S.judgePulse = true;
       lgHaptic(judgeOk ? 'correct' : 'wrong', true);
     }
@@ -12528,6 +12862,7 @@ function handleMainClick(e){
     /* 自评可以反复改，但只有第一次自评算一次新的作答；
        反复点“答对/答错”不应把当天答题数和热力图越点越高。 */
     setRecord(sq, a3.self === 'right', firstSelf);
+    a3.recDone = true;
     if (sess.submitted) refreshHistory(sess, ex);
     persist();
     if (S.screen === 'quiz') refreshQuizAnswer(); else render();
@@ -12540,6 +12875,7 @@ function handleMainClick(e){
   if (act === 'jump') {
     S.confirmSubmit = false;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    commitPracticeChoice(ex.questions[S.idx], sess);
     S.idx = parseInt(el.dataset.idx, 10);
     sess.idx = S.idx;
     S.sheet = false;
@@ -12556,15 +12892,24 @@ function handleMainClick(e){
   if (act === 'prev') {
     S.confirmSubmit = false;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    commitPracticeChoice(ex.questions[S.idx], sess);
     if (S.idx > 0) { S.idx--; sess.idx = S.idx; persist(); refreshQuizPage(); window.scrollTo(0, 0); }
     return;
   }
   if (act === 'next') {
     S.confirmSubmit = false;
     S.noteEditingId = ''; S.drawEditingId = ''; S.drawUndo = [];
+    commitPracticeChoice(ex.questions[S.idx], sess);
     if ((sess.mode === 'practice' || sess.mode === 'recite') && S.idx === ex.questions.length - 1) {
       var redoReturn = sess.returnTo || 'home';
-      saveHistory(sess, ex);
+      if (sess.mode === 'recite') {
+        var kn = 0, wk = 0;
+        ex.questions.forEach(function(qq){ var mk = store.recite[qq.id]; if (mk === 'known') kn++; else if (mk === 'weak') wk++; });
+        if (typeof appToast === 'function') appToast('本轮背题完成：已掌握 ' + kn + ' 题，待加强 ' + wk + ' 题');
+      } else {
+        sess.submitted = true; sess.finishedAt = Date.now();
+        saveHistory(sess, ex);
+      }
       forgetSession(sess);
       S.confirmSubmit = false;
       S.screen = redoReturn; S.sheet = false; persist(); render(); window.scrollTo(0, 0); return;
@@ -12574,6 +12919,8 @@ function handleMainClick(e){
     }
     return;
   }
+  if (act === 'submit-cancel') { S.confirmSubmit = false; render(); return; }
+  if (act === 'submit-confirm') { submitExam(false, true); return; }
   if (act === 'submit') { submitExam(); return; }
 
 
@@ -12624,7 +12971,7 @@ document.getElementById('app').addEventListener('input', function(e){
   if (ta.dataset.filterTitle !== undefined) { S.filterTitle = ta.value; S.filterMsg = ''; return; }
   if (ta.dataset.filterCountCustom !== undefined) {
     ensureFilterState();
-    S.filter.customCount = Math.max(1, Math.min(999, parseInt(ta.value, 10) || 20));
+    S.filter.customCount = numInputVal(ta.value, 20, 1, 999);
     S.confirmStart = false;
     S.filterMsg = '';
     return;
@@ -12636,11 +12983,11 @@ document.getElementById('app').addEventListener('input', function(e){
   if (ta.dataset.aiModel !== undefined) { store.ai.model = ta.value; S.ai.testMsg = ''; S.ai.testOk = false; clearAiConnMsgDom(); persistSoon(); return; }
   if (ta.dataset.aiKey !== undefined) { store.ai.key = ta.value; S.ai.testMsg = ''; S.ai.testOk = false; clearAiConnMsgDom(); persistSoon(); return; }
   if (ta.dataset.aiCount !== undefined) {
-    S.ai.counts[ta.dataset.aiCount] = Math.max(0, parseInt(ta.value, 10) || 0);
+    S.ai.counts[ta.dataset.aiCount] = numInputVal(ta.value, 0, 0, 200);
     return;
   }
   if (ta.dataset.examMinutes !== undefined) {
-    var ev = Math.max(1, Math.min(600, parseInt(ta.value, 10) || 30));
+    var ev = numInputVal(ta.value, 30, 1, 600);
     var emExam = examOf(S.examId);
     if (emExam) emExam.minutes = ev;
     if (!store.settings.examMinutesByExam) store.settings.examMinutesByExam = {};
@@ -12649,13 +12996,13 @@ document.getElementById('app').addEventListener('input', function(e){
     return;
   }
   if (ta.dataset.ocrFrom !== undefined) {
-    S.ocrFrom = Math.max(1, Math.min(500, parseInt(ta.value, 10) || 1));
+    S.ocrFrom = numInputVal(ta.value, 1, 1, 500);
     store.settings.ocrFrom = S.ocrFrom;
     persist();
     return;
   }
   if (ta.dataset.ocrTo !== undefined) {
-    S.ocrTo = Math.max(1, Math.min(500, parseInt(ta.value, 10) || 10));
+    S.ocrTo = numInputVal(ta.value, 10, 1, 500);
     store.settings.ocrTo = S.ocrTo;
     persist();
     return;
@@ -12724,7 +13071,7 @@ document.getElementById('app').addEventListener('change', function(e){
   }
   if (inp && inp.matches && inp.matches('[data-exam-minutes]')) {
     var curExam = examOf(S.examId);
-    var v = Math.max(1, Math.min(600, parseInt(inp.value, 10) || 30));
+    var v = numInputVal(inp.value, 30, 1, 600);
     if (curExam) curExam.minutes = v;
     if (!store.settings.examMinutesByExam) store.settings.examMinutesByExam = {};
     store.settings.examMinutesByExam[S.examId] = v;
@@ -13399,6 +13746,7 @@ function hideUpdateNotice(){
     if (el && el.id === 'updateNoticeOverlay' && el.parentNode) {
       el.parentNode.removeChild(el);
       try { document.body.classList.remove('update-open'); } catch(e) {}
+      try { setupFocusTrap(); } catch(eFT) {}
       return true;
     }
     return false;
@@ -13414,7 +13762,7 @@ function updateNoticeHtml(info){
   var subtitle = kind === 'available'
     ? '千题渡 · 版本更新'
     : (kind === 'latest'
-      ? ('千题渡 · 当前版本 ' + (currentVersion || '未知'))
+      ? '千题渡'
       : (kind === 'error' ? '千题渡 · 网络或更新服务异常' : '千题渡 · 更新提示'));
   var cls = kind === 'latest' ? ' ok' : (kind === 'error' ? ' err' : '');
   var versions = '';
@@ -13424,8 +13772,6 @@ function updateNoticeHtml(info){
       '<span class="update-arrow" aria-hidden="true">→</span>' +
       '<span class="update-ver latest">最新版本 <b>' + esc(latestVersion || '新版本') + '</b></span>' +
     '</div>';
-  } else if (kind === 'latest' && currentVersion) {
-    versions = '<div class="update-versions"><span class="update-ver">当前版本 <b>' + esc(currentVersion) + '</b></span></div>';
   }
   var body = '';
   if (kind === 'available') {
@@ -13436,6 +13782,9 @@ function updateNoticeHtml(info){
       (Number(info.size) > 0 ? '安装包大小：' + fmtBytes(Number(info.size)) + '<br>' : '') +
       '下载时 App 内会显示进度和百分比；允许通知后，通知栏也会显示后台下载进度。<br>' +
       '下载完成后会校验版本和签名；题库、做题记录和 API Key 不会丢失。</div>';
+  } else if (kind === 'latest') {
+    var latestMsg = currentVersion ? ('当前版本 ' + currentVersion + ' 已是最新，无需更新。') : (String(info.message || '').trim() || '当前已是最新版本，无需更新。');
+    body = '<div class="update-message">' + esc(latestMsg) + '</div>';
   } else {
     body = '<div class="update-message">' + esc(String(info.message || '')) + '</div>';
   }
@@ -13528,6 +13877,7 @@ function showUpdateNotice(info){
   });
   document.body.appendChild(overlay);
   document.body.classList.add('update-open');
+  try { setupFocusTrap(); } catch(eFT) {}
 }
 var updateProgressTimer = null;
 var updateProgressDismissed = false;
@@ -13616,6 +13966,15 @@ function startUpdateProgressPolling(){
   updateProgressTimer = setInterval(refreshUpdateProgress, 650);
 }
 window.__onUpdateEvent = function(info){ showUpdateNotice(info); return true; };
+if (document.addEventListener) {
+  document.addEventListener('keydown', function(e){
+    try {
+      if (!e || e.key !== 'Escape') return;
+      if (document.getElementById('updateNoticeOverlay')) { e.preventDefault(); hideUpdateNotice(); return; }
+      if (S.confirmSubmit && !lgFocusTrap.active) { e.preventDefault(); S.confirmSubmit = false; render(); }
+    } catch(err) {}
+  });
+}
 window.__androidBack = function(){
   try {
     if (hideUpdateNotice()) return true;
@@ -13645,8 +14004,9 @@ window.__androidBack = function(){
       render();
       return true;
     }
-    if (S.screen === 'review' && (Number(S.reviewIdx) || 0) > 0) {
-      S.reviewIdx = (Number(S.reviewIdx) || 0) - 1;
+    if (S.screen === 'review') {
+      S.reviewIdx = 0; S.reviewZoom = 1; S.sheet = false;
+      S.screen = (S.session && S.session.answers) ? 'result' : 'home';
       render();
       window.scrollTo(0, 0);
       return true;
@@ -13695,7 +14055,7 @@ window.__androidBack = function(){
     }
     if (S.screen === 'preview') { cancelPreview(); return true; }
     if (S.screen === 'ai-config') {
-      S.screen = 'settings';
+      S.screen = aiConfigBackTarget();
       render();
       window.scrollTo(0, 0);
       return true;
