@@ -2778,7 +2778,7 @@ body.dark{--ph-trk:#364B44}
 }
 
 /* 3) 全屏透明批注层：直接在题目上圈画，完成后笔迹仍保留，不弹窗不遮挡 */
-#inkLayer{display:none;position:absolute;left:0;top:0;z-index:70;background:transparent;touch-action:auto;pointer-events:none;cursor:default}
+#inkLayer{display:none;position:absolute;left:0;top:0;z-index:19;background:transparent;touch-action:auto;pointer-events:none;cursor:default}
 #inkLayer.show{display:block}
 #inkLayer.editing{pointer-events:auto;cursor:none;touch-action:none}
 #inkCursor{display:none;position:fixed;left:0;top:0;z-index:130;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:rgba(229,72,77,.45);border:1px solid #e5484d;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none;transform:translate3d(-100px,-100px,0)}
@@ -3771,6 +3771,11 @@ body.dark .pb-chip.on{color:#0F2522}
 .pb-major-card .mc-num{font-size:12.5px;color:var(--pt-primary);font-weight:700}
 .pb-major-card .mc-sub{font-size:11px;color:var(--pt-text3);line-height:1.4}
 .pb-major-card .mc-dl{display:inline-block;margin-top:2px;font-size:10.5px;color:var(--pt-success);background:var(--pt-success-tint);border-radius:6px;padding:1px 6px;align-self:flex-start;font-style:normal}
+.pb-course-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pb-course-card{text-align:left;background:var(--pt-surface1);border:1px solid var(--pt-border);border-left:3px solid var(--pt-primary);border-radius:14px;padding:11px 12px;cursor:pointer;box-shadow:var(--pt-shadow);display:flex;flex-direction:column;gap:4px;min-height:76px;color:var(--pt-text1)}
+.pb-course-card b{font-size:13.5px;line-height:1.35;font-weight:700;color:var(--pt-text1)}
+.pb-course-card .cc-num{font-size:12px;color:var(--pt-primary);font-weight:700}
+.pb-course-card .cc-sub{font-size:10.5px;color:var(--pt-text3);line-height:1.4}
 .pb-back-row{display:flex;align-items:center;gap:10px;margin:2px 0 8px;flex-wrap:wrap}
 .pb-back{border:1px solid var(--pt-border);background:var(--pt-surface1);color:var(--pt-text1);border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer}
 .pb-back-row h2{margin:0;font-size:18px;color:var(--pt-text1)}
@@ -7008,9 +7013,49 @@ function inkViewQid(){
   var btn = document.querySelector('.qmeta .handbtn') || document.querySelector('.review-head .handbtn');
   return (btn && btn.dataset && btn.dataset.id) || '';
 }
+function inkOverlayBlocking(){
+  try {
+    return !!(document.querySelector('#app .overlay') ||
+      document.querySelector('#app .pb-modal-mask') ||
+      document.querySelector('#app .changelog-overlay') ||
+      anyOverlayOpen());
+  } catch(e) { return false; }
+}
+function inkShiftBelow(boundary, delta){
+  if (!delta || !store.drawings) return;
+  var changed = false;
+  function shiftList(list){
+    var moved = false;
+    for (var i = 0; i < list.length; i++) {
+      var pts = list[i].points || [];
+      for (var j = 0; j < pts.length; j++) {
+        if (pts[j].y > boundary) { pts[j].y += delta; moved = true; }
+      }
+    }
+    return moved;
+  }
+  if (inkState.strokes.length && shiftList(inkState.strokes)) { inkSave(); changed = true; }
+  Object.keys(store.drawings).forEach(function(id){
+    if (id === inkState.qid) return;
+    var list = inkLoad(id);
+    if (shiftList(list)) { store.drawings[id] = JSON.stringify(list); changed = true; }
+  });
+  if (changed) {
+    if (inkState.qid && store.drawings[inkState.qid]) inkState.strokes = inkLoad(inkState.qid);
+    inkRedraw();
+    persistSoon();
+  }
+}
 function syncInkOverlay(){
   if (!inkCanvas) return;
+  var blocked = inkOverlayBlocking();
   var editing = !!S.drawEditingId;
+  if (blocked && editing) {
+    S.drawEditingId = ''; S.drawUndo = [];
+    var hb0 = document.querySelector('.qmeta .handbtn');
+    if (hb0) hb0.classList.remove('on');
+    editing = false;
+  }
   var qid = editing ? S.drawEditingId : inkViewQid();
   if (qid !== inkState.qid || (qid && !inkState.loaded)) {
     inkState.qid = qid;
@@ -7018,13 +7063,14 @@ function syncInkOverlay(){
     inkState.loaded = true;
   }
   inkState.active = null;
-  inkState.visible = editing;
-  var show = editing || inkState.strokes.length > 0;
+  inkState.visible = editing && !blocked;
+  var show = !blocked && (editing || inkState.strokes.length > 0);
   inkCanvas.classList.toggle('show', show);
-  inkCanvas.classList.toggle('editing', editing);
-  inkBar.classList.toggle('on', editing);
+  inkCanvas.classList.toggle('editing', inkState.visible);
+  inkBar.classList.toggle('on', inkState.visible);
   inkFoldBtn.classList.remove('on');
-  if (!editing) { inkCursor.classList.remove('on'); if (show) inkResize(); return; }
+  if (!show) { inkCursor.classList.remove('on'); return; }
+  inkCursor.classList.remove('on');
   inkResize();
 }
 (function(){
@@ -7114,7 +7160,7 @@ function syncInkOverlay(){
   inkFoldBtn.addEventListener('click', function(){
     inkBar.classList.add('on'); inkFoldBtn.classList.remove('on');
   });
-  window.addEventListener('resize', function(){ if (inkState.visible) inkResize(); });
+  window.addEventListener('resize', function(){ if (inkCanvas && inkCanvas.classList.contains('show')) inkResize(); });
   window.addEventListener('scroll', function(){
     if (!inkCanvas || !inkCanvas.classList.contains('show')) return;
     var appEl = document.getElementById('app');
@@ -12069,12 +12115,24 @@ function handleMainClick(e){
     return;
   }
   if (act === 'stem-fold') {
-    S.stemOpen = !S.stemOpen;
     var stemBox = el.closest ? el.closest('.stem-parts') : null;
+    var foldItems = stemBox ? stemBox.querySelectorAll('.stem-item') : null;
+    var sy0 = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var appEl0 = document.getElementById('app');
+    var docH0 = Math.max(appEl0 ? appEl0.scrollHeight : 0, document.documentElement.scrollHeight || 0);
+    var boundary = 0;
+    if (foldItems && foldItems.length > 3) {
+      boundary = S.stemOpen
+        ? (foldItems[3].getBoundingClientRect().top + sy0)
+        : (el.getBoundingClientRect().top + sy0);
+    }
+    S.stemOpen = !S.stemOpen;
     if (stemBox) {
       stemBox.classList.toggle('is-open', S.stemOpen);
-      el.textContent = S.stemOpen ? '收起小问' : ('展开全部 ' + stemBox.querySelectorAll('.stem-item').length + ' 小问');
+      el.textContent = S.stemOpen ? '收起小问' : ('展开全部 ' + foldItems.length + ' 小问');
     }
+    var docH1 = Math.max(appEl0 ? appEl0.scrollHeight : 0, document.documentElement.scrollHeight || 0);
+    if (boundary && docH1 !== docH0) inkShiftBelow(boundary, docH1 - docH0);
     setTimeout(inkResize, 0);
     return;
   }
@@ -14107,6 +14165,71 @@ var APP_CHANGELOG_BUILTIN = [
   {
     "version": "",
     "versionCode": 0,
+    "date": "2026-12-29",
+    "title": "试卷库分类改版、笔迹遮挡修复与鸿蒙公告同步",
+    "items": [
+      "试卷库改为「专业 → 课程 → 四档难度」浏览：30 个专业、201 个专业-课程条目、132 门课程，每门课配齐基础/中等/高等/专升本，配套 5200 套模拟练习卷",
+      "修复画笔笔迹遮挡答题卡：降低批注画布层级，打开弹窗时自动退出画笔并隐藏画布，关闭后原样恢复；展开/收起全部小问时笔迹随内容平移",
+      "修复鸿蒙端更新公告不刷新：公告同步改走原生安全下载通道（与试卷库同源），并同步更新内置公告，断网时也能看到最新版本说明"
+    ]
+  },
+  {
+    "version": "1.0.34",
+    "versionCode": 0,
+    "date": "2026-12-28",
+    "title": "修复鸿蒙平板试卷库打不开",
+    "items": [
+      "试卷库改走 App 原生安全下载通道（复用 OkHttp 与防 DNS 污染解析），彻底修复鸿蒙平板因 WebView 跨域限制导致的 Failed to fetch",
+      "原生下载受限的 URL 严格限定为 qiantidu-exams 试卷仓库地址；无原生桥环境自动回退网页直连，三线路自动切换",
+      "缩短单线路超时等待时间，网络不通时更快切换备用线路；修正加载失败提示中的重复文案"
+    ]
+  },
+  {
+    "version": "1.0.33",
+    "versionCode": 0,
+    "date": "2026-12-28",
+    "title": "新增在线试卷库（30 个专业 5000 套模拟卷）",
+    "items": [
+      "底部新增第 6 个 Tab「试卷库」，30 个中文专业文件夹式浏览，支持按院校、基础/提高/冲刺筛选与搜索",
+      "支持单套下载和多选批量下载，下载后永久离线可用，可直接练习/考试/背题，并自动收入题库；已下载试卷可一键清理",
+      "试卷库联网域名已加入 CSP 白名单；未改存储结构，原有题库、错题与做题记录完全不受影响"
+    ]
+  },
+  {
+    "version": "1.0.32",
+    "versionCode": 0,
+    "date": "2026-12-28",
+    "title": "批注滚动贴字与展开状态修复",
+    "items": [
+      "笔迹统一按题目文档坐标保存，画布随页面滚动与内容高度自动重绘，滚动后笔迹不再滑离原字",
+      "展开全部小问的状态不再因开/关画笔重置；点铅笔、点完成只更新批注状态，不重绘题卡、不重置滚动位置"
+    ]
+  },
+  {
+    "version": "1.0.31",
+    "versionCode": 0,
+    "date": "2026-12-28",
+    "title": "填空题与长题干排版升级",
+    "items": [
+      "填空题按题干空位自动生成编号输入框，点击空位直达输入框，输入内容实时回填题干，查看参考答案逐空对照",
+      "长题干自动按 (1)(2)… 分条编号，内联选项排成紧凑卡片；超过 4 条默认折叠，可一键展开/收起",
+      "修正填空题提示为「填空题 · 按空依次填写」，新增「按空填写 / 你的答案」分区标题",
+      "平板横屏（≥840px）题干区独立滚动、答题区常驻首屏，右侧答题卡可收起/展开"
+    ]
+  },
+  {
+    "version": "1.0.30",
+    "versionCode": 0,
+    "date": "2026-12-28",
+    "title": "题目直接圈画",
+    "items": [
+      "画笔改为直接在题目上圈画，移除手写草稿弹窗，不遮挡题干与选项",
+      "点完成后笔迹保留在题目上，不影响作答与切题，按题自动保存"
+    ]
+  },
+  {
+    "version": "",
+    "versionCode": 0,
     "date": "2026-12-27",
     "title": "练习切题不自动判分 + 新增更新公告",
     "items": [
@@ -14198,14 +14321,37 @@ function fetchChangelogJson(cb, force){
     return;
   }
   var urls = changelogFetchUrls();
-  var idx = 0;
+  var wIdx = 0, nativeTried = false;
   function tryNext(){
-    if (idx >= urls.length || idx >= 4) {
+    if (!nativeTried && typeof pbFetchWithFallback === 'function') {
+      nativeTried = true;
+      var nDone = false;
+      var nTimer = setTimeout(function(){ if (!nDone) { nDone = true; tryNext(); } }, 7000);
+      pbFetchWithFallback('changelog.json', 6000).then(function(d){
+        if (nDone) return;
+        nDone = true; clearTimeout(nTimer);
+        var list = (d && Array.isArray(d.releases)) ? d.releases : null;
+        if (list && list.length) {
+          changelogCache.releases = list;
+          changelogCache.fetchedAt = Date.now();
+          changelogCache.error = '';
+          cb(list, 'paper-channel');
+        } else {
+          tryNext();
+        }
+      }).catch(function(){
+        if (nDone) return;
+        nDone = true; clearTimeout(nTimer);
+        tryNext();
+      });
+      return;
+    }
+    if (wIdx >= urls.length || wIdx >= 4) {
       changelogCache.error = 'fetch-failed';
       cb(null, '');
       return;
     }
-    var u = urls[idx++];
+    var u = urls[wIdx++];
     var done = false;
     var timer = null;
     function finish(list){
@@ -14690,7 +14836,8 @@ window.__androidBack = function(){
     if (S.screen === 'pbank') {
       if (S.pbConfirmDelete) { S.pbConfirmDelete = ''; render(); return true; }
       if (S.pbMulti) { S.pbMulti = false; S.pbSelected = {}; render(); return true; }
-      if (S.pbMajor) { S.pbMajor = ''; S.pbLimit = 40; S.pbSearch = ''; render(); window.scrollTo(0, 0); return true; }
+      if (S.pbCourse) { S.pbCourse = ''; S.pbTag = '全部'; S.pbLimit = 40; S.pbSearch = ''; render(); window.scrollTo(0, 0); return true; }
+      if (S.pbMajor) { S.pbMajor = ''; S.pbCourse = ''; S.pbLimit = 40; S.pbSearch = ''; render(); window.scrollTo(0, 0); return true; }
       S.screen = 'home'; render(); window.scrollTo(0, 0); return true;
     }
     if (S.screen === 'all-exams') {
@@ -14779,12 +14926,13 @@ function pbFetchWithFallback(rel, timeoutMs){
     });
   });
 }
-var PB = { items:null, majors:[], byMajor:{}, loading:false, error:'', loadedAt:0, dlBusy:{}, batch:null };
+var PB = { items:null, majors:[], byMajor:{}, courses:{}, byCourse:{}, loading:false, error:'', loadedAt:0, dlBusy:{}, batch:null };
+var PB_TAGS = ['基础','中等','高等','专升本','提高','冲刺'];
 
 function pbEnsureS(){
   if (typeof S.pbMajor !== 'string') S.pbMajor = '';
+  if (typeof S.pbCourse !== 'string') S.pbCourse = '';
   if (typeof S.pbTag !== 'string') S.pbTag = '全部';
-  if (typeof S.pbSchool !== 'string') S.pbSchool = '全部';
   if (typeof S.pbSearch !== 'string') S.pbSearch = '';
   if (typeof S.pbOnlyDownloaded !== 'boolean') S.pbOnlyDownloaded = false;
   if (typeof S.pbLimit !== 'number') S.pbLimit = 40;
@@ -14874,26 +15022,42 @@ function pbLoadIndex(force){
   return pbFetchWithFallback('index.json', 12000).then(function(data){
     var arr = (data && Array.isArray(data.papers)) ? data.papers : (Array.isArray(data) ? data : null);
     if (!arr || !arr.length) throw new Error('试卷目录为空或格式不正确');
-    PB.items = []; PB.byMajor = {}; PB.majors = [];
-    var i, p, id, major, tag, m;
+    PB.items = []; PB.byMajor = {}; PB.majors = []; PB.courses = {}; PB.byCourse = {};
+    var i, p, id, prof, category, tag, course, ck, c, m;
     for (i = 0; i < arr.length; i++) {
       p = arr[i];
-      if (!p || !p.id || !p.url || !p.major) continue;
+      if (!p || !p.id || !p.url) continue;
       id = String(p.id);
-      major = String(p.major);
+      prof = String(p.profession || p.major || '');
+      if (!prof) continue;
+      category = String(p.major || '');
       tag = String(p.tag || '基础');
-      m = PB.byMajor[major];
+      course = String(p.course || '综合练习');
+      m = PB.byMajor[prof];
       if (!m) {
-        m = PB.byMajor[major] = { name:major, count:0, tags:{'基础':0,'提高':0,'冲刺':0}, schools:{}, items:[] };
+        m = PB.byMajor[prof] = { name:prof, count:0, tags:{}, categories:{}, courses:[], courseNames:{}, items:[] };
         PB.majors.push(m);
       }
-      var cleanTitle = String(p.title || (major + '试卷')).replace(/[（(]\s*\d+\s*题[)）]\s*$/, '');
-      var item = { id:id, title:cleanTitle, major:major, tag:tag, school:String(p.school || ''), count:Number(p.count) || 50, minutes:Number(p.minutes) || 90, url:String(p.url), sizeKB:Number(p.sizeKB) || 80 };
+      ck = prof + '||' + course;
+      c = PB.byCourse[ck];
+      if (!c) {
+        c = PB.byCourse[ck] = { key:ck, major:prof, name:course, count:0, tags:{}, items:[] };
+        PB.courses[prof] = PB.courses[prof] || [];
+        PB.courses[prof].push(c);
+      }
+      var cleanTitle = String(p.title || (prof + '试卷')).replace(/[（(]\s*\d+\s*题[)）]\s*$/, '');
+      var item = { id:id, title:cleanTitle, major:prof, profession:prof, category:category, course:course, tag:tag, count:Number(p.count) || 50, minutes:Number(p.minutes) || 90, url:String(p.url), sizeKB:Number(p.sizeKB) || 80 };
       PB.items.push(item);
       m.items.push(item);
-      m.count++;
-      if (m.tags[tag] !== undefined) m.tags[tag]++; else m.tags[tag] = 1;
-      if (item.school) m.schools[item.school] = true;
+      c.items.push(item);
+      m.count++; c.count++;
+      m.tags[tag] = (m.tags[tag] || 0) + 1;
+      c.tags[tag] = (c.tags[tag] || 0) + 1;
+      m.courseNames[course] = true;
+      if (category) m.categories[category] = true;
+    }
+    for (var mi = 0; mi < PB.majors.length; mi++) {
+      PB.courses[PB.majors[mi].name] = (PB.courses[PB.majors[mi].name] || []).sort(function(a, b){ return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
     }
     PB.majors.sort(function(a, b){ return b.count - a.count || (a.name < b.name ? -1 : 1); });
     PB.loadedAt = Date.now();
@@ -14914,15 +15078,16 @@ function pbSelectedCount(){
 
 function pbFilteredItems(){
   var dm = pbDownloadedMap(), q = S.pbSearch.trim().toLowerCase();
+  var c = S.pbCourse ? PB.byCourse[S.pbMajor + '||' + S.pbCourse] : null;
   var m = PB.byMajor[S.pbMajor];
-  var src = m ? m.items : [];
+  var src = c ? c.items : (m ? m.items : []);
   var out = [];
   for (var i = 0; i < src.length; i++) {
     var it = src[i];
     if (S.pbTag !== '全部' && it.tag !== S.pbTag) continue;
     if (S.pbOnlyDownloaded && !dm[it.id]) continue;
     if (q) {
-      var hay = (it.title + ' ' + it.id + ' ' + it.tag).toLowerCase();
+      var hay = (it.title + ' ' + it.id + ' ' + it.tag + ' ' + it.course + ' ' + it.major + ' ' + it.category).toLowerCase();
       if (hay.indexOf(q) < 0) continue;
     }
     out.push(it);
@@ -14944,6 +15109,7 @@ function pbConvertExam(raw, item){
   ex.custom = true;
   ex.pbankId = item.id;
   ex.pbankMajor = item.major;
+  ex.pbankCourse = item.course;
   ex.pbankTag = item.tag;
   if (!Number(ex.minutes) || ex.minutes < 1) ex.minutes = item.minutes || 90;
   return ex;
@@ -15058,6 +15224,8 @@ function pbRefreshListOnly(){
   if (area) area.innerHTML = pbListInnerHtml();
   var mArea = document.getElementById('pbMajorArea');
   if (mArea) mArea.innerHTML = pbMajorGridHtml();
+  var cArea = document.getElementById('pbCourseArea');
+  if (cArea && PB.byMajor[S.pbMajor]) cArea.innerHTML = pbCourseGridHtml(PB.byMajor[S.pbMajor]);
   var fArea = document.getElementById('pbFilteredCount');
   if (fArea) fArea.textContent = '符合条件 ' + pbFilteredItems().length + ' 套';
 }
@@ -15074,31 +15242,44 @@ function pbBodyHtml(){
   }
   var dm = pbDownloadedMap();
   var totalDl = Object.keys(dm).length;
+  var courseTotal = 0, catSet = {};
+  for (var ci = 0; ci < PB.majors.length; ci++) {
+    courseTotal += Object.keys(PB.majors[ci].courseNames || {}).length;
+    for (var csk in PB.majors[ci].categories) if (Object.prototype.hasOwnProperty.call(PB.majors[ci].categories, csk)) catSet[csk] = true;
+  }
+  var catTotal = Object.keys(catSet).length;
   var h = '<div class="pb-banner"><div class="pb-stats">' +
        '<div class="st"><b>' + PB.majors.length + '</b><span>专业分类</span></div>' +
+       '<div class="st"><b>' + courseTotal + '</b><span>专业课程</span></div>' +
        '<div class="st"><b>' + PB.items.length + '</b><span>试卷总数（套）</span></div>' +
        '<div class="st"><b>' + totalDl + '</b><span>本机已下载</span></div></div>' +
-       '<div class="pb-note">全部为按规划教材与海南专升本考纲原创的模拟练习卷（非官方真题），每套 50 题带答案与解析。下载一次永久离线可用，并自动收入「题库」。</div></div>';
+       '<div class="pb-note">按「专业 → 课程 → 难度」浏览，共 ' + PB.majors.length + ' 个专业、' + courseTotal + ' 门专业课程' + (catTotal ? '（' + catTotal + ' 个课程类别）' : '') + '。每门课配齐基础、中等、高等、专升本四档，全部为系统命题的模拟练习卷（非院校官方真题），每套 30 题带答案与解析。下载一次永久离线可用，并自动收入「题库」。</div></div>';
 
   if (!S.pbMajor) {
-    var schools = [['全部','全部院校'],['海南健康管理职业技术学院','海南健康管理职院'],['三亚护理职业学院','三亚护理职院']];
-    h += '<div class="pb-chips">' + schools.map(function(sc){
-      return '<button type="button" class="pb-chip' + (S.pbSchool === sc[0] ? ' on' : '') + '" data-pb-act="school" data-school="' + esc(sc[0]) + '">' + esc(sc[1]) + '</button>';
-    }).join('') + '</div>';
-    h += '<input type="search" class="pb-input" data-pb-input="search" value="' + esc(S.pbSearch) + '" placeholder="搜索专业，如：护理、药学、康复、助产…">';
+    h += '<input type="search" class="pb-input" data-pb-input="search" value="' + esc(S.pbSearch) + '" placeholder="搜索专业，如：护理、药学、健康大数据管理与服务…">';
     h += '<div id="pbMajorArea">' + pbMajorGridHtml() + '</div>';
     return h;
   }
 
   var major = PB.byMajor[S.pbMajor];
-  if (!major) { S.pbMajor = ''; return pbBodyHtml(); }
-  h += '<div class="pb-back-row"><button type="button" class="pb-back" data-pb-act="back-majors">‹ 专业列表</button><h2>' + esc(major.name) + '</h2><span class="pb-back-sub">共 ' + major.count + ' 套</span></div>';
-  var tags = ['全部','基础','提高','冲刺'];
+  if (!major) { S.pbMajor = ''; S.pbCourse = ''; return pbBodyHtml(); }
+  if (!S.pbCourse) {
+    h += '<div class="pb-back-row"><button type="button" class="pb-back" data-pb-act="back-majors">‹ 专业列表</button><h2>' + esc(major.name) + '</h2><span class="pb-back-sub">共 ' + Object.keys(major.courseNames || {}).length + ' 门课程 · ' + major.count + ' 套</span></div>';
+    h += '<input type="search" class="pb-input" data-pb-input="search" value="' + esc(S.pbSearch) + '" placeholder="搜索课程，如：大数据导论、计算机网络、实用英语…">';
+    h += '<div id="pbCourseArea">' + pbCourseGridHtml(major) + '</div>';
+    return h;
+  }
+  var course = PB.byCourse[S.pbMajor + '||' + S.pbCourse];
+  if (!course) { S.pbCourse = ''; return pbBodyHtml(); }
+  h += '<div class="pb-back-row"><button type="button" class="pb-back" data-pb-act="back-courses">‹ 课程列表</button><button type="button" class="pb-back" data-pb-act="back-majors">‹ 专业列表</button><h2>' + esc(course.name) + '</h2><span class="pb-back-sub">' + esc(major.name) + ' · 共 ' + course.count + ' 套</span></div>';
+  var tags = ['全部'];
+  for (var ti = 0; ti < PB_TAGS.length; ti++) if (course.tags[PB_TAGS[ti]] > 0) tags.push(PB_TAGS[ti]);
+  if (tags.length === 1) tags = ['全部','基础','中等','高等','专升本'];
   h += '<div class="pb-chips">' + tags.map(function(t){
-    var cnt = t === '全部' ? major.count : (major.tags[t] || 0);
+    var cnt = t === '全部' ? course.count : (course.tags[t] || 0);
     return '<button type="button" class="pb-chip' + (S.pbTag === t ? ' on' : '') + '" data-pb-act="tag" data-tag="' + esc(t) + '">' + esc(t) + ' ' + cnt + '</button>';
   }).join('') + '</div>';
-  h += '<input type="search" class="pb-input" data-pb-input="search" value="' + esc(S.pbSearch) + '" placeholder="搜索卷名或编号，如 001、基础卷…">';
+  h += '<input type="search" class="pb-input" data-pb-input="search" value="' + esc(S.pbSearch) + '" placeholder="搜索卷名或课程，如 基础、专升本…">';
   h += '<div class="pb-chips">' +
        '<button type="button" class="pb-chip' + (S.pbOnlyDownloaded ? ' on' : '') + '" data-pb-act="toggle-only-dl">只看已下载</button>' +
        '<button type="button" class="pb-chip' + (S.pbMulti ? ' on' : '') + '" data-pb-act="toggle-multi">多选批量下载</button>' +
@@ -15108,6 +15289,26 @@ function pbBodyHtml(){
   return h;
 }
 
+function pbCourseGridHtml(major){
+  var dm = pbDownloadedMap();
+  var list = PB.courses[major.name] || [];
+  var q = S.pbSearch.trim().toLowerCase();
+  var cards = '';
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    if (q && c.name.toLowerCase().indexOf(q) < 0) continue;
+    var dlCnt = 0;
+    for (var j = 0; j < c.items.length; j++) if (dm[c.items[j].id]) dlCnt++;
+    var lv = [];
+    for (var li = 0; li < PB_TAGS.length; li++) if (c.tags[PB_TAGS[li]] > 0) lv.push(PB_TAGS[li]);
+    cards += '<button type="button" class="pb-course-card" data-pb-act="open-course" data-course="' + esc(c.name) + '">' +
+             '<b>' + esc(c.name) + '</b><span class="cc-num">' + c.count + ' 套</span>' +
+             '<span class="cc-sub">' + esc(lv.join(' / ') || '模拟练习') + (dlCnt ? ' · 已下载 ' + dlCnt : '') + '</span></button>';
+  }
+  return '<div class="pb-sec-title"><span>选择课程文件夹</span><span>共 ' + list.length + ' 门课程</span></div>' +
+         (cards ? '<div class="pb-course-grid">' + cards + '</div>' : '<div class="pb-empty">没有找到匹配的课程，换个关键词试试。</div>');
+}
+
 function pbMajorGridHtml(){
   var dm = pbDownloadedMap();
   var h = '<div class="pb-sec-title"><span>选择专业文件夹</span><span>共 ' + PB.majors.length + ' 个专业</span></div>';
@@ -15115,18 +15316,14 @@ function pbMajorGridHtml(){
   var cards = '';
   for (var i = 0; i < PB.majors.length; i++) {
     var m = PB.majors[i];
-    if (S.pbSchool !== '全部') {
-      var matchSch = false;
-      for (var sk in m.schools) if (Object.prototype.hasOwnProperty.call(m.schools, sk) && sk.indexOf(S.pbSchool) >= 0) matchSch = true;
-      if (!matchSch) continue;
-    }
     if (q && m.name.toLowerCase().indexOf(q) < 0) continue;
     var dlCnt = 0;
     for (var j = 0; j < m.items.length; j++) if (dm[m.items[j].id]) dlCnt++;
-    var hasH = false, hasS = false; for (var sk2 in m.schools) { if (sk2.indexOf('海南健康管理') >= 0) hasH = true; if (sk2.indexOf('三亚护理') >= 0) hasS = true; } var schLabel = (hasH && hasS) ? '两校开设' : (hasH ? '健康管理职院' : '三亚护理职院');
+    var cats = Object.keys(m.categories || {});
+    var catLabel = cats.length ? cats.join(' / ') : '专业课程';
     cards += '<button type="button" class="pb-major-card" data-pb-act="open-major" data-major="' + esc(m.name) + '">' +
              '<b>' + esc(m.name) + '</b><span class="mc-num">' + m.count + ' 套</span>' +
-             '<span class="mc-sub">' + esc(schLabel) + ' · 基础/提高/冲刺</span>' +
+             '<span class="mc-sub">' + esc(catLabel) + ' · ' + Object.keys(m.courseNames || {}).length + ' 门课程</span>' +
              (dlCnt ? '<i class="mc-dl">已下载 ' + dlCnt + ' 套</i>' : '') + '</button>';
   }
   h += cards ? '<div class="pb-major-grid">' + cards + '</div>' : '<div class="pb-empty">没有找到匹配的专业，换个关键词试试。</div>';
@@ -15197,13 +15394,19 @@ function pbListInnerHtml(){
     pbEnsureS();
     var id = el.getAttribute('data-id') || '';
     if (act === 'reload') { pbLoadIndex(true); return; }
-    if (act === 'school') { S.pbSchool = el.getAttribute('data-school') || '全部'; render(); return; }
     if (act === 'open-major') {
       S.pbMajor = el.getAttribute('data-major') || '';
+      S.pbCourse = '';
       S.pbTag = '全部'; S.pbSearch = ''; S.pbLimit = 40; S.pbOnlyDownloaded = false; S.pbSelected = {};
       render(); window.scrollTo(0, 0); return;
     }
-    if (act === 'back-majors') { S.pbMajor = ''; S.pbLimit = 40; S.pbSearch = ''; S.pbSelected = {}; S.pbMulti = false; render(); window.scrollTo(0, 0); return; }
+    if (act === 'open-course') {
+      S.pbCourse = el.getAttribute('data-course') || '';
+      S.pbTag = '全部'; S.pbSearch = ''; S.pbLimit = 40; S.pbOnlyDownloaded = false; S.pbSelected = {};
+      render(); window.scrollTo(0, 0); return;
+    }
+    if (act === 'back-courses') { S.pbCourse = ''; S.pbTag = '全部'; S.pbLimit = 40; S.pbSearch = ''; S.pbSelected = {}; S.pbMulti = false; render(); window.scrollTo(0, 0); return; }
+    if (act === 'back-majors') { S.pbMajor = ''; S.pbCourse = ''; S.pbLimit = 40; S.pbSearch = ''; S.pbSelected = {}; S.pbMulti = false; render(); window.scrollTo(0, 0); return; }
     if (act === 'tag') { S.pbTag = el.getAttribute('data-tag') || '全部'; S.pbLimit = 40; render(); return; }
     if (act === 'toggle-only-dl') { S.pbOnlyDownloaded = !S.pbOnlyDownloaded; S.pbLimit = 40; render(); return; }
     if (act === 'toggle-multi') { S.pbMulti = !S.pbMulti; S.pbSelected = {}; render(); return; }
