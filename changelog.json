@@ -2,6 +2,17 @@
   "updatedAt": "2026-12-28",
   "releases": [
     {
+      "version": "1.0.34",
+      "versionCode": 0,
+      "date": "2026-12-28",
+      "title": "修复鸿蒙平板试卷库打不开",
+      "items": [
+        "试卷库改走 App 原生安全下载通道（复用 OkHttp 与防 DNS 污染解析），彻底修复鸿蒙平板因 WebView 跨域限制导致的 Failed to fetch",
+        "原生下载受限的 URL 严格限定为 qiantidu-exams 试卷仓库地址；无原生桥环境自动回退网页直连，三线路自动切换",
+        "缩短单线路超时等待时间，网络不通时更快切换备用线路；修正加载失败提示中的重复文案"
+      ]
+    },
+    {
       "version": "1.0.33",
       "versionCode": 0,
       "date": "2026-12-28",

@@ -536,6 +536,22 @@ public class MainActivity extends Activity {
             .callTimeout(12, TimeUnit.SECONDS)
             .build();
 
+    private static final OkHttpClient PAPER_CLIENT = new OkHttpClient.Builder()
+            .dns(AI_DNS)
+            .addNetworkInterceptor(AI_SSRF_GUARD)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .writeTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(14, TimeUnit.SECONDS)
+            .build();
+
+    private static boolean isAllowedPaperUrl(String raw) {
+        if (raw == null || raw.length() < 20 || raw.length() > 2048 || raw.indexOf("..") >= 0) return false;
+        return raw.startsWith("https://jlsjy.github.io/qiantidu-exams/")
+            || raw.startsWith("https://raw.githubusercontent.com/JLSJY/qiantidu-exams/main/")
+            || raw.startsWith("https://gh-proxy.com/https://raw.githubusercontent.com/JLSJY/qiantidu-exams/main/");
+    }
+
     static OkHttpClient updateDownloadClient() {
         return UPDATE_CLIENT.newBuilder()
                 .connectTimeout(12, TimeUnit.SECONDS)
@@ -3606,6 +3622,63 @@ boolean sendUpdateUi(final JSONObject event, final Runnable fallback) {
             }).start();
             return true;
         }
+
+        @JavascriptInterface
+        public boolean paperFetch(final String reqId, final String url) {
+            if (!callerTrusted()) return false;
+            if (reqId == null || !reqId.matches("[0-9]{1,12}")) return false;
+            if (!isAllowedPaperUrl(url)) return false;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int status = 0;
+                    String body = "";
+                    String error = "";
+                    try {
+                        Request req = new Request.Builder()
+                                .url(url)
+                                .header("Accept", "application/json")
+                                .header("User-Agent", "Qiantidu/1.0")
+                                .get()
+                                .build();
+                        try (Response resp = PAPER_CLIENT.newCall(req).execute()) {
+                            status = resp.code();
+                            ResponseBody rb = resp.body();
+                            body = rb == null ? "" : rb.string();
+                            if (body.length() > 8 * 1024 * 1024) {
+                                error = "试卷文件过大";
+                                body = "";
+                            } else if (status < 200 || status >= 300) {
+                                body = "";
+                            }
+                        }
+                    } catch (Exception e) {
+                        error = e.getMessage() == null ? "原生网络请求失败" : e.getMessage();
+                    }
+                    sendPaperResult(reqId, error.isEmpty() && status >= 200 && status < 300, status, body, error);
+                }
+            }).start();
+            return true;
+        }
+    }
+
+    private void sendPaperResult(final String reqId, final boolean ok, final int status, final String body, final String error) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (webView == null || isFinishing() || isDestroyed()) return;
+                    JSONObject obj = new JSONObject();
+                    obj.put("ok", ok);
+                    obj.put("status", status);
+                    obj.put("body", body == null ? "" : body);
+                    obj.put("error", error == null ? "" : error);
+                    String json = obj.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+                    String script = "window.__paperNativeDone && window.__paperNativeDone(\"" + reqId + "\"," + json + ")";
+                    webView.evaluateJavascript(script, null);
+                } catch (Exception ignored) { }
+            }
+        });
     }
 }
 EOF

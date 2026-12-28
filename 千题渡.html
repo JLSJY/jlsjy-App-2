@@ -14804,7 +14804,40 @@ function pbDownloadedMap(){
   return map;
 }
 
-function pbFetchJson(url, timeoutMs){
+var pbNativeSeq = 1;
+var pbNativePending = {};
+window.__paperNativeDone = function(reqId, payload){
+  var p = pbNativePending[reqId];
+  if (!p) return;
+  delete pbNativePending[reqId];
+  if (p.timer) clearTimeout(p.timer);
+  if (payload && payload.ok && payload.status >= 200 && payload.status < 300) {
+    try { p.resolve(JSON.parse(String(payload.body || ''))); }
+    catch (e) { p.reject(new Error('试卷数据解析失败')); }
+  } else {
+    p.reject(new Error((payload && payload.error) ? String(payload.error) : ('服务器返回 ' + (payload && payload.status ? payload.status : '错误'))));
+  }
+};
+function pbFetchNativeJson(url, timeoutMs){
+  return new Promise(function(resolve, reject){
+    var id = String(pbNativeSeq++);
+    var timer = setTimeout(function(){
+      if (pbNativePending[id]) { delete pbNativePending[id]; reject(new Error('原生下载超时')); }
+    }, timeoutMs || 20000);
+    pbNativePending[id] = { resolve:resolve, reject:reject, timer:timer };
+    try {
+      var accepted = window.AndroidApp.paperFetch(id, url);
+      if (accepted === false) {
+        clearTimeout(timer); delete pbNativePending[id];
+        reject(new Error('原生下载通道未受理'));
+      }
+    } catch (e) {
+      clearTimeout(timer); delete pbNativePending[id];
+      reject(e);
+    }
+  });
+}
+function pbFetchWebJson(url, timeoutMs){
   return new Promise(function(resolve, reject){
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = setTimeout(function(){ if (ctrl) { try { ctrl.abort(); } catch(e) {} } }, timeoutMs || 25000);
@@ -14823,13 +14856,22 @@ function pbFetchJson(url, timeoutMs){
     });
   });
 }
+function pbFetchJson(url, timeoutMs){
+  // App 内优先走原生 OkHttp 下载（不受鸿蒙 ArkWeb file:// 跨域限制与 DNS 污染影响），网页 fetch 作备用
+  if (window.AndroidApp && typeof window.AndroidApp.paperFetch === 'function') {
+    return pbFetchNativeJson(url, (timeoutMs || 12000) + 4000).catch(function(nativeErr){
+      return pbFetchWebJson(url, 8000).catch(function(){ throw nativeErr; });
+    });
+  }
+  return pbFetchWebJson(url, timeoutMs);
+}
 
 function pbLoadIndex(force){
   if (PB.loading) return Promise.resolve();
   if (PB.items && !force) { if (S.screen === 'pbank') render(); return Promise.resolve(); }
   PB.loading = true; PB.error = '';
   if (S.screen === 'pbank') render();
-  return pbFetchWithFallback('index.json', 30000).then(function(data){
+  return pbFetchWithFallback('index.json', 12000).then(function(data){
     var arr = (data && Array.isArray(data.papers)) ? data.papers : (Array.isArray(data) ? data : null);
     if (!arr || !arr.length) throw new Error('试卷目录为空或格式不正确');
     PB.items = []; PB.byMajor = {}; PB.majors = [];
@@ -14909,7 +14951,7 @@ function pbConvertExam(raw, item){
 
 function pbFetchPaperJson(item){
   var rel = encodeURI(item.url);
-  return pbFetchWithFallback(rel, 40000);
+  return pbFetchWithFallback(rel, 15000);
 }
 
 function pbDownloadItems(list){
@@ -15025,7 +15067,7 @@ function pbBodyHtml(){
     return '<div class="pb-banner" style="margin-top:8px;text-align:center;padding:34px 16px"><span class="pb-spin"></span>正在从试卷库服务器加载专业目录…</div>';
   }
   if (PB.error && !PB.items) {
-    return '<div class="pb-banner" style="margin-top:8px"><b style="color:var(--pt-danger)">试卷目录暂时加载失败</b><div class="pb-note" style="margin-top:8px">原因：' + esc(PB.error) + '<br>请确认手机网络正常；请确认手机网络正常；若刚更新软件，可能是 qiantidu-exams 仓库的 5000 套试卷还没上传完成（App 会自动重试 Pages 与 raw 备用源）。</div><div class="pb-paper-ops"><button type="button" class="pb-btn primary" data-pb-act="reload">重新加载</button></div></div>';
+    return '<div class="pb-banner" style="margin-top:8px"><b style="color:var(--pt-danger)">试卷目录暂时加载失败</b><div class="pb-note" style="margin-top:8px">原因：' + esc(PB.error) + '<br>请确认当前设备网络正常；App 会自动重试 Pages、raw 直连与镜像三条线路。</div><div class="pb-paper-ops"><button type="button" class="pb-btn primary" data-pb-act="reload">重新加载</button></div></div>';
   }
   if (!PB.items) {
     return '<div class="pb-banner" style="margin-top:8px;text-align:center;padding:28px 16px"><div class="pb-note" style="margin-bottom:12px">正在准备试卷库…</div><button type="button" class="pb-btn primary" data-pb-act="reload">加载试卷目录</button></div>';
