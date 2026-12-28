@@ -3740,7 +3740,6 @@ body.font-large .qt-proto .stem-enhanced{font-size:19px}
 .qt-proto.sheet-collapsed .quiz-top .sheet-expand{display:inline-flex}
 @media (min-width:840px){
   .qt-proto .quiz-scroll{padding-top:14px}
-  .qt-proto .stem-scroll{max-height:min(42vh,380px);overflow-y:auto;padding-right:8px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
   .qt-proto #answerArea{position:sticky;bottom:calc(76px + var(--safe-bottom,0px));z-index:2;padding:12px 0 6px;background:var(--pt-surface1)}
 }
 </style>
@@ -5201,16 +5200,17 @@ function stemStructuredHtml(q, enhanced){
     lead = '<div class="stem-lead">' + inlineOptionsHtml(items.shift()) + '</div>';
   }
   var needFold = items.length >= 4 && raw.length > 220;
+  var opened = !!S.stemOpen;
   var html = items.map(function(t, i){
     var m = t.match(/^(（([1-9]\d?)）|\(([1-9]\d?)\))\s*/);
     var num = m ? (m[2] || m[3]) : '';
     var body = m ? t.slice(m[0].length) : t;
-    return '<div class="stem-item' + (needFold && i >= 3 ? ' is-folded' : '') + '">' +
+    return '<div class="stem-item' + (needFold && !opened && i >= 3 ? ' is-folded' : '') + '">' +
       (num ? '<span class="stem-num tnum">' + esc(num) + '</span>' : '') +
       '<div class="stem-item-body">' + inlineOptionsHtml(body) + '</div></div>';
   }).join('');
-  var fold = needFold ? '<button type="button" class="stem-fold-btn" data-action="stem-fold">展开全部 ' + items.length + ' 小问</button>' : '';
-  return '<div class="stem-parts' + (needFold ? ' can-fold' : '') + '">' + lead + html + fold + '</div>';
+  var fold = needFold ? '<button type="button" class="stem-fold-btn" data-action="stem-fold">' + (opened ? '收起小问' : ('展开全部 ' + items.length + ' 小问')) + '</button>' : '';
+  return '<div class="stem-parts' + (needFold ? ' can-fold' : '') + (needFold && opened ? ' is-open' : '') + '">' + lead + html + fold + '</div>';
 }
 function fmtLetters(s){
   return String(s || '').split('').join('、');
@@ -6845,10 +6845,12 @@ function inkSave(){
 }
 function inkResize(){
   if (!inkCanvas || !inkCanvas.classList.contains('show')) return;
-  var w = Math.max(document.documentElement.scrollWidth || 0, window.innerWidth || 0);
-  var h = Math.max(document.documentElement.scrollHeight || 0, window.innerHeight || 0);
+  var appEl = document.getElementById('app');
+  var w = Math.max(appEl ? appEl.scrollWidth || 0 : 0, window.innerWidth || 0);
+  var h = Math.max(appEl ? appEl.scrollHeight || 0 : 0, window.innerHeight || 0);
   inkState.dpr = Math.min(2, window.devicePixelRatio || 1);
   inkState.w = w; inkState.h = h;
+  inkState.docH = h;
   inkCanvas.style.width = w + 'px';
   inkCanvas.style.height = h + 'px';
   inkCanvas.width = Math.round(w * inkState.dpr);
@@ -7026,7 +7028,14 @@ function syncInkOverlay(){
   document.getElementById('inkUndo').addEventListener('click', inkUndo);
   document.getElementById('inkClear').addEventListener('click', inkClear);
   document.getElementById('inkDone').addEventListener('click', function(){
-    S.drawEditingId = ''; S.drawUndo = []; render();
+    S.drawEditingId = ''; S.drawUndo = [];
+    if (S.screen === 'quiz') {
+      var hb = document.querySelector('.qmeta .handbtn');
+      if (hb) hb.classList.remove('on');
+      syncInkOverlay();
+    } else {
+      render();
+    }
   });
   document.getElementById('inkFold').addEventListener('click', function(){
     inkBar.classList.remove('on'); inkFoldBtn.classList.add('on');
@@ -7035,6 +7044,12 @@ function syncInkOverlay(){
     inkBar.classList.add('on'); inkFoldBtn.classList.remove('on');
   });
   window.addEventListener('resize', function(){ if (inkState.visible) inkResize(); });
+  window.addEventListener('scroll', function(){
+    if (!inkCanvas || !inkCanvas.classList.contains('show')) return;
+    var appEl = document.getElementById('app');
+    var h = Math.max(appEl ? appEl.scrollHeight || 0 : 0, window.innerHeight || 0);
+    if (Math.abs(h - (inkState.docH || 0)) > 2) inkResize();
+  }, { passive:true, capture:true });
 })();
 
 function renderLearn(){
@@ -11982,11 +11997,13 @@ function handleMainClick(e){
     return;
   }
   if (act === 'stem-fold') {
+    S.stemOpen = !S.stemOpen;
     var stemBox = el.closest ? el.closest('.stem-parts') : null;
     if (stemBox) {
-      var opened = stemBox.classList.toggle('is-open');
-      el.textContent = opened ? '收起小问' : ('展开全部 ' + stemBox.querySelectorAll('.stem-item').length + ' 小问');
+      stemBox.classList.toggle('is-open', S.stemOpen);
+      el.textContent = S.stemOpen ? '收起小问' : ('展开全部 ' + stemBox.querySelectorAll('.stem-item').length + ' 小问');
     }
+    setTimeout(inkResize, 0);
     return;
   }
   if (act === 'sheet-collapse') {
@@ -12981,7 +12998,14 @@ function handleMainClick(e){
     S.noteEditingId = '';
     S.drawEditingId = S.drawEditingId === el.dataset.id ? '' : el.dataset.id;
     S.drawUndo = [];
-    render();
+    if (S.screen === 'quiz' && el.classList && el.classList.contains('handbtn')) {
+      var hb = document.querySelector('.qmeta .handbtn');
+      if (hb) hb.classList.toggle('on', !!S.drawEditingId);
+      syncInkOverlay();
+      setTimeout(inkResize, 0);
+    } else {
+      render();
+    }
     return;
   }
   if (act === 'hand-undo') { inkUndo(); return; }
