@@ -97,7 +97,7 @@ if external or len(scripts) != 1 or '<meta charset="UTF-8">' not in s or 'http-e
 h = base64.b64encode(hashlib.sha256(scripts[0].encode('utf-8')).digest()).decode()
 csp = ("default-src 'none'; script-src 'sha256-" + h + "'; style-src 'unsafe-inline'; "
        "img-src 'self' file: data: blob: https:; font-src 'self' data:; "
-       "connect-src https://raw.githubusercontent.com https://gh-proxy.com https://gh-proxy.org https://ghfast.top https://ghproxy.net; "
+       "connect-src https://jlsjy.github.io https://raw.githubusercontent.com https://gh-proxy.com https://gh-proxy.org https://ghfast.top https://ghproxy.net; "
        "object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'")
 s = s.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">', 1)
 open(p, 'w', encoding='utf-8').write(s)

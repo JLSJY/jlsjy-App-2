@@ -2930,7 +2930,7 @@ body{background-image:none!important;background-color:var(--bg)!important}
 
 @media (max-width:839px){
   #tabbarRoot .tabbar{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:100%!important;height:auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;z-index:50}
-  #tabbarRoot .tabbar .tabbar-inner{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-items:stretch;gap:0!important;width:100%!important;max-width:none!important;height:calc(60px + var(--safe-bottom,0px))!important;margin:0!important;padding:0 4px var(--safe-bottom,0px)!important;background:var(--card)!important;background-image:none!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;box-shadow:0 -1px 8px rgba(31,36,33,.03)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible}
+  #tabbarRoot .tabbar .tabbar-inner{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch!important;justify-items:stretch;gap:0!important;width:100%!important;max-width:none!important;height:calc(60px + var(--safe-bottom,0px))!important;margin:0!important;padding:0 4px var(--safe-bottom,0px)!important;background:var(--card)!important;background-image:none!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;box-shadow:0 -1px 8px rgba(31,36,33,.03)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible}
   #tabbarRoot .tabbar .tabbar-inner .tab{position:relative;flex:none!important;width:auto!important;height:60px!important;min-height:44px!important;padding:6px 2px 5px!important;margin:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;color:#6B736D!important;opacity:1!important}
   #tabbarRoot .tabbar .tabbar-inner .tab::before{display:none!important}
   #tabbarRoot .tabbar .tabbar-inner .tab.active{color:var(--primary)!important;font-weight:600;background:transparent!important}
@@ -3742,6 +3742,75 @@ body.font-large .qt-proto .stem-enhanced{font-size:19px}
   .qt-proto .quiz-scroll{padding-top:14px}
   .qt-proto #answerArea{position:sticky;bottom:calc(76px + var(--safe-bottom,0px));z-index:2;padding:12px 0 6px;background:var(--pt-surface1)}
 }
+
+/* ==================== 试卷库（Paper Bank） ==================== */
+#tabbarRoot .tabbar .tabbar-inner .tab .tab-label{font-size:11px;letter-spacing:0}
+.pb-page{max-width:860px;margin:0 auto;padding-bottom:120px;color:var(--pt-text1)}
+.pb-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 16px 10px}
+.pb-head h1{margin:0;font-size:22px;font-weight:700;color:var(--pt-text1)}
+.pb-head p{margin:5px 0 0;font-size:12.5px;color:var(--pt-text2)}
+.pb-mini-btn{border:1px solid var(--pt-border);background:var(--pt-surface1);color:var(--pt-primary);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pb-body{padding:0 14px}
+.pb-banner{background:var(--pt-surface1);border:1px solid var(--pt-border);border-radius:18px;padding:14px 16px;box-shadow:var(--pt-shadow);margin-bottom:12px}
+.pb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.pb-stats .st{background:var(--pt-surface2);border-radius:12px;padding:9px 4px}
+.pb-stats .st b{display:block;font-size:19px;color:var(--pt-primary);font-weight:700}
+.pb-stats .st span{font-size:11.5px;color:var(--pt-text2)}
+.pb-note{margin-top:10px;font-size:11.5px;color:var(--pt-text3);line-height:1.6}
+.pb-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pb-chip{border:1px solid var(--pt-border);background:var(--pt-surface1);color:var(--pt-text2);border-radius:999px;padding:7px 13px;font-size:12.5px;cursor:pointer;min-height:34px}
+.pb-chip.on{background:var(--pt-primary);border-color:var(--pt-primary);color:var(--pt-primary-fg);font-weight:600}
+body.dark .pb-chip.on{color:#0F2522}
+.pb-input{width:100%;box-sizing:border-box;border:1px solid var(--pt-border);background:var(--pt-surface1);color:var(--pt-text1);border-radius:12px;padding:11px 13px;font-size:14px;outline:none;margin:4px 0 10px}
+.pb-input:focus{border-color:var(--pt-primary)}
+.pb-sec-title{font-size:13px;font-weight:700;color:var(--pt-text2);margin:12px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.pb-major-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px){.pb-major-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pb-major-card{text-align:left;background:var(--pt-surface1);border:1px solid var(--pt-border);border-radius:16px;padding:13px 13px 11px;cursor:pointer;box-shadow:var(--pt-shadow);display:flex;flex-direction:column;gap:5px;min-height:98px;color:var(--pt-text1);position:relative}
+.pb-major-card b{font-size:14.5px;line-height:1.35;font-weight:700;padding-right:2px;color:var(--pt-text1)}
+.pb-major-card .mc-num{font-size:12.5px;color:var(--pt-primary);font-weight:700}
+.pb-major-card .mc-sub{font-size:11px;color:var(--pt-text3);line-height:1.4}
+.pb-major-card .mc-dl{display:inline-block;margin-top:2px;font-size:10.5px;color:var(--pt-success);background:var(--pt-success-tint);border-radius:6px;padding:1px 6px;align-self:flex-start;font-style:normal}
+.pb-back-row{display:flex;align-items:center;gap:10px;margin:2px 0 8px;flex-wrap:wrap}
+.pb-back{border:1px solid var(--pt-border);background:var(--pt-surface1);color:var(--pt-text1);border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer}
+.pb-back-row h2{margin:0;font-size:18px;color:var(--pt-text1)}
+.pb-back-sub{font-size:12px;color:var(--pt-text3)}
+.pb-paper-list{display:flex;flex-direction:column;gap:9px}
+.pb-paper{background:var(--pt-surface1);border:1px solid var(--pt-border);border-radius:14px;padding:12px 13px;box-shadow:var(--pt-shadow);display:flex;gap:10px;align-items:flex-start;color:var(--pt-text1)}
+.pb-paper.sel{border-color:var(--pt-primary);background:var(--pt-primary-tint)}
+.pb-check{flex:0 0 22px;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--pt-border-strong);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;margin-top:2px;background:transparent;cursor:pointer}
+.pb-paper.sel .pb-check{background:var(--pt-primary);border-color:var(--pt-primary)}
+.pb-paper-main{flex:1;min-width:0}
+.pb-paper-title{font-size:14px;font-weight:700;line-height:1.4;color:var(--pt-text1)}
+.pb-paper-meta{font-size:11.5px;color:var(--pt-text3);margin-top:4px;line-height:1.5}
+.pb-paper-ops{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px}
+.pb-tag-dl{font-size:11px;color:var(--pt-success);background:var(--pt-success-tint);border-radius:6px;padding:2px 7px;font-weight:600}
+.pb-btn{border:0;border-radius:10px;padding:7px 13px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px}
+.pb-btn.primary{background:var(--pt-primary);color:var(--pt-primary-fg)}
+body.dark .pb-btn.primary{color:#0F2522}
+.pb-btn.ghost{background:var(--pt-primary-tint);color:var(--pt-primary)}
+body.dark .pb-btn.ghost{color:var(--pt-primary)}
+.pb-btn.outline{border:1px solid var(--pt-border);background:var(--pt-surface1);color:var(--pt-text2)}
+.pb-btn:disabled{opacity:.55;cursor:default}
+.pb-btn.danger{background:var(--pt-danger-tint);color:var(--pt-danger)}
+.pb-btn.danger-solid{background:var(--pt-danger);color:#fff}
+.pb-link-btn{border:0;background:none;color:var(--pt-text3);font-size:12px;cursor:pointer;padding:6px 4px;text-decoration:underline}
+.pb-empty{text-align:center;color:var(--pt-text3);font-size:13px;padding:26px 12px;background:var(--pt-surface1);border:1px dashed var(--pt-border);border-radius:14px;margin-top:10px}
+.pb-loadmore{display:block;width:100%;margin-top:12px;border:1px solid var(--pt-border);background:var(--pt-surface1);color:var(--pt-primary);border-radius:12px;padding:11px;font-size:13px;font-weight:600;cursor:pointer}
+.pb-batch-box{background:var(--pt-primary-tint);border:1px solid var(--pt-primary);border-radius:14px;padding:11px 13px;margin:8px 0;font-size:12.5px;color:var(--pt-text1)}
+.pb-batch-bar{position:fixed;left:16px;right:16px;bottom:calc(68px + var(--safe-bottom,0px));max-width:560px;margin:0 auto;background:var(--pt-primary);color:var(--pt-primary-fg);border-radius:16px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:46;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+body.dark .pb-batch-bar{color:#0F2522}
+.pb-batch-bar button{background:rgba(255,255,255,.92);color:#1F2421;border:0;border-radius:10px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
+body.dark .pb-batch-bar button{background:#63C2B4;color:#0F2522}
+@media (min-width:840px){.pb-batch-bar{left:236px;bottom:22px}}
+.pb-modal-mask{position:fixed;inset:0;background:rgba(15,25,22,.46);z-index:80;display:flex;align-items:center;justify-content:center;padding:22px}
+.pb-modal{background:var(--pt-surface1);color:var(--pt-text1);border-radius:18px;padding:18px;max-width:400px;width:100%;box-shadow:0 16px 48px rgba(0,0,0,.25)}
+.pb-modal h3{margin:0 0 10px;font-size:16px;color:var(--pt-text1)}
+.pb-modal p{margin:0 0 16px;font-size:13px;color:var(--pt-text2);line-height:1.65}
+.pb-modal-btns{display:flex;justify-content:flex-end;gap:10px}
+.pb-spin{display:inline-block;width:14px;height:14px;border:2px solid var(--pt-border);border-top-color:var(--pt-primary);border-radius:50%;animation:pbSpin 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes pbSpin{to{transform:rotate(360deg)}}
+
 </style>
 </head>
 <body>
@@ -6711,6 +6780,7 @@ function renderGuide(){
   '</div>';
 }
 function activeTabForScreen(){
+  if (S.screen === 'pbank') return 'pbank';
   if (['learn','wrong','fav','records','stats'].indexOf(S.screen) >= 0) return 'learn';
   if (S.screen === 'import') return 'library';
   if (S.screen === 'ai') return 'ai';
@@ -6742,6 +6812,7 @@ function renderTabBar(){
   var tabs = [
     { id:'home', screen:'home', label:'首页', icon:'<svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>' },
     { id:'library', screen:'import', label:'题库', icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5h6v14H4z"/><path d="M10 5.5h7v14h-7z"/><path d="M17 5.5h3v14h-3z"/></svg>' },
+    { id:'pbank', screen:'pbank', label:'试卷库', icon:'<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M8 4v16M11 9h6M11 13h6"/></svg>' },
     { id:'learn', screen:'learn', label:'学习', icon:'<svg viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H20v16H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 5.5v16"/><path d="M9 7.5h7M9 11h7"/></svg>', badge:due ? '<i class="tab-badge">' + (due > 99 ? '99+' : due) + '</i>' : '' },
     { id:'discover', screen:'discover', label:'发现', icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' },
     { id:'settings', screen:'settings', label:'我的', icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>', dot:(backupDue() || S.storageError) ? '<i class="tab-dot"></i>' : '' }
@@ -11542,6 +11613,7 @@ function render(){
   else if (S.screen === 'guide') html = renderGuide();
   else if (S.screen === 'learn') html = renderLearn();
   else if (S.screen === 'discover') html = renderDiscover();
+  else if (S.screen === 'pbank') html = renderPaperBank();
   else if (S.screen === 'wrong' || S.screen === 'fav') html = renderList(S.screen);
   else if (S.screen === 'all-exams') html = renderAllExams();
   else html = renderHome();
@@ -14615,6 +14687,12 @@ window.__androidBack = function(){
       window.scrollTo(0, 0);
       return true;
     }
+    if (S.screen === 'pbank') {
+      if (S.pbConfirmDelete) { S.pbConfirmDelete = ''; render(); return true; }
+      if (S.pbMulti) { S.pbMulti = false; S.pbSelected = {}; render(); return true; }
+      if (S.pbMajor) { S.pbMajor = ''; S.pbLimit = 40; S.pbSearch = ''; render(); window.scrollTo(0, 0); return true; }
+      S.screen = 'home'; render(); window.scrollTo(0, 0); return true;
+    }
     if (S.screen === 'all-exams') {
       S.screen = allExamsBackTarget();
       S.returnTo = '';
@@ -14689,6 +14767,445 @@ setTimeout(function(){
 setTimeout(function(){ refreshUpdateProgress(); }, 700);
 
 /* homeStartSide 换边手势已冻结：保留 homeStartSide() 存档读取兼容，不再写新值。 */
+
+/* ==================== 在线试卷库模块（Paper Bank） ==================== */
+var PBANK_BASE_URL = 'https://jlsjy.github.io/qiantidu-exams/';
+var PBANK_RAW_URL = 'https://raw.githubusercontent.com/JLSJY/qiantidu-exams/main/';
+var PBANK_MIRROR_URL = 'https://gh-proxy.com/https://raw.githubusercontent.com/JLSJY/qiantidu-exams/main/';
+function pbFetchWithFallback(rel, timeoutMs){
+  return pbFetchJson(PBANK_BASE_URL + rel, timeoutMs).catch(function(e1){
+    return pbFetchJson(PBANK_RAW_URL + rel, timeoutMs).catch(function(){
+      return pbFetchJson(PBANK_MIRROR_URL + rel, timeoutMs).catch(function(){ throw e1; });
+    });
+  });
+}
+var PB = { items:null, majors:[], byMajor:{}, loading:false, error:'', loadedAt:0, dlBusy:{}, batch:null };
+
+function pbEnsureS(){
+  if (typeof S.pbMajor !== 'string') S.pbMajor = '';
+  if (typeof S.pbTag !== 'string') S.pbTag = '全部';
+  if (typeof S.pbSchool !== 'string') S.pbSchool = '全部';
+  if (typeof S.pbSearch !== 'string') S.pbSearch = '';
+  if (typeof S.pbOnlyDownloaded !== 'boolean') S.pbOnlyDownloaded = false;
+  if (typeof S.pbLimit !== 'number') S.pbLimit = 40;
+  if (typeof S.pbMulti !== 'boolean') S.pbMulti = false;
+  if (!S.pbSelected || typeof S.pbSelected !== 'object') S.pbSelected = {};
+  if (typeof S.pbConfirmDelete !== 'string') S.pbConfirmDelete = '';
+}
+
+function pbSay(msg){ try { if (typeof appToast === 'function') appToast(msg); } catch(e) {} }
+
+function pbDownloadedMap(){
+  var map = {};
+  var list = store.custom || [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && list[i].pbankId) map[list[i].pbankId] = list[i].id;
+  }
+  return map;
+}
+
+function pbFetchJson(url, timeoutMs){
+  return new Promise(function(resolve, reject){
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) { try { ctrl.abort(); } catch(e) {} } }, timeoutMs || 25000);
+    var opts = { method:'GET' };
+    if (ctrl) opts.signal = ctrl.signal;
+    fetch(url, opts).then(function(res){
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('服务器返回 ' + res.status);
+      return res.json();
+    }).then(function(data){
+      clearTimeout(timer);
+      resolve(data);
+    }, function(err){
+      clearTimeout(timer);
+      reject(new Error(err && err.name === 'AbortError' ? '请求超时，请检查网络后重试' : (err && err.message ? err.message : '网络连接失败')));
+    });
+  });
+}
+
+function pbLoadIndex(force){
+  if (PB.loading) return Promise.resolve();
+  if (PB.items && !force) { if (S.screen === 'pbank') render(); return Promise.resolve(); }
+  PB.loading = true; PB.error = '';
+  if (S.screen === 'pbank') render();
+  return pbFetchWithFallback('index.json', 30000).then(function(data){
+    var arr = (data && Array.isArray(data.papers)) ? data.papers : (Array.isArray(data) ? data : null);
+    if (!arr || !arr.length) throw new Error('试卷目录为空或格式不正确');
+    PB.items = []; PB.byMajor = {}; PB.majors = [];
+    var i, p, id, major, tag, m;
+    for (i = 0; i < arr.length; i++) {
+      p = arr[i];
+      if (!p || !p.id || !p.url || !p.major) continue;
+      id = String(p.id);
+      major = String(p.major);
+      tag = String(p.tag || '基础');
+      m = PB.byMajor[major];
+      if (!m) {
+        m = PB.byMajor[major] = { name:major, count:0, tags:{'基础':0,'提高':0,'冲刺':0}, schools:{}, items:[] };
+        PB.majors.push(m);
+      }
+      var cleanTitle = String(p.title || (major + '试卷')).replace(/[（(]\s*\d+\s*题[)）]\s*$/, '');
+      var item = { id:id, title:cleanTitle, major:major, tag:tag, school:String(p.school || ''), count:Number(p.count) || 50, minutes:Number(p.minutes) || 90, url:String(p.url), sizeKB:Number(p.sizeKB) || 80 };
+      PB.items.push(item);
+      m.items.push(item);
+      m.count++;
+      if (m.tags[tag] !== undefined) m.tags[tag]++; else m.tags[tag] = 1;
+      if (item.school) m.schools[item.school] = true;
+    }
+    PB.majors.sort(function(a, b){ return b.count - a.count || (a.name < b.name ? -1 : 1); });
+    PB.loadedAt = Date.now();
+    PB.loading = false;
+    if (S.screen === 'pbank') render();
+  }).catch(function(err){
+    PB.loading = false;
+    PB.error = (err && err.message) ? err.message : '网络连接失败';
+    if (S.screen === 'pbank') render();
+  });
+}
+
+function pbSelectedCount(){
+  var n = 0, k;
+  for (k in S.pbSelected) if (Object.prototype.hasOwnProperty.call(S.pbSelected, k) && S.pbSelected[k]) n++;
+  return n;
+}
+
+function pbFilteredItems(){
+  var dm = pbDownloadedMap(), q = S.pbSearch.trim().toLowerCase();
+  var m = PB.byMajor[S.pbMajor];
+  var src = m ? m.items : [];
+  var out = [];
+  for (var i = 0; i < src.length; i++) {
+    var it = src[i];
+    if (S.pbTag !== '全部' && it.tag !== S.pbTag) continue;
+    if (S.pbOnlyDownloaded && !dm[it.id]) continue;
+    if (q) {
+      var hay = (it.title + ' ' + it.id + ' ' + it.tag).toLowerCase();
+      if (hay.indexOf(q) < 0) continue;
+    }
+    out.push(it);
+  }
+  return out;
+}
+
+function pbItemById(id){
+  if (!PB.items) return null;
+  for (var i = 0; i < PB.items.length; i++) if (PB.items[i].id === id) return PB.items[i];
+  return null;
+}
+
+function pbConvertExam(raw, item){
+  var exs = buildExamFromJSON(JSON.stringify(raw), item.title);
+  if (!exs || !exs.length) throw new Error('试卷内容为空');
+  var ex = exs[0];
+  ex.title = item.title;
+  ex.custom = true;
+  ex.pbankId = item.id;
+  ex.pbankMajor = item.major;
+  ex.pbankTag = item.tag;
+  if (!Number(ex.minutes) || ex.minutes < 1) ex.minutes = item.minutes || 90;
+  return ex;
+}
+
+function pbFetchPaperJson(item){
+  var rel = encodeURI(item.url);
+  return pbFetchWithFallback(rel, 40000);
+}
+
+function pbDownloadItems(list){
+  pbEnsureS();
+  if (PB.batch && PB.batch.running) { pbSay('已有试卷正在下载中，请稍候'); return; }
+  var dm = pbDownloadedMap(), todo = [], i, it;
+  for (i = 0; i < list.length; i++) {
+    it = list[i];
+    if (!it || dm[it.id] || PB.dlBusy[it.id]) continue;
+    todo.push(it);
+  }
+  if (!todo.length) { pbSay('选中的试卷都已下载到本机了'); return; }
+  PB.batch = { running:true, total:todo.length, done:0, ok:0, fail:0, failedItems:[], current:'' };
+  if (S.screen === 'pbank') render();
+  var pos = 0, CONC = 3;
+  function worker(){
+    if (pos >= todo.length) return Promise.resolve();
+    var item = todo[pos++];
+    PB.dlBusy[item.id] = true;
+    PB.batch.current = item.title;
+    if (S.screen === 'pbank') render();
+    return pbFetchPaperJson(item).then(function(raw){
+      var ex = pbConvertExam(raw, item);
+      store.custom.push(ex);
+      PB.batch.ok++;
+      try { persist(true); } catch(eP) {}
+    }).catch(function(err){
+      PB.batch.fail++;
+      PB.batch.failedItems.push(item);
+    }).then(function(){
+      delete PB.dlBusy[item.id];
+      PB.batch.done++;
+      if (S.screen === 'pbank') render();
+      return worker();
+    });
+  }
+  var workers = [];
+  for (i = 0; i < Math.min(CONC, todo.length); i++) workers.push(worker());
+  return Promise.all(workers).then(function(){
+    var b = PB.batch;
+    if (b) b.running = false;
+    if (S.pbSelected) {
+      var cleared = {}, k;
+      for (k in S.pbSelected) if (S.pbSelected[k]) {
+        var stillThere = false;
+        if (b) for (var j = 0; j < b.failedItems.length; j++) if (b.failedItems[j].id === k) stillThere = true;
+        if (stillThere) cleared[k] = true;
+      }
+      S.pbSelected = cleared;
+    }
+    if (b && b.fail > 0) pbSay('下载完成：成功 ' + b.ok + ' 套，失败 ' + b.fail + ' 套（可点重试失败）');
+    else pbSay('成功下载 ' + (b ? b.ok : 0) + ' 套试卷，已收入题库可离线刷题');
+    if (S.screen === 'pbank') render();
+  });
+}
+
+function pbStartPaper(pbId, mode){
+  var dm = pbDownloadedMap();
+  var examId = dm[pbId];
+  if (!examId || !examOf(examId)) { pbSay('这份试卷尚未下载到本机，请先点下载'); return; }
+  attachExamSession(examId);
+  startSession(mode);
+}
+
+function renderPaperBank(){
+  pbEnsureS();
+  if (!PB.items && !PB.loading && !PB.error) {
+    setTimeout(function(){ pbLoadIndex(false); }, 0);
+  }
+  var h = '<div class="app pb-page qt-proto qt-sub">';
+  h += '<div class="pb-head"><div><h1>试卷库</h1><p>专业分类浏览 · 按需下载 · 离线刷题</p></div>' +
+       '<button type="button" class="pb-mini-btn" data-pb-act="reload"' + (PB.loading ? ' disabled' : '') + '>' + (PB.loading ? '刷新中…' : '刷新目录') + '</button></div>';
+  h += '<div class="pb-body" id="pbBody">' + pbBodyHtml() + '</div>';
+  h += '<div id="pbFloatArea">' + pbFloatHtml() + '</div>';
+  h += '</div>';
+  return h;
+}
+
+function pbFloatHtml(){
+  var h = '';
+  if (S.pbMulti && S.screen === 'pbank') {
+    var n = pbSelectedCount();
+    if (n > 0 && !(PB.batch && PB.batch.running)) {
+      h += '<div class="pb-batch-bar"><span>已选 <b>' + n + '</b> 套试卷</span><div><button type="button" style="margin-right:8px;background:rgba(255,255,255,.28);color:#fff" data-pb-act="sel-none">清空</button><button type="button" data-pb-act="dl-selected">批量下载</button></div></div>';
+    }
+  }
+  if (S.pbConfirmDelete) {
+    h += '<div class="pb-modal-mask" data-pb-act="mask-del"><div class="pb-modal" data-pb-act="noop"><h3>删除这份已下载试卷？</h3><p>试卷将从本机题库移除；若相关做题记录和错题未被其他试卷共用，也会一并清理。此操作不影响试卷库在线目录，以后可重新下载。</p><div class="pb-modal-btns"><button type="button" class="pb-btn outline" data-pb-act="cancel-del">取消</button><button type="button" class="pb-btn danger-solid" data-pb-act="do-del" data-eid="' + esc(S.pbConfirmDelete) + '">确认删除</button></div></div></div>';
+  }
+  return h;
+}
+
+function pbRefreshDynamic(){
+  if (S.screen !== 'pbank') return;
+  var box = document.getElementById('pbBody');
+  if (box) box.innerHTML = pbBodyHtml();
+  var fl = document.getElementById('pbFloatArea');
+  if (fl) fl.innerHTML = pbFloatHtml();
+}
+
+function pbRefreshListOnly(){
+  if (S.screen !== 'pbank' || !PB.items) return;
+  var area = document.getElementById('pbListArea');
+  if (area) area.innerHTML = pbListInnerHtml();
+  var mArea = document.getElementById('pbMajorArea');
+  if (mArea) mArea.innerHTML = pbMajorGridHtml();
+  var fArea = document.getElementById('pbFilteredCount');
+  if (fArea) fArea.textContent = '符合条件 ' + pbFilteredItems().length + ' 套';
+}
+
+function pbBodyHtml(){
+  if (PB.loading && !PB.items) {
+    return '<div class="pb-banner" style="margin-top:8px;text-align:center;padding:34px 16px"><span class="pb-spin"></span>正在从试卷库服务器加载专业目录…</div>';
+  }
+  if (PB.error && !PB.items) {
+    return '<div class="pb-banner" style="margin-top:8px"><b style="color:var(--pt-danger)">试卷目录暂时加载失败</b><div class="pb-note" style="margin-top:8px">原因：' + esc(PB.error) + '<br>请确认手机网络正常；请确认手机网络正常；若刚更新软件，可能是 qiantidu-exams 仓库的 5000 套试卷还没上传完成（App 会自动重试 Pages 与 raw 备用源）。</div><div class="pb-paper-ops"><button type="button" class="pb-btn primary" data-pb-act="reload">重新加载</button></div></div>';
+  }
+  if (!PB.items) {
+    return '<div class="pb-banner" style="margin-top:8px;text-align:center;padding:28px 16px"><div class="pb-note" style="margin-bottom:12px">正在准备试卷库…</div><button type="button" class="pb-btn primary" data-pb-act="reload">加载试卷目录</button></div>';
+  }
+  var dm = pbDownloadedMap();
+  var totalDl = Object.keys(dm).length;
+  var h = '<div class="pb-banner"><div class="pb-stats">' +
+       '<div class="st"><b>' + PB.majors.length + '</b><span>专业分类</span></div>' +
+       '<div class="st"><b>' + PB.items.length + '</b><span>试卷总数（套）</span></div>' +
+       '<div class="st"><b>' + totalDl + '</b><span>本机已下载</span></div></div>' +
+       '<div class="pb-note">全部为按规划教材与海南专升本考纲原创的模拟练习卷（非官方真题），每套 50 题带答案与解析。下载一次永久离线可用，并自动收入「题库」。</div></div>';
+
+  if (!S.pbMajor) {
+    var schools = [['全部','全部院校'],['海南健康管理职业技术学院','海南健康管理职院'],['三亚护理职业学院','三亚护理职院']];
+    h += '<div class="pb-chips">' + schools.map(function(sc){
+      return '<button type="button" class="pb-chip' + (S.pbSchool === sc[0] ? ' on' : '') + '" data-pb-act="school" data-school="' + esc(sc[0]) + '">' + esc(sc[1]) + '</button>';
+    }).join('') + '</div>';
+    h += '<input type="search" class="pb-input" data-pb-input="search" value="' + esc(S.pbSearch) + '" placeholder="搜索专业，如：护理、药学、康复、助产…">';
+    h += '<div id="pbMajorArea">' + pbMajorGridHtml() + '</div>';
+    return h;
+  }
+
+  var major = PB.byMajor[S.pbMajor];
+  if (!major) { S.pbMajor = ''; return pbBodyHtml(); }
+  h += '<div class="pb-back-row"><button type="button" class="pb-back" data-pb-act="back-majors">‹ 专业列表</button><h2>' + esc(major.name) + '</h2><span class="pb-back-sub">共 ' + major.count + ' 套</span></div>';
+  var tags = ['全部','基础','提高','冲刺'];
+  h += '<div class="pb-chips">' + tags.map(function(t){
+    var cnt = t === '全部' ? major.count : (major.tags[t] || 0);
+    return '<button type="button" class="pb-chip' + (S.pbTag === t ? ' on' : '') + '" data-pb-act="tag" data-tag="' + esc(t) + '">' + esc(t) + ' ' + cnt + '</button>';
+  }).join('') + '</div>';
+  h += '<input type="search" class="pb-input" data-pb-input="search" value="' + esc(S.pbSearch) + '" placeholder="搜索卷名或编号，如 001、基础卷…">';
+  h += '<div class="pb-chips">' +
+       '<button type="button" class="pb-chip' + (S.pbOnlyDownloaded ? ' on' : '') + '" data-pb-act="toggle-only-dl">只看已下载</button>' +
+       '<button type="button" class="pb-chip' + (S.pbMulti ? ' on' : '') + '" data-pb-act="toggle-multi">多选批量下载</button>' +
+       '<button type="button" class="pb-chip" data-pb-act="go-import">去题库查看</button></div>';
+  h += '<div id="pbBatchArea">' + pbBatchHtml() + '</div>';
+  h += '<div id="pbListArea">' + pbListInnerHtml() + '</div>';
+  return h;
+}
+
+function pbMajorGridHtml(){
+  var dm = pbDownloadedMap();
+  var h = '<div class="pb-sec-title"><span>选择专业文件夹</span><span>共 ' + PB.majors.length + ' 个专业</span></div>';
+  var q = S.pbSearch.trim().toLowerCase();
+  var cards = '';
+  for (var i = 0; i < PB.majors.length; i++) {
+    var m = PB.majors[i];
+    if (S.pbSchool !== '全部') {
+      var matchSch = false;
+      for (var sk in m.schools) if (Object.prototype.hasOwnProperty.call(m.schools, sk) && sk.indexOf(S.pbSchool) >= 0) matchSch = true;
+      if (!matchSch) continue;
+    }
+    if (q && m.name.toLowerCase().indexOf(q) < 0) continue;
+    var dlCnt = 0;
+    for (var j = 0; j < m.items.length; j++) if (dm[m.items[j].id]) dlCnt++;
+    var hasH = false, hasS = false; for (var sk2 in m.schools) { if (sk2.indexOf('海南健康管理') >= 0) hasH = true; if (sk2.indexOf('三亚护理') >= 0) hasS = true; } var schLabel = (hasH && hasS) ? '两校开设' : (hasH ? '健康管理职院' : '三亚护理职院');
+    cards += '<button type="button" class="pb-major-card" data-pb-act="open-major" data-major="' + esc(m.name) + '">' +
+             '<b>' + esc(m.name) + '</b><span class="mc-num">' + m.count + ' 套</span>' +
+             '<span class="mc-sub">' + esc(schLabel) + ' · 基础/提高/冲刺</span>' +
+             (dlCnt ? '<i class="mc-dl">已下载 ' + dlCnt + ' 套</i>' : '') + '</button>';
+  }
+  h += cards ? '<div class="pb-major-grid">' + cards + '</div>' : '<div class="pb-empty">没有找到匹配的专业，换个关键词试试。</div>';
+  return h;
+}
+
+function pbBatchHtml(){
+  if (!PB.batch) return '';
+  var b = PB.batch;
+  return '<div class="pb-batch-box">' + (b.running ? '<span class="pb-spin"></span><b>正在下载 ' + b.done + ' / ' + b.total + '</b>（成功 ' + b.ok + '，失败 ' + b.fail + '）<div class="pb-note" style="margin-top:4px">当前：' + esc(b.current) + '（下载会自动保存到本机）</div>' : '本批下载结束：成功 <b>' + b.ok + '</b> 套，失败 <b>' + b.fail + '</b> 套') +
+         (!b.running && b.failedItems.length ? ' <button type="button" class="pb-btn ghost" style="margin-left:8px" data-pb-act="retry-fail">重试失败 ' + b.failedItems.length + ' 套</button>' : '') + '</div>';
+}
+
+function pbListInnerHtml(){
+  var h = '', dm = pbDownloadedMap();
+  if (S.pbMulti) {
+    h += '<div class="pb-sec-title"><span>勾选要下载的试卷</span><span><button type="button" class="pb-link-btn" data-pb-act="sel-page">全选当前筛选(前100)</button><button type="button" class="pb-link-btn" data-pb-act="sel-none">清空</button></span></div>';
+  }
+  var filtered = pbFilteredItems();
+  h += '<div class="pb-sec-title"><span>试卷列表</span><span id="pbFilteredCount">符合条件 ' + filtered.length + ' 套</span></div>';
+  if (!filtered.length) {
+    return h + '<div class="pb-empty">' + (S.pbOnlyDownloaded ? '该筛选条件下还没有已下载的试卷' : '没有匹配的试卷，换个关键词或难度试试') + '</div>';
+  }
+  h += '<div class="pb-paper-list">';
+  var show = filtered.slice(0, Math.max(1, S.pbLimit));
+  for (var k = 0; k < show.length; k++) {
+    var it = show[k], exId = dm[it.id], busy = !!PB.dlBusy[it.id], isSel = !!S.pbSelected[it.id];
+    var canSel = S.pbMulti && !exId;
+    h += '<div class="pb-paper' + (isSel && !exId ? ' sel' : '') + '"' + (canSel ? ' data-pb-act="toggle-sel" data-id="' + esc(it.id) + '" style="cursor:pointer"' : '') + '>';
+    if (S.pbMulti && !exId) h += '<div class="pb-check">' + (isSel ? '✓' : '') + '</div>';
+    h += '<div class="pb-paper-main"><div class="pb-paper-title">' + esc(it.title) + '</div>' +
+         '<div class="pb-paper-meta">' + it.count + ' 题 · ' + it.minutes + ' 分钟 · 约 ' + Math.round(it.sizeKB) + 'KB · ' + esc(it.tag) + '卷 · 原创模拟</div>' +
+         '<div class="pb-paper-ops">';
+    if (exId) {
+      h += '<span class="pb-tag-dl">已下载</span>' +
+           '<button type="button" class="pb-btn primary" data-pb-act="start" data-id="' + esc(it.id) + '" data-mode="practice">练习</button>' +
+           '<button type="button" class="pb-btn ghost" data-pb-act="start" data-id="' + esc(it.id) + '" data-mode="exam">考试</button>' +
+           '<button type="button" class="pb-btn ghost" data-pb-act="start" data-id="' + esc(it.id) + '" data-mode="recite">背题</button>' +
+           '<button type="button" class="pb-link-btn" data-pb-act="ask-del" data-eid="' + esc(exId) + '">删除</button>';
+    } else if (!S.pbMulti) {
+      h += '<button type="button" class="pb-btn primary" data-pb-act="dl-one" data-id="' + esc(it.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '下载中…' : '下载试卷') + '</button>';
+    }
+    h += '</div></div></div>';
+  }
+  h += '</div>';
+  if (filtered.length > S.pbLimit) {
+    h += '<button type="button" class="pb-loadmore" data-pb-act="more">加载更多（已显示 ' + show.length + ' / 共 ' + filtered.length + ' 套）</button>';
+  }
+  return h;
+}
+
+(function pbBindEvents(){
+  function onClick(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var inp = t.closest('[data-pb-input]');
+    if (inp) return;
+    var el = t.closest('[data-pb-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-pb-act');
+    if (act === 'noop') { return; }
+    if (act === 'mask-del') {
+      if (e.target !== el) return;
+      S.pbConfirmDelete = ''; render(); return;
+    }
+    if (act === 'cancel-del') { S.pbConfirmDelete = ''; render(); return; }
+    e.preventDefault(); e.stopPropagation();
+    pbEnsureS();
+    var id = el.getAttribute('data-id') || '';
+    if (act === 'reload') { pbLoadIndex(true); return; }
+    if (act === 'school') { S.pbSchool = el.getAttribute('data-school') || '全部'; render(); return; }
+    if (act === 'open-major') {
+      S.pbMajor = el.getAttribute('data-major') || '';
+      S.pbTag = '全部'; S.pbSearch = ''; S.pbLimit = 40; S.pbOnlyDownloaded = false; S.pbSelected = {};
+      render(); window.scrollTo(0, 0); return;
+    }
+    if (act === 'back-majors') { S.pbMajor = ''; S.pbLimit = 40; S.pbSearch = ''; S.pbSelected = {}; S.pbMulti = false; render(); window.scrollTo(0, 0); return; }
+    if (act === 'tag') { S.pbTag = el.getAttribute('data-tag') || '全部'; S.pbLimit = 40; render(); return; }
+    if (act === 'toggle-only-dl') { S.pbOnlyDownloaded = !S.pbOnlyDownloaded; S.pbLimit = 40; render(); return; }
+    if (act === 'toggle-multi') { S.pbMulti = !S.pbMulti; S.pbSelected = {}; render(); return; }
+    if (act === 'go-import') { S.screen = 'import'; render(); window.scrollTo(0, 0); return; }
+    if (act === 'more') { S.pbLimit += 40; pbRefreshListOnly(); return; }
+    if (act === 'toggle-sel') {
+      if (PB.dlBusy[id] || pbDownloadedMap()[id]) return;
+      S.pbSelected[id] = !S.pbSelected[id];
+      render(); return;
+    }
+    if (act === 'sel-none') { S.pbSelected = {}; render(); return; }
+    if (act === 'sel-page') {
+      var list = pbFilteredItems().slice(0, 100), added = 0;
+      for (var i = 0; i < list.length; i++) if (!pbDownloadedMap()[list[i].id]) { S.pbSelected[list[i].id] = true; added++; }
+      pbSay('已勾选 ' + added + ' 套未下载试卷'); render(); return;
+    }
+    if (act === 'dl-one') { var one = pbItemById(id); if (one) pbDownloadItems([one]); return; }
+    if (act === 'dl-selected') {
+      var chosen = [];
+      for (var k in S.pbSelected) if (S.pbSelected[k]) { var o = pbItemById(k); if (o) chosen.push(o); }
+      pbDownloadItems(chosen); return;
+    }
+    if (act === 'retry-fail') { if (PB.batch && PB.batch.failedItems && PB.batch.failedItems.length) pbDownloadItems(PB.batch.failedItems.slice()); return; }
+    if (act === 'start') { pbStartPaper(id, el.getAttribute('data-mode') || 'practice'); return; }
+    if (act === 'ask-del') { S.pbConfirmDelete = el.getAttribute('data-eid') || ''; render(); return; }
+    if (act === 'do-del') {
+      var eid = el.getAttribute('data-eid') || S.pbConfirmDelete;
+      S.pbConfirmDelete = '';
+      if (eid && examOf(eid)) { removeCustom(eid); pbSay('已删除该试卷'); }
+      if (S.screen === 'pbank') render();
+      return;
+    }
+  }
+  function onInput(e){
+    var t = e.target;
+    if (!t || !t.dataset || t.dataset.pbInput === undefined) return;
+    S.pbSearch = t.value;
+    S.pbLimit = 40;
+    pbRefreshListOnly();
+  }
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('input', onInput, true);
+})();
+
 </script>
 </body>
 </html>
