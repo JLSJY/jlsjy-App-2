@@ -14163,6 +14163,16 @@ var APP_CHANGELOG_REPO = 'JLSJY/jlsjy-App-2';
 
 var APP_CHANGELOG_BUILTIN = [
   {
+    "version": "1.0.36",
+    "versionCode": 0,
+    "date": "2026-12-29",
+    "title": "试卷库「大数据专用」专业置顶",
+    "items": [
+      "试卷库专业列表将「大数据专用」固定在最前，进入试卷库即可直接看到，其余专业仍按试卷数量排序",
+      "「大数据专用」下新增《人体解剖生理学》期末模拟练习卷 5 套，每套 55 题·60 分钟·基础"
+    ]
+  },
+  {
     "version": "",
     "versionCode": 0,
     "date": "2026-12-29",
@@ -14928,6 +14938,7 @@ function pbFetchWithFallback(rel, timeoutMs){
 }
 var PB = { items:null, majors:[], byMajor:{}, courses:{}, byCourse:{}, loading:false, error:'', loadedAt:0, dlBusy:{}, batch:null };
 var PB_TAGS = ['基础','中等','高等','专升本','提高','冲刺'];
+var PB_PINNED_PROFESSIONS = { '大数据专用': true };
 
 function pbEnsureS(){
   if (typeof S.pbMajor !== 'string') S.pbMajor = '';
@@ -15059,7 +15070,12 @@ function pbLoadIndex(force){
     for (var mi = 0; mi < PB.majors.length; mi++) {
       PB.courses[PB.majors[mi].name] = (PB.courses[PB.majors[mi].name] || []).sort(function(a, b){ return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
     }
-    PB.majors.sort(function(a, b){ return b.count - a.count || (a.name < b.name ? -1 : 1); });
+    PB.majors.sort(function(a, b){
+      var ap = PB_PINNED_PROFESSIONS[a.name] ? 1 : 0;
+      var bp = PB_PINNED_PROFESSIONS[b.name] ? 1 : 0;
+      if (ap !== bp) return bp - ap;
+      return b.count - a.count || (a.name < b.name ? -1 : 1);
+    });
     PB.loadedAt = Date.now();
     PB.loading = false;
     if (S.screen === 'pbank') render();
