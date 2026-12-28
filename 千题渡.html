@@ -792,21 +792,11 @@ html.vt-theme::view-transition-new(root){animation:themeReveal .32s cubic-bezier
 @keyframes themeReveal{to{clip-path:circle(var(--theme-r,150vmax) at var(--theme-x,50%) var(--theme-y,50%))}}
 
 /* in-app guide */
-.hand-write{margin:10px 0 2px;padding:10px 11px;border:1px solid #CFE4DF;border-radius:14px;background:#FFFFFF}
-.hand-tools{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-bottom:4px}
 .draw-btn{flex:none;border:1px solid var(--border);background:#fff;border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:600;color:#3D4541;box-shadow:none}
 .draw-btn.on,.draw-btn.primary{color:#fff;background:var(--primary);border-color:var(--primary)}
 .draw-btn.primary{margin-left:auto}
 .draw-color{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:var(--shadow);padding:0}
 .draw-color.on{box-shadow:var(--shadow)}
-.draw-canvas{display:block;width:100%;height:clamp(280px,58vh,520px);margin-top:6px;border:1px solid #CFE4DF;border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
-.hand-hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
-.hand-note{margin:10px 0 2px;padding:9px 10px;border:1px solid #CFE4DF;border-radius:14px;background:#fff}
-.hand-note-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.hand-note-head b{font-size:12px;color:var(--primary)}
-.hand-note-head span{display:flex;gap:6px}
-.hand-edit-btn,.hand-del-btn{margin-top:0;padding:6px 9px;font-size:11.5px}
-.hand-img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #F7F6F2;cursor:pointer}
 .inline-note{margin:10px 0 2px;padding:10px 11px;border:1px solid #CFE4DF;border-radius:14px;background:#FFFFFF}
 .inline-note-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .inline-note-head b{font-size:12px;color:var(--primary)}
@@ -1071,11 +1061,8 @@ body.dark .inline-note-input{background:#263B37}
 body.dark .list-note-btn.on{color:#63C2B4;background:#263B37;border-color:#2E4A44}
 body.dark .handbtn{background:#263B37;border-color:#263B37;color:#4D9689}
 body.dark .handbtn.on{color:#63C2B4;background:#263B37;border-color:#2E4A44}
-body.dark .hand-write{background:#263B37;border-color:#263B37}
 body.dark .draw-btn{background:#263B37;border-color:#263B37;color:#AAB4AE}
 body.dark .draw-btn.on,body.dark .draw-btn.primary{background:#3A6B61;border-color:#3A6B61;color:#fff}
-body.dark .hand-note{background:#263B37;border-color:#263B37}
-body.dark .hand-img{border-color:#263B37}
 
 /* ============================================================
    Glassmorphism: five surfaces adapted from the five glass skills
@@ -2790,31 +2777,27 @@ body.dark{--ph-trk:#364B44}
   .quiz-page .progress-row{min-height:32px!important;padding:4px 10px!important}
 }
 
-/* 3) 悬浮手写草稿窗：可拖动、透底、不遮挡作答 */
-.hand-float{position:fixed;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:48;background:#FCFBF8;border:1px solid #C9DDD6;border-radius:18px;box-shadow:0 16px 40px rgba(10,25,20,.28);padding:10px 12px 11px;color:#1F2421}
-.hand-float.place-bottom{bottom:calc(88px + var(--safe-bottom,0px))}
-.hand-float.place-top{top:calc(var(--safe-top,0px) + 68px)}
-@media(max-width:699px){
-.hand-float{padding:8px 10px 8px}
-.hand-float .hand-hint{font-size:10px;margin-top:4px}
-}
-.hand-float.place-mid{top:22%}
-.hand-drag{display:flex;align-items:center;gap:8px;padding:2px 0 8px;cursor:move;touch-action:none;user-select:none}
-.hand-grip{width:22px;height:4px;border-radius:999px;background:#9BBAB0;flex:none}
-.hand-drag b{font-size:14px;color:#1F2421;font-weight:600}
-.hand-head-acts{margin-left:auto;display:flex;align-items:center;gap:6px}
-.draw-mini{border:1px solid #D7E4DF;background:#F2F6F4;color:#2A5B52;border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:600;min-height:30px;line-height:1}
-.draw-mini.on{background:#E2F1ED;border-color:#7AB8A9;color:#1D5852}
-.draw-mini.primary{background:#246B63;border-color:#246B63;color:#FFFFFF}
-.hand-float .hand-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;padding:0 0 4px;touch-action:pan-x}
-.hand-float .draw-btn{margin:0;padding:0 10px;height:34px;min-height:34px;border-radius:10px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;color:#2E3B36;background:#F3F5F3;border-color:#D7E4DF}
-.hand-float .draw-btn.on{background:#246B63;color:#fff;border-color:#246B63}
-.hand-float .draw-btn.draw-ico{width:36px;padding:0;flex:none}
-.hand-colors{display:inline-flex;align-items:center;gap:7px;padding:0 3px;flex:none}
-.hand-float .draw-color{width:22px;height:22px;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.16)}
-.hand-float .draw-color.on{box-shadow:0 0 0 2px #246B63}
-.hand-float .draw-canvas{display:block;width:100%;height:clamp(160px,29vh,260px);margin-top:6px;border:1px solid #D5E2DC;border-radius:12px;background:#fff;touch-action:none}
-.hand-float .hand-hint{font-size:11px;color:#5B635E;margin-top:6px;line-height:1.3;text-align:center}
+/* 3) 全屏透明批注层：直接在题目上圈画，完成后笔迹仍保留，不弹窗不遮挡 */
+#inkLayer{display:none;position:absolute;left:0;top:0;z-index:70;background:transparent;touch-action:auto;pointer-events:none;cursor:default}
+#inkLayer.show{display:block}
+#inkLayer.editing{pointer-events:auto;cursor:none;touch-action:none}
+#inkCursor{display:none;position:fixed;left:0;top:0;z-index:130;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:rgba(229,72,77,.45);border:1px solid #e5484d;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none;transform:translate3d(-100px,-100px,0)}
+#inkCursor.on{display:block}
+#inkCursor.eraser{background:rgba(255,255,255,.2);border-color:#fff}
+#inkBar{display:none;position:fixed;z-index:130;right:12px;top:calc(var(--safe-top,0px) + 60px);align-items:center;gap:3px;padding:4px 6px;border-radius:999px;background:rgba(28,35,33,.82);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(0,0,0,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:none;user-select:none;max-width:calc(100vw - 20px)}
+#inkBar.on{display:flex}
+#inkFoldBtn{display:none;position:fixed;z-index:130;right:12px;top:calc(var(--safe-top,0px) + 60px);width:32px;height:32px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(28,35,33,.82);color:#e7efed;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:blur(10px)}
+#inkFoldBtn.on{display:grid}
+body.dark #inkBar,body.dark #inkFoldBtn{background:rgba(38,59,55,.9)}
+.ink-btn{width:26px;height:26px;padding:0;border:0;border-radius:999px;background:transparent;color:#e7efed;display:grid;place-items:center;cursor:pointer;font-size:11px;font-weight:600;line-height:1}
+.ink-btn:hover{background:rgba(255,255,255,.12)}
+.ink-btn.active{background:rgba(111,211,193,.24);color:#6fd3c1}
+.ink-btn svg{width:14px;height:14px;display:block}
+.ink-sep{width:1px;height:14px;background:rgba(255,255,255,.18);margin:0 2px}
+.ink-swatch{width:16px;height:16px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.4);cursor:pointer;flex:none}
+.ink-swatch.active{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.ink-done{padding:0 9px;width:auto;height:26px;font-size:11px;font-weight:600;letter-spacing:0;background:rgba(111,211,193,.22);color:#6fd3c1}
+@media(max-width:699px){#inkBar{right:8px;gap:2px;padding:4px 5px}.ink-btn{width:25px;height:25px}.ink-swatch{width:15px;height:15px}.ink-done{padding:0 8px;font-size:11px}}
 
 /* 4) 答题热力图：5周×7天正方形格子铺满卡片宽度，星期对齐 */
 .heat-card .streak-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px}
@@ -2844,7 +2827,6 @@ body.dark{--ph-trk:#364B44}
 .settings-page .record-actions .btn,.settings-page .record-actions .mini-btn{margin:0;width:100%;min-height:42px;padding:8px 10px;font-size:12.5px;white-space:normal;line-height:1.25;border-radius:12px}
 .settings-page .tab-head p{font-size:12px}
 .tab-head{padding-top:calc(10px + 0px)}
-body.dark .hand-float{box-shadow:0 18px 44px rgba(0,0,0,.5)}
 
 /* 6) 平板：左侧导航栏 + 原型平板首页还原 */
 @media (min-width:700px){
@@ -2922,7 +2904,6 @@ body.dark .hand-float{box-shadow:0 18px 44px rgba(0,0,0,.5)}
   .tb-overview{gap:18px;padding:20px}
 }
 @media (max-width:699px){
-  #handFloat .draw-canvas{height:clamp(120px,20vh,200px)}
   .qmeta{flex-wrap:wrap;row-gap:6px}
   .qmeta .qnum,.review-head .qnum{flex:1 1 70px;white-space:nowrap}
   .qmeta-acts{margin-left:auto}
@@ -3368,7 +3349,7 @@ body .qt-proto .answer-box .ab-text{font-size:14px;line-height:1.65;color:var(--
 .qt-proto .self-grade{padding-top:12px;margin-top:12px;border-top:1px dashed var(--pt-border-strong)}
 .qt-proto .self-hint{font-size:12px;line-height:1.6;color:var(--pt-text3);margin-top:8px}
 body .qt-proto .ai-explain-box{margin-top:14px;border-radius:12px;border:1px solid var(--pt-border);background:var(--pt-surface2);padding:12px 14px;box-shadow:none}
-body .qt-proto .note-preview,body .qt-proto .note-view,body .qt-proto .inline-note,body .qt-proto .hand-note{
+body .qt-proto .note-preview,body .qt-proto .note-view,body .qt-proto .inline-note{
   border-radius:12px;border:1px solid var(--pt-border);background:var(--pt-surface2);color:var(--pt-text1);box-shadow:none;
 }
 
@@ -3670,8 +3651,6 @@ body.dark .progress-row b{color:#73D2C5!important}
   .filter-page .record-actions{flex-direction:column;align-items:stretch}
   .filter-page .record-actions .btn{width:100%;flex:none;min-height:44px;height:auto;padding-top:10px;padding-bottom:10px;white-space:normal}
 }
-.hand-float.place-top{top:calc(var(--safe-top,0px) + 92px)!important}
-.hand-float .hand-colors .draw-color{width:30px!important;height:30px!important;min-width:30px;flex:none}
 .search-answer summary,.template-box summary{padding-top:8px;padding-bottom:8px;min-height:32px;box-sizing:content-box}
 .custom-row{flex-wrap:wrap}
 .custom-del-warn{flex:1 1 100%;width:100%;margin-top:6px;font-size:12px;line-height:1.5;color:var(--danger,#C44D3F);background:rgba(214,90,74,.08);border-radius:8px;padding:7px 9px}
@@ -3723,6 +3702,21 @@ body.dark .cl-badge{background:#2E4A44;color:#7CD0C3}
 </head>
 <body>
 <div id="app"></div>
+<canvas id="inkLayer" aria-hidden="true"></canvas>
+<div id="inkCursor" aria-hidden="true"></div>
+<div id="inkBar" role="toolbar" aria-label="题目批注工具">
+  <button type="button" class="ink-swatch active" data-ink-color="#e5484d" style="background:#e5484d" title="红色" aria-label="红色"></button>
+  <button type="button" class="ink-swatch" data-ink-color="#3f6fff" style="background:#3f6fff" title="蓝色" aria-label="蓝色"></button>
+  <button type="button" class="ink-swatch" data-ink-color="#1f2b42" style="background:#1f2b42" title="黑色" aria-label="黑色"></button>
+  <span class="ink-sep"></span>
+  <button type="button" class="ink-btn" data-ink-tool="eraser" title="橡皮（点按擦掉整笔）" aria-label="橡皮"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 20-3.5-3.5a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L13 20"/><path d="M7 20h13M9 9l7 7"/></svg></button>
+  <button type="button" class="ink-btn" id="inkUndo" title="撤销" aria-label="撤销"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+  <button type="button" class="ink-btn" id="inkClear" title="清空本题笔迹" aria-label="清空"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+  <span class="ink-sep"></span>
+  <button type="button" class="ink-btn" id="inkFold" title="收起工具条" aria-label="收起工具条">›</button>
+  <button type="button" class="ink-btn ink-done" id="inkDone" title="完成批注（笔迹保留）" aria-label="完成">完成</button>
+</div>
+<button type="button" id="inkFoldBtn" title="展开批注工具" aria-label="展开批注工具"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5-9.5 9.5c-1.8 1.8-4.2 2-6 1.5.5-1.8 1-4.2 2.5-6z"/><path d="m12.5 6.5 5 5"/></svg></button>
 <div id="tabbarRoot"></div><div class="safe-top-scrim" aria-hidden="true"></div>
 <script>
 const DB = {"exams":[]};
@@ -6524,7 +6518,7 @@ function renderGuide(){
           '<li><b>练习</b>：选好答案后先确认，再看对错、解析和错题本。</li>' +
           '<li><b>考试</b>：按本卷时长倒计时，答题卡跳题，交卷后统一对答案；交卷前确认按钮会提示未答。</li>' +
           '<li><b>背题</b>：直接显示答案和解析，标记“已掌握 / 待加强”。</li>' +
-          '<li>答题时右上角的 ⚐ 是标记本题，★ 是收藏，✎ 是文字笔记，✎ 是手写笔记。文字笔记点 ✎ 就地展开，输入自动保存；手写笔记点 ✎ 后可以在题目下方用画笔/橡皮直接写画，同样自动保存，切到下一题也不会丢，也可以清除。</li>' +
+          '<li>答题时右上角的 ⚐ 是标记本题，★ 是收藏，✎ 是文字笔记，✎ 是手写笔记。文字笔记点 ✎ 就地展开，输入自动保存；题目批注点 ✎ 后直接在题目上用画笔圈画，点「完成」后笔迹仍保留，不弹窗、不遮挡文字，自动保存。</li>' +
           '<li>答错的题会按 1 / 3 / 7 天间隔安排复习；连续答对后自动移出复习计划。错题本会记录错过次数，可以标记错因并按错因 / 错误次数筛选。</li>' +
           '<li>「发现」里可以按关键词搜索题目，再按试卷、题型、状态筛选；也可以按错题 / 未做 / 收藏 / 复习中 / 背题待加强随机组卷，设置抽题数量后按练习、考试或背题开始。</li>' +
           '<li>「我的 → 快捷入口」可以勾选要在「发现」页显示的工具（AI 出卷、搜索、筛选、教程、错题本、收藏、记录、分析）。</li>' +
@@ -6691,260 +6685,229 @@ function inlineNoteEditorHtml(qid, open){
     '</div>' +
   '</div>';
 }
-function handwritingHtml(qid, open){
-  if (open) return '';
-  var data = store.drawings && store.drawings[qid];
-  data = safeImageSrc(data);
-  if (!data) return '';
-  return '<div class="hand-note">' +
-    '<div class="hand-note-head"><b>✎ 手写笔记</b>' +
-      '<span><button class="mini-btn hand-edit-btn" data-action="hand-open" data-id="' + esc(qid) + '">编辑</button>' +
-      '<button class="mini-btn hand-del-btn" data-action="hand-clear-saved" data-id="' + esc(qid) + '">清除</button></span></div>' +
-    '<img class="hand-img" data-action="hand-open" data-id="' + esc(qid) + '" src="' + esc(data) + '" alt="手写笔记" loading="lazy" decoding="async">' +
-  '</div>';
-}
-
 function handIconSvg(kind){
   if (kind === 'note') return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M15 4v4h4M8.5 11h7M8.5 14.5h5"/></svg>';
   return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5c-1.8 1.8-4.2 2-6 1.5.5-1.8 1-4.2 2.5-6z"/><path d="m12.5 6.5 5 5"/></svg>';
 }
-function renderFloatingDraw(){
-  var qid = S.drawEditingId;
-  if (!qid) return '';
-  var place = S.drawPlace || 'bottom';
-  var off = S.drawOffset || { x:0, y:0 };
-  var dx = Math.max(-800, Math.min(800, Number(off.x) || 0));
-  var dy = Math.max(-900, Math.min(900, Number(off.y) || 0));
-  var alpha = S.drawAlpha !== false;
-  var colors = ['#1f2b42', '#3f6fff', '#e5484d'];
-  var penIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11z"/><path d="m14 6 3.5 3.5"/></svg>';
-  var eraIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20-3.5-3.5a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L13 20"/><path d="M7 20h13M9 9l7 7"/></svg>';
-  return '<div class="hand-float place-' + place + '" id="handFloat" role="region" aria-label="手写草稿窗" style="transform:translate(' + dx + 'px,' + dy + 'px)">' +
-    '<div class="hand-drag" data-hand-drag="1" title="按住这里拖动草稿窗">' +
-      '<span class="hand-grip" aria-hidden="true"></span><b>手写草稿</b>' +
-      '<div class="hand-head-acts">' +
-        '<button type="button" class="draw-mini" data-action="hand-pos" aria-label="切换位置">' + (place === 'bottom' ? '置上方' : (place === 'top' ? '置中间' : '置下方')) + '</button>' +
-        '<button type="button" class="draw-mini' + (alpha ? ' on' : '') + '" data-action="hand-alpha" aria-label="切换透底">' + (alpha ? '透底·开' : '透底·关') + '</button>' +
-        '<button type="button" class="draw-mini primary" data-action="hand-done">完成</button>' +
-      '</div>' +
-    '</div>' +
-    '<div class="hand-tools" role="toolbar" aria-label="画笔工具">' +
-      '<button type="button" class="draw-btn draw-ico' + (S.drawTool !== 'eraser' ? ' on' : '') + '" data-action="hand-tool" data-tool="pen" aria-label="画笔">' + penIco + '</button>' +
-      '<button type="button" class="draw-btn draw-ico' + (S.drawTool === 'eraser' ? ' on' : '') + '" data-action="hand-tool" data-tool="eraser" aria-label="橡皮">' + eraIco + '</button>' +
-      '<span class="hand-colors">' + colors.map(function(c){ return '<button type="button" class="draw-color' + (S.drawColor === c && S.drawTool !== 'eraser' ? ' on' : '') + '" data-action="hand-color" data-color="' + c + '" style="background:' + c + '" aria-label="画笔颜色"></button>'; }).join('') + '</span>' +
-      '<button type="button" class="draw-btn" data-action="hand-undo">撤销</button>' +
-      '<button type="button" class="draw-btn" data-action="hand-clear">清屏</button>' +
-    '</div>' +
-    '<canvas id="drawCanvas" class="draw-canvas" style="opacity:' + (alpha ? '0.86' : '1') + '"></canvas>' +
-    '<div class="hand-hint">拖动顶部移动 · 抬笔自动保存 · 可直接作答</div>' +
-  '</div>';
+
+/* 视频式全屏透明批注：矢量笔画按题保存，完成后笔迹仍保留在题目上 */
+var inkCanvas = document.getElementById('inkLayer');
+var inkCursor = document.getElementById('inkCursor');
+var inkBar = document.getElementById('inkBar');
+var inkFoldBtn = document.getElementById('inkFoldBtn');
+var inkCtx = inkCanvas ? inkCanvas.getContext('2d') : null;
+var inkState = { qid:'', color:'#e5484d', tool:'pen', size:2.4, visible:false, strokes:[], active:null, dpr:1, w:0, h:0, touches:{}, loaded:false };
+
+function inkLoad(qid){
+  var raw = (store.drawings && store.drawings[qid]) || '';
+  var arr = [];
+  if (typeof raw === 'string' && raw.charAt(0) === '[') {
+    try { arr = JSON.parse(raw); } catch(e) { arr = []; }
+  }
+  if (!Array.isArray(arr)) arr = [];
+  return arr.filter(function(s){ return s && Array.isArray(s.points) && s.points.length; });
 }
-function handOffsetBounds(panel, ox, oy){
-  var vw = window.innerWidth || document.documentElement.clientWidth || 360;
-  var vh = window.innerHeight || document.documentElement.clientHeight || 640;
-  var bw = panel && panel.offsetWidth ? panel.offsetWidth : Math.min(vw - 24, 520);
-  var bh = panel && panel.offsetHeight ? panel.offsetHeight : 360;
-  var r = panel && panel.getBoundingClientRect ? panel.getBoundingClientRect() : { left:12, top:vh - bh - 88 };
-  var baseLeft = r.left - (ox || 0), baseTop = r.top - (oy || 0);
-  var minX, maxX;
-  if (bw <= vw - 16) { minX = 8 - baseLeft; maxX = (vw - bw - 8) - baseLeft; }
-  else { minX = (168 - bw) - baseLeft; maxX = (vw - 168) - baseLeft; }
-  var minY = 4 - baseTop, maxY = Math.max(4, vh - 56) - baseTop;
-  return { minX:minX, maxX:Math.max(minX, maxX), minY:minY, maxY:Math.max(minY, maxY) };
+function inkSave(){
+  if (!inkState.qid) return;
+  if (!store.drawings) store.drawings = {};
+  if (inkState.strokes.length) store.drawings[inkState.qid] = JSON.stringify(inkState.strokes);
+  else delete store.drawings[inkState.qid];
+  persistSoon();
 }
-function clampHandOffset(panel, nx, ny, ox, oy){
-  var b = handOffsetBounds(panel, ox, oy);
-  return { x:Math.max(b.minX, Math.min(b.maxX, nx)), y:Math.max(b.minY, Math.min(b.maxY, ny)) };
+function inkResize(){
+  if (!inkCanvas || !inkCanvas.classList.contains('show')) return;
+  var w = Math.max(document.documentElement.scrollWidth || 0, window.innerWidth || 0);
+  var h = Math.max(document.documentElement.scrollHeight || 0, window.innerHeight || 0);
+  inkState.dpr = Math.min(2, window.devicePixelRatio || 1);
+  inkState.w = w; inkState.h = h;
+  inkCanvas.style.width = w + 'px';
+  inkCanvas.style.height = h + 'px';
+  inkCanvas.width = Math.round(w * inkState.dpr);
+  inkCanvas.height = Math.round(h * inkState.dpr);
+  inkRedraw();
 }
-function clampFloatingDrawToScreen(){
-  try {
-    var panel = document.getElementById('handFloat');
-    if (!panel) return;
-    var ox = (S.drawOffset && Number(S.drawOffset.x)) || 0;
-    var oy = (S.drawOffset && Number(S.drawOffset.y)) || 0;
-    var cl = clampHandOffset(panel, ox, oy, ox, oy);
-    if (cl.x !== ox || cl.y !== oy) {
-      S.drawOffset = { x:cl.x, y:cl.y };
-      panel.style.transform = 'translate(' + cl.x + 'px,' + cl.y + 'px)';
+function inkDrawStroke(s){
+  var c = inkCtx;
+  if (!c || !s || !s.points || !s.points.length) return;
+  c.save();
+  c.scale(inkState.dpr, inkState.dpr);
+  c.globalAlpha = s.alpha || 0.82;
+  c.strokeStyle = s.color || '#e5484d';
+  c.fillStyle = s.color || '#e5484d';
+  c.lineWidth = s.size || inkState.size;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  var pts = s.points;
+  if (pts.length === 1) {
+    c.beginPath();
+    c.arc(pts[0].x, pts[0].y, (s.size || inkState.size) / 2, 0, Math.PI * 2);
+    c.fill();
+  } else {
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+      c.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
     }
-  } catch(e) {}
+    var last = pts[pts.length - 1];
+    c.lineTo(last.x, last.y);
+    c.stroke();
+  }
+  c.restore();
+}
+function inkRedraw(){
+  if (!inkCtx || !inkCanvas) return;
+  inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+  inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+  for (var i = 0; i < inkState.strokes.length; i++) inkDrawStroke(inkState.strokes[i]);
+}
+function inkPos(e){
+  var sx = window.pageXOffset || document.documentElement.scrollLeft || 0;
+  var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
+  return { x: e.clientX + sx, y: e.clientY + sy };
+}
+function inkUpdateCursor(e){
+  if (!inkCursor || !inkState.visible) return;
+  var d = inkState.tool === 'eraser' ? 20 : Math.max(10, inkState.size + 7);
+  inkCursor.style.width = d + 'px';
+  inkCursor.style.height = d + 'px';
+  inkCursor.style.margin = (-d / 2) + 'px 0 0 ' + (-d / 2) + 'px';
+  inkCursor.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY + 'px,0)';
+  inkCursor.style.background = inkState.tool === 'eraser' ? 'rgba(255,255,255,.2)' : (inkState.color + '73');
+  inkCursor.style.borderColor = inkState.tool === 'eraser' ? '#fff' : inkState.color;
+  inkCursor.classList.toggle('eraser', inkState.tool === 'eraser');
+  inkCursor.classList.add('on');
+}
+function inkEraseAt(p){
+  var list = inkState.strokes;
+  for (var i = list.length - 1; i >= 0; i--) {
+    var s = list[i], pts = s.points || [];
+    var tol = Math.max(14, (s.size || inkState.size) / 2 + 10);
+    for (var j = 0; j < pts.length; j++) {
+      var a = pts[j], b = pts[Math.min(j + 1, pts.length - 1)];
+      var dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+      var t = len2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+      var dist = Math.sqrt(Math.pow(p.x - (a.x + t * dx), 2) + Math.pow(p.y - (a.y + t * dy), 2));
+      if (dist <= tol) { list.splice(i, 1); inkSave(); inkRedraw(); return; }
+    }
+  }
+}
+function inkUndo(){
+  if (inkState.strokes.length) { inkState.strokes.pop(); inkSave(); inkRedraw(); }
+  if (!inkState.strokes.length && !S.drawEditingId && inkCanvas) inkCanvas.classList.remove('show');
+}
+function inkClear(){
+  inkState.strokes = [];
+  inkSave();
+  inkRedraw();
+  if (!S.drawEditingId && inkCanvas) inkCanvas.classList.remove('show');
+}
+function inkViewQid(){
+  var btn = document.querySelector('.qmeta .handbtn') || document.querySelector('.review-head .handbtn');
+  return (btn && btn.dataset && btn.dataset.id) || '';
+}
+function syncInkOverlay(){
+  if (!inkCanvas) return;
+  var editing = !!S.drawEditingId;
+  var qid = editing ? S.drawEditingId : inkViewQid();
+  if (qid !== inkState.qid || (qid && !inkState.loaded)) {
+    inkState.qid = qid;
+    inkState.strokes = qid ? inkLoad(qid) : [];
+    inkState.loaded = true;
+  }
+  inkState.active = null;
+  inkState.visible = editing;
+  var show = editing || inkState.strokes.length > 0;
+  inkCanvas.classList.toggle('show', show);
+  inkCanvas.classList.toggle('editing', editing);
+  inkBar.classList.toggle('on', editing);
+  inkFoldBtn.classList.remove('on');
+  if (!editing) { inkCursor.classList.remove('on'); if (show) inkResize(); return; }
+  inkResize();
 }
 (function(){
-  if (window.__handDragBound || !document.addEventListener) return;
-  window.__handDragBound = true;
-  var drag = null;
-  document.addEventListener('pointerdown', function(e){
-    if (!e.target || !e.target.closest) return;
-    var hd = e.target.closest('[data-hand-drag]');
-    if (!hd || e.target.closest('button')) return;
-    var panel = document.getElementById('handFloat');
-    if (!panel) return;
-    drag = { id:e.pointerId, sx:e.clientX, sy:e.clientY, ox:(S.drawOffset && Number(S.drawOffset.x)) || 0, oy:(S.drawOffset && Number(S.drawOffset.y)) || 0, panel:panel };
-    try { hd.setPointerCapture(e.pointerId); } catch(_) {}
-    e.preventDefault();
-  });
-  document.addEventListener('pointermove', function(e){
-    if (!drag || e.pointerId !== drag.id) return;
-    var nx = drag.ox + (e.clientX - drag.sx), ny = drag.oy + (e.clientY - drag.sy);
-    var cl = clampHandOffset(drag.panel, nx, ny, drag.ox, drag.oy);
-    nx = cl.x; ny = cl.y;
-    S.drawOffset = { x:nx, y:ny };
-    if (drag.panel && drag.panel.style) drag.panel.style.transform = 'translate(' + nx + 'px,' + ny + 'px)';
-  });
-  function endDrag(e){ if (drag && (!e || e.pointerId === drag.id)) drag = null; }
-  document.addEventListener('pointerup', endDrag);
-  document.addEventListener('pointercancel', endDrag);
-})();
-function pushDrawUndo(canvas, blank){
-  if (!S.drawUndo) S.drawUndo = [];
-  try {
-    S.drawUndo.push(blank ? '' : canvas.toDataURL('image/jpeg', 0.75));
-    if (S.drawUndo.length > 12) S.drawUndo.shift();
-  } catch(e) {}
-}
-function initDrawCanvas(){
-  var qid = S.drawEditingId;
-  if (!qid || !document.querySelector) return;
-  var canvas = document.querySelector('#drawCanvas');
-  if (!canvas || !canvas.getContext) return;
-  var rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
-  if (!rect || !rect.width || !rect.height) { setTimeout(initDrawCanvas, 80); return; }
-  /* The review content can be zoomed by two fingers. Keep the drawing surface
-     at its layout size and map pointer coordinates back through the current
-     visual scale, so strokes stay in the right place at any zoom level. */
-  var layoutW = Number(canvas.offsetWidth) || rect.width;
-  var layoutH = Number(canvas.offsetHeight) || rect.height;
-  var dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(layoutW * dpr);
-  canvas.height = Math.round(layoutH * dpr);
-  var ctx = null;
-  try { ctx = canvas.getContext('2d', { alpha:false, desynchronized:true }); } catch(_) { ctx = null; }
-  if (!ctx) ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, layoutW, layoutH);
-  var saved = store.drawings && store.drawings[qid];
-  saved = safeImageSrc(saved);
-  if (saved) {
-    var img = new Image();
-    img.onload = function(){
-      try {
-        var iw = Number(img.naturalWidth || img.width) || layoutW;
-        var ih = Number(img.naturalHeight || img.height) || layoutH;
-        var scale = Math.min(layoutW / iw, layoutH / ih);
-        var dw = iw * scale, dh = ih * scale;
-        ctx.drawImage(img, (layoutW - dw) / 2, (layoutH - dh) / 2, dw, dh);
-      } catch(e) {}
-    };
-    img.src = saved;
-  }
-  var drawing = false, last = null, activeTouches = {};
-  var rectCache = rect, pendingMoves = [], rafPending = false;
-  function updateRect(){
-    try { rectCache = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : rect; } catch(_) { rectCache = rect; }
-  }
-  function activeTouchCount(){
+  if (window.__inkBound || !inkCanvas || !inkBar || !inkFoldBtn) return;
+  window.__inkBound = true;
+  var drawing = false;
+  function touchCount(){
     var n = 0;
-    for (var k in activeTouches) if (Object.prototype.hasOwnProperty.call(activeTouches, k)) n++;
+    for (var k in inkState.touches) if (Object.prototype.hasOwnProperty.call(inkState.touches, k)) n++;
     return n;
   }
-  function releaseTouchPointer(e){
-    if (!e || e.pointerType !== 'touch') return;
-    try { delete activeTouches[e.pointerId]; } catch(_) {}
-  }
-  function pos(e){
-    var r = rectCache || rect;
-    var lw = Number(canvas.offsetWidth) || r.width;
-    var lh = Number(canvas.offsetHeight) || r.height;
-    var sx = (r.width && lw) ? r.width / lw : 1;
-    var sy = (r.height && lh) ? r.height / lh : 1;
-    if (!isFinite(sx) || sx <= 0) sx = 1;
-    if (!isFinite(sy) || sy <= 0) sy = 1;
-    return { x: (e.clientX - r.left) / sx, y: (e.clientY - r.top) / sy };
-  }
-  function style(){
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    if (S.drawTool === 'eraser') { ctx.lineWidth = 16; ctx.strokeStyle = '#ffffff'; }
-    else { ctx.lineWidth = 3.2; ctx.strokeStyle = S.drawColor || '#1f2b42'; }
-  }
-  function save(){
-    try {
-      if (!store.drawings) store.drawings = {};
-      store.drawings[qid] = canvas.toDataURL('image/jpeg', 0.82);
-      persistSoon();
-    } catch(e) {}
-  }
-  function flushMoves(){
-    rafPending = false;
-    if (!pendingMoves.length || !last) return;
-    style();
-    for (var i = 0; i < pendingMoves.length; i++) {
-      var p = pendingMoves[i];
-      if (!p) continue;
-      ctx.beginPath();
-      ctx.moveTo(last.x, last.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      last = p;
-    }
-    pendingMoves.length = 0;
-  }
-  function end(){
-    if (!drawing) return;
-    flushMoves();
-    drawing = false; last = null;
-    save();
-  }
-  canvas.addEventListener('pointerdown', function(e){
+  inkCanvas.addEventListener('pointerdown', function(e){
+    if (!inkState.visible) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType === 'touch') {
-      activeTouches[e.pointerId] = true;
-      if (activeTouchCount() > 1) { end(); return; }
+      inkState.touches[e.pointerId] = true;
+      if (touchCount() > 1) { drawing = false; inkState.active = null; return; }
     }
     e.preventDefault();
-    var blankUndo = !(store.drawings && store.drawings[qid]) && S.drawUndo && S.drawUndo.length === 0;
-    pushDrawUndo(canvas, blankUndo);
-    if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch(_) {} }
-    updateRect();
-    pendingMoves.length = 0;
-    var p = pos(e);
-    drawing = true; last = p;
-    style();
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    ctx.lineTo(p.x + 0.1, p.y + 0.1);
-    ctx.stroke();
+    try { inkCanvas.setPointerCapture(e.pointerId); } catch(_) {}
+    inkUpdateCursor(e);
+    var p = inkPos(e);
+    if (inkState.tool === 'eraser') { inkEraseAt(p); return; }
+    drawing = true;
+    var s = { color:inkState.color, size:inkState.size, alpha:0.82, points:[p] };
+    inkState.strokes.push(s);
+    inkState.active = s;
+    inkDrawStroke(s);
   });
-  canvas.addEventListener('pointermove', function(e){
+  inkCanvas.addEventListener('pointermove', function(e){
+    if (!inkState.visible) return;
+    inkUpdateCursor(e);
+    if (!drawing || !inkState.active || touchCount() > 1) return;
+    e.preventDefault();
+    var pts = inkState.active.points, p = inkPos(e), last = pts[pts.length - 1];
+    var d = Math.sqrt(Math.pow(p.x - last.x, 2) + Math.pow(p.y - last.y, 2));
+    if (d < 1.2) return;
+    pts.push(p);
+    inkRedraw();
+  });
+  function end(e){
+    if (e && e.pointerType === 'touch') { try { delete inkState.touches[e.pointerId]; } catch(_) {} }
     if (!drawing) return;
-    if (activeTouchCount() > 1) return;
-    e.preventDefault();
-    var coalesced = null;
-    try { coalesced = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch(_) { coalesced = null; }
-    if (coalesced && coalesced.length) {
-      for (var i = 0; i < coalesced.length; i++) {
-        var ce = coalesced[i];
-        if (ce) pendingMoves.push(pos(ce));
-      }
-    }
-    var p = pos(e);
-    var tail = pendingMoves[pendingMoves.length - 1];
-    if (!tail || Math.abs(tail.x - p.x) > 0.05 || Math.abs(tail.y - p.y) > 0.05) pendingMoves.push(p);
-    if (window.requestAnimationFrame) {
-      if (!rafPending) {
-        rafPending = true;
-        window.requestAnimationFrame(flushMoves);
-      }
-    } else {
-      flushMoves();
-    }
+    drawing = false;
+    inkState.active = null;
+    inkSave();
+    inkRedraw();
+  }
+  inkCanvas.addEventListener('pointerup', end);
+  inkCanvas.addEventListener('pointercancel', end);
+  inkCanvas.addEventListener('pointerleave', function(e){
+    if (inkCursor) inkCursor.classList.remove('on');
+    if (e && e.pointerType === 'touch') end(e);
   });
-  canvas.addEventListener('pointerup', function(e){ releaseTouchPointer(e); end(); });
-  canvas.addEventListener('pointercancel', function(e){ releaseTouchPointer(e); end(); });
-  canvas.addEventListener('pointerleave', function(e){ if (e && e.pointerType === 'touch') releaseTouchPointer(e); if (drawing) end(); });
-  canvas.addEventListener('touchstart', function(e){ e.preventDefault(); }, { passive:false });
-}
+  inkCanvas.addEventListener('touchstart', function(e){ if (inkState.visible) e.preventDefault(); }, { passive:false });
+
+  inkBar.querySelectorAll('[data-ink-color]').forEach(function(b){
+    b.addEventListener('click', function(){
+      inkState.color = b.getAttribute('data-ink-color');
+      inkState.tool = 'pen';
+      inkBar.querySelectorAll('[data-ink-color]').forEach(function(x){ x.classList.toggle('active', x === b); });
+      inkBar.querySelectorAll('[data-ink-tool]').forEach(function(x){ x.classList.remove('active'); });
+      if (inkCursor) inkCursor.style.borderColor = inkState.color;
+    });
+  });
+  inkBar.querySelectorAll('[data-ink-tool]').forEach(function(b){
+    b.addEventListener('click', function(){
+      inkState.tool = inkState.tool === 'eraser' ? 'pen' : 'eraser';
+      b.classList.toggle('active', inkState.tool === 'eraser');
+    });
+  });
+  document.getElementById('inkUndo').addEventListener('click', inkUndo);
+  document.getElementById('inkClear').addEventListener('click', inkClear);
+  document.getElementById('inkDone').addEventListener('click', function(){
+    S.drawEditingId = ''; S.drawUndo = []; render();
+  });
+  document.getElementById('inkFold').addEventListener('click', function(){
+    inkBar.classList.remove('on'); inkFoldBtn.classList.add('on');
+  });
+  inkFoldBtn.addEventListener('click', function(){
+    inkBar.classList.add('on'); inkFoldBtn.classList.remove('on');
+  });
+  window.addEventListener('resize', function(){ if (inkState.visible) inkResize(); });
+})();
+
 function renderLearn(){
   var due = dueReviewItems().length;
   var done = Object.keys(store.records).length;
@@ -9389,7 +9352,7 @@ function quizCardInner(q, sess, ex, isPractice, isRecite){
   var hasNote = !!noteText;
   var noteOpen = S.noteEditingId === q.id;
   var drawOpen = S.drawEditingId === q.id;
-  var hasDraw = !!(store.drawings && store.drawings[q.id]);
+  var hasDraw = !!(store.drawings && typeof store.drawings[q.id] === 'string' && store.drawings[q.id].charAt(0) === '[');
   var singleRedo = ex.questions.length === 1 && ex.questions[0].sourceTitle;
   var sourceText = '';
   if (q.sourceTitle) {
@@ -9409,13 +9372,13 @@ function quizCardInner(q, sess, ex, isPractice, isRecite){
     '<button type="button" class="star ' + (fav ? 'on' : '') + '" id="quizFavStar" data-action="fav" data-id="' + esc(q.id) + '" aria-label="收藏" title="收藏">' + (fav ? '★' : '☆') + '</button>' +
     (isRecite ? '' : '<button type="button" class="flagbtn ' + (ans.flag ? 'on' : '') + '" id="quizFlagBtn" data-action="flag" aria-label="标记本题" title="标记本题">' + (ans.flag ? '⚑' : '⚐') + '</button>') +
     '<button type="button" class="notebtn ' + ((hasNote || noteOpen) ? 'on' : '') + '" data-action="note-open" data-id="' + esc(q.id) + '" aria-label="文字笔记" title="文字笔记">' + handIconSvg('note') + '</button>' +
-    '<button type="button" class="handbtn ' + ((hasDraw || drawOpen) ? 'on' : '') + '" data-action="hand-open" data-id="' + esc(q.id) + '" aria-label="手写草稿" title="手写草稿">' + handIconSvg('hand') + '</button>' +
+    '<button type="button" class="handbtn ' + ((hasDraw || drawOpen) ? 'on' : '') + '" data-action="hand-open" data-id="' + esc(q.id) + '" aria-label="题目批注" title="题目批注">' + handIconSvg('hand') + '</button>' +
     '</span></div>' +
     '<div class="qcard q-card" id="qCardSurface">' +
     '<p class="q-hint">' + esc(hint) + '</p>' +
     (noteText && !noteOpen ? '<div class="note-preview"><b>笔记</b> ' + esc(noteText) + '</div>' : '') +
     (partLine ? '<div class="qpart">' + esc(partLine) + '</div>' : '') +
-    questionStemHtml(q, 'stem') + inlineNoteEditorHtml(q.id, noteOpen) + handwritingHtml(q.id, drawOpen) +
+    questionStemHtml(q, 'stem') + inlineNoteEditorHtml(q.id, noteOpen) +
     '<div id="answerArea">' + body + '</div></div>';
 }
 function renderQuiz(){
@@ -9525,7 +9488,7 @@ function refreshQuizPage(){
   var last = S.idx === ex.questions.length - 1;
   card.innerHTML = quizCardInner(ex.questions[S.idx], sess, ex, isPractice, isRecite);
   resetQuizWindowScroll();
-  if (S.drawEditingId) setTimeout(function(){ initDrawCanvas(); clampFloatingDrawToScreen(); }, 0);
+  syncInkOverlay();
   progress.innerHTML = quizProgressInner(sess, ex);
   topNext.textContent = last ? (isExam ? '下一题' : '完成') : '下一题';
   topNext.disabled = isExam && last;
@@ -9637,11 +9600,11 @@ function reviewCard(q, sess, pos, readonly){
   var hasNote = !!(store.notes && store.notes[q.id]);
   var noteOpen = S.noteEditingId === q.id;
   var drawOpen = S.drawEditingId === q.id;
-  var hasDraw = !!(store.drawings && store.drawings[q.id]);
+  var hasDraw = !!(store.drawings && typeof store.drawings[q.id] === 'string' && store.drawings[q.id].charAt(0) === '[');
   var head = '<div class="review-head"><span class="badge ' + badgeType(q) + '">' + esc(q.typeLabel || q.type || '') + '</span>' +
     '<span class="qnum">第 ' + esc((sess.shuffled && pos) ? pos : q.num) + ' 题' + (q.points != null && q.points !== '' ? (' · ' + esc(q.points) + ' 分') : '') + '</span>' +
     '<span class="qmeta-acts"><button class="notebtn ' + ((hasNote || noteOpen) ? 'on' : '') + '" data-action="note-open" data-id="' + esc(q.id) + '" aria-label="文字笔记">' + handIconSvg('note') + '</button>' +
-    '<button class="handbtn ' + ((hasDraw || drawOpen) ? 'on' : '') + '" data-action="hand-open" data-id="' + esc(q.id) + '" aria-label="手写草稿">' + handIconSvg('hand') + '</button></span>';
+    '<button class="handbtn ' + ((hasDraw || drawOpen) ? 'on' : '') + '" data-action="hand-open" data-id="' + esc(q.id) + '" aria-label="题目批注">' + handIconSvg('hand') + '</button></span>';
   var content = '', badge = '';
   var sourceText = '';
   if (q.sourceTitle) {
@@ -9683,7 +9646,7 @@ function reviewCard(q, sess, pos, readonly){
   if (!noteOpen && store.notes && store.notes[q.id]) content += '<div class="note-view"><b>✎ 我的笔记</b><div>' + esc(store.notes[q.id]) + '</div></div>';
   content += aiExplainHtml(q.id, true);
   return '<div class="review-item">' + head + (ans.flag ? '<span class="flag-mark">⚑ 已标记</span>' : '') + badge + '</div>' +
-    inlineNoteEditorHtml(q.id, noteOpen) + handwritingHtml(q.id, drawOpen) + content + '</div>';
+    inlineNoteEditorHtml(q.id, noteOpen) + content + '</div>';
 }
 
 function reviewStatusClass(q, sess){
@@ -9868,13 +9831,12 @@ function renderList(kind){
     var noteOpen = S.noteEditingId === q.id;
     var noteText = (store.notes && store.notes[q.id]) || '';
     var drawOpen = S.drawEditingId === q.id;
-    var hasDraw = !!(store.drawings && store.drawings[q.id]);
+    var hasDraw = !!(store.drawings && typeof store.drawings[q.id] === 'string' && store.drawings[q.id].charAt(0) === '[');
     return base +
       (noteText && !noteOpen ? '<div class="note-view"><b>✎ 我的笔记</b><div>' + esc(noteText) + '</div></div>' : '') +
       '<div class="list-note-row"><button class="mini-btn list-note-btn' + ((noteText || noteOpen) ? ' on' : '') + '" data-action="note-open" data-id="' + esc(q.id) + '">✎ 笔记</button>' +
       '<button class="mini-btn list-note-btn hand-list-btn' + ((hasDraw || drawOpen) ? ' on' : '') + '" data-action="hand-open" data-id="' + esc(q.id) + '">✎ 手写</button></div>' +
       inlineNoteEditorHtml(q.id, noteOpen) +
-      handwritingHtml(q.id, drawOpen) +
       aiExplainHtml(q.id, true);
   }
   var filterCard = '';
@@ -11430,7 +11392,6 @@ function render(){
   if (S.screen === 'quiz' && S.confirmSubmit) html += renderSubmitConfirmModal();
   if (S.storageInfoOpen) html += renderStorageSheet();
   if (S.toolsSheet) html += renderToolsSheet();
-  if (S.drawEditingId) html += renderFloatingDraw();
   if (app.classList) {
     app.classList.toggle('home-enter', S.screen === 'home' && screenChanged);
     app.classList.toggle('has-tab', showTab);
@@ -11458,7 +11419,7 @@ function render(){
   if (tabbarRoot) syncPersistentTabBar(tabbarRoot, showTab);
   if (S.screen === 'settings') refreshUpdateProgress();
   if (S.screen === 'home') { positionSegInk(); scrollExamStripToActive(); scheduleHomeNavUpdate(); }
-  if (S.drawEditingId) setTimeout(function(){ initDrawCanvas(); clampFloatingDrawToScreen(); }, 0);
+  syncInkOverlay();
   if (S.screen === 'home' && screenChanged) startHomeCountUp();
   syncExamTimer();
   var reduce = false;
@@ -12842,73 +12803,13 @@ function handleMainClick(e){
     S.openHistoryId = (handHistory && handHistory.dataset && handHistory.dataset.historyId) || '';
     S.openListId = (S.screen === 'wrong' || S.screen === 'fav') ? (S.screen + ':' + el.dataset.id) : '';
     S.noteEditingId = '';
-    if (S.drawEditingId === el.dataset.id) {
-      S.drawEditingId = ''; S.drawUndo = [];
-    } else {
-      S.drawEditingId = el.dataset.id;
-      S.drawTool = 'pen';
-      S.drawColor = '#1f2b42';
-      S.drawUndo = [];
-    }
-    render();
-    return;
-  }
-  if (act === 'hand-done') {
-    S.drawEditingId = ''; S.drawUndo = [];
-    render();
-    return;
-  }
-  if (act === 'hand-pos') {
-    var curPlace = S.drawPlace || 'bottom';
-    S.drawPlace = curPlace === 'bottom' ? 'top' : (curPlace === 'top' ? 'mid' : 'bottom');
-    S.drawOffset = { x:0, y:0 };
-    render();
-    return;
-  }
-  if (act === 'hand-alpha') {
-    S.drawAlpha = S.drawAlpha === false ? true : false;
-    render();
-    return;
-  }
-  if (act === 'hand-tool') {
-    S.drawTool = el.dataset.tool === 'eraser' ? 'eraser' : 'pen';
-    render();
-    return;
-  }
-  if (act === 'hand-color') {
-    S.drawTool = 'pen';
-    S.drawColor = el.dataset.color || '#1f2b42';
-    render();
-    return;
-  }
-  if (act === 'hand-undo') {
-    if (S.drawUndo && S.drawUndo.length) {
-      var prevDraw = S.drawUndo.pop();
-      if (!store.drawings) store.drawings = {};
-      if (prevDraw) store.drawings[S.drawEditingId] = prevDraw;
-      else delete store.drawings[S.drawEditingId];
-      persist();
-      render();
-    }
-    return;
-  }
-  if (act === 'hand-clear') {
-    if (store.drawings) delete store.drawings[el.dataset.id || S.drawEditingId];
+    S.drawEditingId = S.drawEditingId === el.dataset.id ? '' : el.dataset.id;
     S.drawUndo = [];
-    persist();
     render();
     return;
   }
-  if (act === 'hand-clear-saved') {
-    var clearHandHistory = target && target.closest ? target.closest('.history-item') : null;
-    S.openHistoryId = (clearHandHistory && clearHandHistory.dataset && clearHandHistory.dataset.historyId) || '';
-    S.openListId = (S.screen === 'wrong' || S.screen === 'fav') ? (S.screen + ':' + el.dataset.id) : '';
-    if (store.drawings) delete store.drawings[el.dataset.id];
-    S.drawUndo = [];
-    persist();
-    render();
-    return;
-  }
+  if (act === 'hand-undo') { inkUndo(); return; }
+  if (act === 'hand-clear') { inkClear(); render(); return; }
   if (act === 'ai-explain') {
     var explainHistory = target && target.closest ? target.closest('.history-item') : null;
     S.openHistoryId = (explainHistory && explainHistory.dataset && explainHistory.dataset.historyId) || '';
