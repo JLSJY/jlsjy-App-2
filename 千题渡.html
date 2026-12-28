@@ -3698,6 +3698,51 @@ body.dark .cl-badge{background:#2E4A44;color:#7CD0C3}
 .cl-list li{margin:4px 0}
 .changelog-status{font-size:12px;color:var(--pt-text3,var(--muted));padding:0 2px 8px}
 .changelog-foot{flex:none;padding:10px 14px calc(12px + var(--safe-bottom,0px));border-top:1px solid var(--pt-border,var(--border));display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* 题目美化：结构化题干 / 填空分格 / 答题区层次 / 横屏常驻 */
+.qt-proto .stem-enhanced{font-size:17px;line-height:1.75;font-weight:500;color:var(--pt-text1);margin:0;word-break:break-word}
+body.font-small .qt-proto .stem-enhanced{font-size:15px}
+body.font-large .qt-proto .stem-enhanced{font-size:19px}
+.qt-proto .stem-parts{display:flex;flex-direction:column;gap:10px}
+.qt-proto .stem-lead{font-size:15px;line-height:1.65;color:var(--pt-text2)}
+.qt-proto .stem-item{display:flex;align-items:flex-start;gap:10px}
+.qt-proto .stem-num{flex:0 0 auto;min-width:26px;height:26px;padding:0 6px;border-radius:8px;background:var(--pt-primary-tint);color:var(--pt-primary);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:2px}
+.qt-proto .stem-item-body{flex:1;min-width:0}
+.qt-proto .stem-fold-btn{align-self:flex-start;margin-top:2px;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--pt-border)!important;background:var(--pt-surface2)!important;color:var(--pt-primary)!important;font-size:12px;font-weight:600;box-shadow:none!important}
+.qt-proto .stem-parts:not(.is-open) .stem-item.is-folded{display:none}
+.qt-proto .stem-inline-opts{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+.qt-proto .stem-inline-opt{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:8px;border:1px solid var(--pt-border);background:var(--pt-surface2);font-size:14px;line-height:1.5}
+.qt-proto .stem-inline-opt b{color:var(--pt-primary);font-size:13px}
+.qt-proto .fill-slot{display:inline-flex;align-items:center;justify-content:center;min-width:52px;min-height:28px;padding:0 6px;margin:0 2px;vertical-align:baseline;border:0;border-bottom:2px dashed var(--pt-primary)!important;border-radius:6px 6px 0 0;background:var(--pt-primary-tint)!important;color:var(--pt-primary)!important;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer;box-shadow:none!important;text-align:center}
+.qt-proto .fill-slot:focus-visible{outline:2px solid var(--pt-primary);outline-offset:2px}
+.qt-proto .ans-section{margin-top:2px}
+.qt-proto .ans-section-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;font-weight:700;color:var(--pt-text1)}
+.qt-proto .ans-section-head small{font-size:11.5px;font-weight:400;color:var(--pt-text3)}
+.qt-proto .fill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.qt-proto .fill-cell{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;border:1px solid var(--pt-border)!important;background:var(--pt-bg)!important;box-sizing:border-box;min-height:48px}
+.qt-proto .fill-cell:focus-within{border-color:var(--pt-primary)!important;box-shadow:0 0 0 2px var(--pt-primary-tint)}
+.qt-proto .fill-idx{flex:0 0 auto;width:24px;height:24px;border-radius:999px;background:var(--pt-primary-tint);color:var(--pt-primary);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.qt-proto .fill-input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:var(--pt-text1)!important;font-size:15px;padding:6px 0;box-shadow:none!important}
+.qt-proto .fill-input::placeholder{color:var(--pt-text3);opacity:.8}
+.qt-proto .fill-compare{margin-top:12px;border:1px solid var(--pt-border);border-radius:12px;overflow:hidden;background:var(--pt-surface2)}
+.qt-proto .fill-compare-head{padding:8px 12px;font-size:12px;font-weight:700;color:var(--pt-text2);border-bottom:1px solid var(--pt-border)}
+.qt-proto .fill-compare-row{display:grid;grid-template-columns:24px 1fr 20px 1fr;align-items:center;gap:8px;padding:8px 12px;font-size:13.5px;border-bottom:1px solid var(--pt-border)}
+.qt-proto .fill-compare-row:last-child{border-bottom:0}
+.qt-proto .fill-compare-row.is-ok .fc-mark{color:var(--pt-success);font-weight:700}
+.qt-proto .fill-compare-row.is-bad .fc-mark{color:var(--pt-danger);font-weight:700}
+.qt-proto .fc-idx{width:22px;height:22px;border-radius:999px;background:var(--pt-surface1);color:var(--pt-text3);font-size:11.5px;display:inline-flex;align-items:center;justify-content:center}
+.qt-proto .fc-you{color:var(--pt-text1);word-break:break-word}
+.qt-proto .fc-ref{color:var(--pt-success);word-break:break-word}
+.qt-proto .sheet-toggle{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:8px;border:1px solid var(--pt-border)!important;background:var(--pt-surface1)!important;color:var(--pt-text2)!important;font-size:15px;line-height:1;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.qt-proto.sheet-collapsed .sheet-panel{display:none!important}
+.qt-proto.sheet-collapsed .quiz-scroll{margin-right:0!important}
+.qt-proto .quiz-top .sheet-expand{display:none}
+.qt-proto.sheet-collapsed .quiz-top .sheet-expand{display:inline-flex}
+@media (min-width:840px){
+  .qt-proto .quiz-scroll{padding-top:14px}
+  .qt-proto .stem-scroll{max-height:min(42vh,380px);overflow-y:auto;padding-right:8px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+  .qt-proto #answerArea{position:sticky;bottom:calc(76px + var(--safe-bottom,0px));z-index:2;padding:12px 0 6px;background:var(--pt-surface1)}
+}
 </style>
 </head>
 <body>
@@ -4961,7 +5006,7 @@ function questionImageHtml(q, cls){
 }
 function questionStemHtml(q, stemClass){
   var cls = stemClass || 'stem';
-  var stem = '<div class="' + cls + '">' + esc(q.stem) + '</div>';
+  var stem = '<div class="' + cls + ' stem-enhanced">' + stemStructuredHtml(q, cls === 'stem') + '</div>';
   var img = questionImageHtml(q, 'stem-img');
   if (!img) return stem;
   return '<div class="stem-row"><div class="stem-main">' + stem + '</div>' + img + '</div>';
@@ -5082,6 +5127,90 @@ function fmtAnswer(q){
   var t = q.answer || '';
   if (q.type === 'essay') t = t.replace(/(（[1-9]）)/g, '\n$1');
   return t.replace(/^\n+/, '');
+}
+function splitFillBlanks(text){
+  var s = String(text || ''), parts = [], re = /_{2,}/g, m, last = 0;
+  while ((m = re.exec(s)) !== null) {
+    parts.push(s.slice(last, m.index));
+    parts.push({ blank: true });
+    last = m.index + m[0].length;
+  }
+  parts.push(s.slice(last));
+  return parts;
+}
+function isFillQuestion(q){
+  if (!q) return false;
+  if (q.type === 'fill') return true;
+  return !isObjective(q) && /_{2,}/.test(String(q.stem || ''));
+}
+function fillBlankCount(q){
+  return splitFillBlanks(q && q.stem).filter(function(p){ return p.blank; }).length;
+}
+function splitFillText(text, count){
+  var arr = String(text || '').split(/[；;]+/).map(function(x){ return x.trim(); });
+  var out = [];
+  for (var i = 0; i < count; i++) out.push(arr[i] || '');
+  return out;
+}
+function fillAnswerParts(q){
+  return String(q && q.answer || '').trim().split(/[；;]+|\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
+}
+function inlineOptionsHtml(text){
+  var s = String(text || '');
+  var re = /(?:^|[\s，,；;：:])([A-D])[.、．]\s*/g, hits = [], x;
+  while ((x = re.exec(s)) !== null) hits.push({ letter:x[1], start:x.index, bodyStart:re.lastIndex });
+  var run = null, best = null;
+  hits.forEach(function(h){
+    if (h.letter === 'A') run = [h];
+    else if (run && h.letter.charCodeAt(0) - 65 === run.length) run.push(h);
+    else run = null;
+    if (run && (!best || run.length > best.length)) best = run.slice();
+  });
+  if (!best || best.length < 2) return esc(s);
+  var out = esc(s.slice(0, best[0].start)) + '<span class="stem-inline-opts">';
+  best.forEach(function(h, i){
+    var end = i + 1 < best.length ? best[i + 1].start : s.length;
+    var body = s.slice(h.bodyStart, end).trim();
+    out += '<span class="stem-inline-opt"><b>' + h.letter + '</b>' + esc(body) + '</span>';
+  });
+  return out + '</span>';
+}
+function stemStructuredHtml(q, enhanced){
+  var raw = String(q && q.stem || '');
+  if (!enhanced) return esc(raw);
+  if (isFillQuestion(q) && fillBlankCount(q) > 0) {
+    return splitFillBlanks(raw).map(function(p, i){
+      if (p.blank) {
+        var idx = splitFillBlanks(raw).slice(0, i).filter(function(x){ return x.blank; }).length;
+        return '<button type="button" class="fill-slot" data-action="fill-slot" data-fill-slot="' + idx + '" title="点此跳到第 ' + (idx + 1) + ' 空"><span class="fill-slot-txt"></span></button>';
+      }
+      return inlineOptionsHtml(p);
+    }).join('');
+  }
+  var blocks = raw.split(/\n+/).map(function(b){ return b.trim(); }).filter(Boolean);
+  var items = [];
+  blocks.forEach(function(b){
+    b.split(/(?=(?:（[1-9]\d?）|\([1-9]\d?\)))/).forEach(function(p){
+      var t = p.trim();
+      if (t) items.push(t);
+    });
+  });
+  if (items.length <= 1) return inlineOptionsHtml(raw);
+  var lead = '';
+  if (!/^(（[1-9]\d?）|\([1-9]\d?\))/.test(items[0])) {
+    lead = '<div class="stem-lead">' + inlineOptionsHtml(items.shift()) + '</div>';
+  }
+  var needFold = items.length >= 4 && raw.length > 220;
+  var html = items.map(function(t, i){
+    var m = t.match(/^(（([1-9]\d?)）|\(([1-9]\d?)\))\s*/);
+    var num = m ? (m[2] || m[3]) : '';
+    var body = m ? t.slice(m[0].length) : t;
+    return '<div class="stem-item' + (needFold && i >= 3 ? ' is-folded' : '') + '">' +
+      (num ? '<span class="stem-num tnum">' + esc(num) + '</span>' : '') +
+      '<div class="stem-item-body">' + inlineOptionsHtml(body) + '</div></div>';
+  }).join('');
+  var fold = needFold ? '<button type="button" class="stem-fold-btn" data-action="stem-fold">展开全部 ' + items.length + ' 小问</button>' : '';
+  return '<div class="stem-parts' + (needFold ? ' can-fold' : '') + '">' + lead + html + fold + '</div>';
 }
 function fmtLetters(s){
   return String(s || '').split('').join('、');
@@ -9321,13 +9450,39 @@ function quizAnswerBody(q, ans, isPractice, isRecite, ex){
       }
     }
   } else {
-    body = '<textarea class="subjective" data-qtext="' + esc(q.id) + '" placeholder="' + (isPractice ? '可以先写下你的答案，再查看参考答案' : '写下你的答案（不要求完整，帮助自己回忆）') + '">' + esc(ans.text) + '</textarea>';
+    var fillQ = isFillQuestion(q);
+    var blankCount = fillQ ? fillBlankCount(q) : 0;
+    var fillParts = (fillQ && blankCount) ? splitFillText(ans.text, blankCount) : [];
+    body = '<div class="ans-section"><div class="ans-section-head"><span>' + (fillQ ? '按空填写' : '你的答案') + '</span>' +
+      (fillQ ? '<small>共 ' + blankCount + ' 空 · 点击题干空位可快速定位</small>' : '') + '</div>';
+    if (fillQ && blankCount) {
+      body += '<div class="fill-grid">' + fillParts.map(function(v, i){
+        return '<label class="fill-cell"><span class="fill-idx tnum">' + (i + 1) + '</span>' +
+          '<input type="text" class="fill-input" data-qtext="' + esc(q.id) + '" data-fill-idx="' + i + '" value="' + esc(v) + '" placeholder="第 ' + (i + 1) + ' 空" autocomplete="off"></label>';
+      }).join('') + '</div>';
+    } else {
+      body += '<textarea class="subjective" data-qtext="' + esc(q.id) + '" placeholder="' + (isPractice ? '可以先写下你的答案，再查看参考答案' : '写下你的答案（不要求完整，帮助自己回忆）') + '">' + esc(ans.text) + '</textarea>';
+    }
+    body += '</div>';
     if (!isPractice) {
       body += '<div class="self-hint">考试模式下不会立即显示答案，交卷后统一核对。</div>';
     } else {
       if (!ans.revealed) {
         body += '<div class="self-row confirm-row" style="justify-content:flex-end"><button type="button" class="btn btn-primary btn-sm" data-action="reveal" data-id="' + esc(q.id) + '">查看参考答案</button></div>';
       } else {
+        if (fillQ && blankCount) {
+          var refParts = fillAnswerParts(q);
+          body += '<div class="fill-compare"><div class="fill-compare-head">逐空对照参考答案</div>' +
+            fillParts.map(function(v, i){
+              var you = v.trim(), ref = refParts[i] || '';
+              var ok = !!(you && ref && you === ref), bad = !!(you && ref && you !== ref);
+              return '<div class="fill-compare-row ' + (ok ? 'is-ok' : (bad ? 'is-bad' : '')) + '">' +
+                '<span class="fc-idx tnum">' + (i + 1) + '</span>' +
+                '<span class="fc-you">' + esc(you || '（未填）') + '</span>' +
+                '<span class="fc-mark">' + (ok ? '✓' : (bad ? '✗' : '·')) + '</span>' +
+                '<span class="fc-ref">' + esc(ref || '—') + '</span></div>';
+            }).join('') + '</div>';
+        }
         body += '<div class="answer-box analysis-box"><div class="ab-label">参考答案</div><div class="ab-text">' + esc(fmtAnswer(q)) + '</div></div>' +
           '<div class="self-grade"><div class="self-hint" style="margin:0 0 8px;color:var(--pt-text1);font-weight:600">对照参考答案自评（计入正确率与错题本）</div><div class="self-row">' +
           '<button type="button" class="selfbtn ' + (ans.self === 'right' ? 'on ok' : '') + '" data-action="self" data-id="' + esc(q.id) + '" data-val="right">✓ 我答对了</button>' +
@@ -9363,7 +9518,8 @@ function quizCardInner(q, sess, ex, isPractice, isRecite){
   var partLine = [q.part, sourceText].filter(Boolean).join(' · ');
   var hint = isRecite ? '背题模式 · 答案与解析已直接展示，可标记掌握程度'
     : (sess.mode === 'exam' ? '考试模式 · 作答过程不显示对错，交卷后统一判分'
-      : (isObjective(q) ? (q.type === 'multi' ? '多选题 · 点选切换选中，确认后判题' : '单选题 · 选择后确认答案即刻判题') : '主观题 · 写下要点再对照参考答案自评'));
+      : (isObjective(q) ? (q.type === 'multi' ? '多选题 · 点选切换选中，确认后判题' : '单选题 · 选择后确认答案即刻判题')
+        : (isFillQuestion(q) ? '填空题 · 按空依次填写，再对照参考答案逐空自评' : '主观题 · 写下要点再对照参考答案自评')));
   var body = quizAnswerBody(q, ans, isPractice, isRecite, ex);
   return '<div class="qmeta"><span class="qnum tnum">第 ' + (S.idx + 1) + ' / ' + ex.questions.length + ' 题</span>' +
     '<span class="badge ' + badgeType(q) + '">' + esc(q.typeLabel || q.type || '') + '</span>' +
@@ -9375,10 +9531,11 @@ function quizCardInner(q, sess, ex, isPractice, isRecite){
     '<button type="button" class="handbtn ' + ((hasDraw || drawOpen) ? 'on' : '') + '" data-action="hand-open" data-id="' + esc(q.id) + '" aria-label="题目批注" title="题目批注">' + handIconSvg('hand') + '</button>' +
     '</span></div>' +
     '<div class="qcard q-card" id="qCardSurface">' +
-    '<p class="q-hint">' + esc(hint) + '</p>' +
-    (noteText && !noteOpen ? '<div class="note-preview"><b>笔记</b> ' + esc(noteText) + '</div>' : '') +
+    '<div class="stem-scroll"><p class="q-hint">' + esc(hint) + '</p>' +
     (partLine ? '<div class="qpart">' + esc(partLine) + '</div>' : '') +
-    questionStemHtml(q, 'stem') + inlineNoteEditorHtml(q.id, noteOpen) +
+    questionStemHtml(q, 'stem') + '</div>' +
+    (noteText && !noteOpen ? '<div class="note-preview"><b>笔记</b> ' + esc(noteText) + '</div>' : '') +
+    inlineNoteEditorHtml(q.id, noteOpen) +
     '<div id="answerArea">' + body + '</div></div>';
 }
 function renderQuiz(){
@@ -9396,13 +9553,14 @@ function renderQuiz(){
   var topChip = (isExam && sess.deadline)
     ? '<span class="top-chip exam-timer tnum">' + qtIconSvg('clock', 14) + '<span id="examCountdown" class="exam-countdown">' + formatRemaining(sess.deadline) + '</span></span>'
     : '<span class="top-chip">' + esc(isDailyReview ? '复习' : modeLabel(sess.mode)) + '</span>';
-  return '<div class="app with-bar quiz-page qt-proto qt-quiz">' +
+  return '<div class="app with-bar quiz-page qt-proto qt-quiz' + (S.sheetCollapsed ? ' sheet-collapsed' : '') + '">' +
     '<div class="quiz-sticky-head">' +
       '<div class="quiz-top">' +
       '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + qtIconSvg('back', 21) + '</button>' +
       '<div class="quiz-top-title"><b>' + esc(ex.title) + '</b><small>' + esc(subtitle) + '</small></div>' +
       topChip +
       '<button type="button" class="top-chip" id="quizAnsweredChip" data-action="sheet" aria-label="打开答题卡">答题卡 ' + answered + '/' + ex.questions.length + '</button>' +
+      '<button type="button" class="top-chip sheet-expand" data-action="sheet-collapse" aria-label="展开答题卡">展开答题卡</button>' +
       '<button type="button" class="chip primary quiz-top-next" id="quizTopNext" data-action="next"' + (isExam && last ? ' disabled' : '') + ' style="display:none">下一题</button>' +
       (isRecite ? '' : '<button type="button" class="btn btn-outline btn-sm top-submit" data-action="submit">' + (S.confirmSubmit ? '确认交卷' : '交卷') + '</button>') +
       '</div>' +
@@ -9412,7 +9570,7 @@ function renderQuiz(){
       '<div class="quiz-scroll"><div class="quiz-inner">' +
         '<div class="quiz-card-wrap" id="quizCard">' + quizCardInner(ex.questions[S.idx], sess, ex, isPractice, isRecite) + '</div>' +
       '</div></div>' +
-      '<aside class="sheet-panel" id="quizSideSheet" aria-label="答题卡">' + inlineSheetHtml(sess, ex) + '</aside>' +
+      '<aside class="sheet-panel" id="quizSideSheet" aria-label="答题卡"><button type="button" class="sheet-toggle" data-action="sheet-collapse" aria-label="收起答题卡" title="收起答题卡">›</button>' + inlineSheetHtml(sess, ex) + '</aside>' +
     '</div>' +
     '<div class="quiz-foot">' +
       '<button type="button" class="icon-btn foot-prev" id="quizBottomPrev" data-action="prev" aria-label="上一题" title="上一题"' + (S.idx === 0 ? ' disabled' : '') + '>' + qtIconSvg('back', 20) + '</button>' +
@@ -11818,6 +11976,24 @@ function handleMainClick(e){
   var dis = target && target.closest ? target.closest('button:disabled,[aria-disabled="true"]') : null;
   if (dis && (dis === el || el.contains(dis))) { e.preventDefault(); return; }
   var act = el.dataset.action;
+  if (act === 'fill-slot') {
+    var slotInp = document.querySelector('.fill-input[data-fill-idx="' + el.dataset.fillSlot + '"]');
+    if (slotInp) { slotInp.focus(); if (slotInp.select) slotInp.select(); }
+    return;
+  }
+  if (act === 'stem-fold') {
+    var stemBox = el.closest ? el.closest('.stem-parts') : null;
+    if (stemBox) {
+      var opened = stemBox.classList.toggle('is-open');
+      el.textContent = opened ? '收起小问' : ('展开全部 ' + stemBox.querySelectorAll('.stem-item').length + ' 小问');
+    }
+    return;
+  }
+  if (act === 'sheet-collapse') {
+    S.sheetCollapsed = !S.sheetCollapsed;
+    render();
+    return;
+  }
 
   /* ---------- Phase 2: onboarding focus + beginner setup actions ---------- */
   if (act === 'onboard-focus-open') { S.onboardFocus = true; render(); return; }
@@ -13102,7 +13278,19 @@ document.getElementById('app').addEventListener('input', function(e){
   S.confirmSubmit = false;
   var qid = ta.dataset.qtext;
   var ans = ensureAns(S.session, qid);
-  ans.text = ta.value;
+  if (ta.dataset.fillIdx != null) {
+    var vals = [];
+    var inputs = document.querySelectorAll('.fill-input');
+    for (var fi = 0; fi < inputs.length; fi++) if (inputs[fi].dataset.qtext === qid) vals.push(inputs[fi].value.trim());
+    ans.text = vals.join('；');
+    var slotEl = document.querySelector('.fill-slot[data-fill-slot="' + ta.dataset.fillIdx + '"]');
+    if (slotEl) {
+      var slotTxt = slotEl.querySelector('.fill-slot-txt');
+      if (slotTxt) slotTxt.textContent = ta.value.trim();
+    }
+  } else {
+    ans.text = ta.value;
+  }
   persistSoon();
 });
 document.getElementById('app').addEventListener('change', function(e){
