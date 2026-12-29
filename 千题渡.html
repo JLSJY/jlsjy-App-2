@@ -3740,7 +3740,23 @@ body.font-large .qt-proto .stem-enhanced{font-size:19px}
 .qt-proto.sheet-collapsed .quiz-top .sheet-expand{display:inline-flex}
 @media (min-width:840px){
   .qt-proto .quiz-scroll{padding-top:14px}
-  .qt-proto #answerArea{position:sticky;bottom:calc(76px + var(--safe-bottom,0px));z-index:2;padding:12px 0 6px;background:var(--pt-surface1)}
+  /* 平板横屏：题干区与答题区在卡片内分区滚动，不再用 sticky bottom 上移覆盖题干 */
+  body .qt-proto .q-card.qcard{
+    display:flex;flex-direction:column;
+    max-height:calc(100vh - var(--safe-top,0px) - 210px);
+    overflow:hidden;
+  }
+  body .qt-proto .stem-scroll{
+    flex:0 0 auto;max-height:40vh;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    position:relative;z-index:1;color:var(--pt-text1);padding-bottom:16px;
+  }
+  body .qt-proto .stem-scroll .q-hint,body .qt-proto .stem-scroll .qpart{color:var(--pt-text3);opacity:1}
+  body .qt-proto .stem-scroll .stem,body .qt-proto .stem-scroll .stem-enhanced{margin-bottom:0;color:var(--pt-text1);opacity:1}
+  body .qt-proto #answerArea{
+    position:static!important;bottom:auto!important;z-index:auto!important;
+    flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:12px 0 6px;background:transparent!important;
+  }
 }
 
 /* ==================== 试卷库（Paper Bank） ==================== */
@@ -14162,6 +14178,17 @@ function hideUpdateNotice(){
 var APP_CHANGELOG_REPO = 'JLSJY/jlsjy-App-2';
 
 var APP_CHANGELOG_BUILTIN = [
+  {
+    "version": "1.0.37",
+    "versionCode": 0,
+    "date": "2026-12-29",
+    "title": "合并版：平板题干遮挡修复 + 大数据专用置顶",
+    "items": [
+      "修复平板横屏（≥840px）下答题区用 sticky 上移覆盖题干，导致题干文字消失、变暗或上下滑动时闪烁的问题",
+      "题干区与答题区改为卡片内上下分区：题干完整常驻，答题区在剩余空间独立滚动，互不遮挡；手机竖屏布局不受影响",
+      "保留 v1.0.36「大数据专用」置顶及《人体解剖生理学》期末模拟练习卷 5 套，并同步内置更新公告"
+    ]
+  },
   {
     "version": "1.0.36",
     "versionCode": 0,
