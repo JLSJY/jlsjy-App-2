@@ -3464,6 +3464,7 @@ body .qt-proto .learn-tile small{font-size:12px;color:var(--pt-text3)}
 body .qt-proto .tab-head{padding-top:12px}
 body .qt-proto .tab-head h1{font-size:22px;color:var(--pt-text1)}
 body .qt-proto .tab-head p{color:var(--pt-text3)}
+body .qt-proto.settings-page .tab-head .qq-contact{font-size:13px;color:var(--pt-primary);margin-top:6px;font-weight:600;user-select:text}
 body .qt-proto .ai-page .ai-grid{display:grid;gap:14px}
 @media (min-width:840px){
   body .qt-proto.ai-page .ai-grid,body .qt-proto .ai-page .ai-grid{grid-template-columns:minmax(0,46%) minmax(0,54%);align-items:start;gap:18px}
@@ -5375,17 +5376,31 @@ function examMinutesFor(examId){
   if (!(v > 0)) v = Number(S.examMinutes) || 30;
   return Math.max(1, Math.min(600, Math.round(v)));
 }
-function shuffleIds(questions){
+function shuffleGroupsOf(questions, usePart){
   var groups = [];
   var current = null;
   (questions || []).forEach(function(q){
-    var key = (q.part || '') + '|' + (q.typeLabel || q.type || '');
+    var key = (usePart ? ((q.part || '') + '|') : '') + (q.typeLabel || q.type || '');
     if (!current || current.key !== key) {
       current = { key:key, ids:[] };
       groups.push(current);
     }
     current.ids.push(q.id);
   });
+  return groups;
+}
+function shuffleIds(questions){
+  var qs = questions || [];
+  var groups = shuffleGroupsOf(qs, true);
+  // 若 part 每题唯一（如知识点编号）把同题型拆成大量单题块，退化为按题型连续分块，保证块内可随机
+  var singleton = 0;
+  groups.forEach(function(g){ if (g.ids.length === 1) singleton++; });
+  var typeCount = {};
+  qs.forEach(function(q){ var t = q.typeLabel || q.type || ''; typeCount[t] = (typeCount[t] || 0) + 1; });
+  var hasBigType = Object.keys(typeCount).some(function(t){ return typeCount[t] >= 3; });
+  if (hasBigType && singleton >= Math.max(3, Math.ceil(qs.length * 0.7))) {
+    groups = shuffleGroupsOf(qs, false);
+  }
   var ids = [];
   groups.forEach(function(group){
     var list = group.ids.slice();
@@ -5396,7 +5411,7 @@ function shuffleIds(questions){
     ids = ids.concat(list);
   });
   if (!groups.length) {
-    ids = (questions || []).map(function(q){ return q.id; });
+    ids = qs.map(function(q){ return q.id; });
   }
   return ids;
 }
@@ -6539,7 +6554,7 @@ function renderSettings(){
     return '<button class="theme-pill' + (theme === o[0] ? ' active' : '') + '" data-action="set-theme" data-theme="' + o[0] + '">' + o[1] + '</button>';
   }).join('');
   return '<div class="app settings-page qt-proto qt-sub">' +
-    '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 计划 / 性能 / 数据 / 备份 / 分享</p></div>' +
+    '<div class="tab-head"><h1>我的</h1><p>显示 / 做题 / 计划 / 性能 / 数据 / 备份 / 分享</p><p class="qq-contact">有问题加 QQ：3411667179</p></div>' +
     '<div class="settings-jump-bar" aria-label="设置快捷跳转">' +
       '<button type="button" class="toggle-pill" data-action="settings-jump" data-target="settingsGrpDisplay">显示与字号</button>' +
       '<button type="button" class="toggle-pill" data-action="settings-jump" data-target="settingsGrpStudy">做题与目标</button>' +
@@ -14178,6 +14193,18 @@ function hideUpdateNotice(){
 var APP_CHANGELOG_REPO = 'JLSJY/jlsjy-App-2';
 
 var APP_CHANGELOG_BUILTIN = [
+  {
+      "version": "1.0.38",
+      "versionCode": 0,
+      "date": "2026-12-29",
+      "title": "修复练习模式同题型内随机失效",
+      "items": [
+          "修复导入试卷中每题 part 唯一（如知识点编号）时，同题型被拆成单题块导致练习模式不随机的问题",
+          "随机分块自动识别并退化为按题型连续分块：题块顺序保持原卷不变，块内题目随机；继续练习沿用已存顺序，重新练习重新洗牌",
+          "考试模式仍按原卷顺序，既有分段 part 题库的分组行为完全不变；配套重出 5 套计算机网络基础导入包",
+          "「我的」页标题下方新增反馈联系方式：有问题加 QQ：3411667179"
+      ]
+  },
   {
     "version": "1.0.37",
     "versionCode": 0,
